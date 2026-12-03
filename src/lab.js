@@ -209,15 +209,20 @@ function readout() {
   const f = flight();
   $("#pred").textContent = f.msg;
 }
-function landed() { flightState = null; toy.position.y = 0; $("#result").textContent = ""; }
+function landed() {                       // any change means a new test: back to the ground
+  launched = null; $("#result").textContent = "";
+  document.body.classList.add("locked"); document.body.classList.remove("launched");
+  $("#hint").classList.remove("on"); scrollTo(0, 0);
+}
 
-/* launch ------------------------------------------------------------- */
-let flightState = null;   // { t, h, dur }
+/* ready: unlock scrolling, the flight is driven by scroll ------------- */
+let launched = null;                       // flight result, set by READY
 $("#launch").addEventListener("click", () => {
-  const f = flight();
+  launched = flight();
   openId = null; for (const k in hot) hot[k].classList.remove("open");
-  flightState = { t: 0, h: f.h, dur: f.ok ? Math.max(1.6, f.t) : 0.9, f };
-  $("#result").textContent = "";
+  document.body.classList.remove("locked");
+  document.body.classList.add("launched");
+  $("#hint").classList.add("on");
 });
 
 /* drag to turn ------------------------------------------------------- */
@@ -236,25 +241,29 @@ addEventListener("resize", resize); resize();
 /* loop ---------------------------------------------------------------- */
 const v = new THREE.Vector3();
 let spin = 0, last = performance.now();
-const UNIT_FT = 1.2;            // scene units per foot for the readout
+const UNIT_FT = 2.5;            // scene units per foot for the readout
 
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!drag && !flightState && openId === null) { idle += dt; if (idle > 1.5) rotY += dt * 0.15; }
+  if (!drag && openId === null && scrollY < 5) { idle += dt; if (idle > 1.5) rotY += dt * 0.15; }
   toy.rotation.y = rotY;
 
-  if (flightState) {
-    const s = flightState; s.t += dt;
-    const k = Math.min(1, s.t / s.dur);
-    const up = Math.sin(k * Math.PI);                       // rise and fall
-    toy.position.y = s.h * UNIT_FT * up;
-    spin += dt * 30 * (1 - k * 0.7);
-    toy.rotation.z = s.f.ok ? 0 : Math.sin(s.t * 12) * 0.08 * (1 - k);
-    if (k >= 1) {
-      $("#result").textContent = s.f.ok ? `${s.f.h} ft · ${s.f.t} s` : "0 ft";
-      flightState = null; toy.position.y = 0; toy.rotation.z = 0;
-    }
-  }
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const p = launched && max > 0 ? Math.min(1, scrollY / max) : 0;
+  if (launched && launched.ok) {
+    const k = Math.min(1, p / 0.85);
+    toy.position.y = launched.h * UNIT_FT * (1 - Math.pow(1 - k, 2));   // climbs, eases near the top
+    toy.rotation.z = 0;
+    spin += dt * (p > 0 ? 34 * (1 - k * 0.6) : 0);
+  } else if (launched) {
+    const k = Math.min(1, p / 0.5);
+    toy.position.y = Math.sin(k * Math.PI) * 3;                         // hops, then falls over
+    toy.rotation.z = Math.max(0, (p - 0.5) / 0.5) * 1.35;
+    spin += dt * (p > 0 && p < 0.5 ? 20 : 0);
+  } else { toy.position.y = 0; toy.rotation.z = 0; }
+  $("#result").textContent = launched && p > 0.9 ? (launched.ok ? `${launched.h} ft · ${launched.t} s` : "0 ft") : "";
+  document.body.classList.toggle("flying", p > 0.02);
+  $("#hint").style.opacity = launched && p < 0.1 ? 1 : 0;
   r1.rotation.y = spin; r2.rotation.y = -spin;
 
   renderer.render(scene, camera);
@@ -263,7 +272,8 @@ function frame(now) {
   for (const id in anchors) {
     anchors[id].getWorldPosition(v).project(camera);
     hot[id].style.transform = `translate(${(v.x + 1) / 2 * w}px, ${(1 - v.y) / 2 * h}px)`;
-    hot[id].style.opacity = flightState ? 0 : 1;
+    hot[id].style.opacity = p > 0.02 ? 0 : 1;
+    hot[id].style.pointerEvents = p > 0.02 ? "none" : "auto";
   }
   requestAnimationFrame(frame);
 }

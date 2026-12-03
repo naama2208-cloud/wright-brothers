@@ -10,7 +10,14 @@
 <style>
   :root { --ink:#0a0a0a; --grey:#9a9a9a; --line:#d9d9d9; }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; overflow:hidden; background:#fff; color:var(--ink); font-family:"Heebo",sans-serif; }
+  html, body { margin:0; background:#fff; color:var(--ink); font-family:"Heebo",sans-serif; }
+  body.locked { overflow:hidden; }
+  .track { height:400vh; }
+  body.launched #launch { opacity:0; pointer-events:none; }
+  body.flying .tip, body.flying #pred, body.flying #launch, body.locked #hint { opacity:0; pointer-events:none; }
+  #pred, #launch, .tip { transition:opacity .3s; }
+  #hint { position:fixed; left:50%; bottom:44px; transform:translateX(-50%); font-size:12px; letter-spacing:.14em; opacity:0; transition:opacity .3s; pointer-events:none; }
+  #hint.on { opacity:1; }
   #view3d { position:fixed; inset:0; cursor:grab; }
   #view3d:active { cursor:grabbing; }
   #view3d canvas { width:100%; height:100%; display:block; }
@@ -47,16 +54,18 @@
   .note { position:fixed; right:48px; top:40px; font-size:11px; color:var(--grey); }
 </style>
 </head>
-<body>
+<body class="locked">
+<div class="track"></div>
 <div id="view3d"></div>
 <div id="hots"></div>
 <div class="top"><h1>The Bat:<br>Test Flight</h1><span class="label">01 · THE TOY · 1878</span></div>
 <div class="tip">CLICK A PART · DRAG TO TURN</div>
 <div class="bar">
   <div id="pred"></div>
-  <button id="launch">LAUNCH</button>
+  <button id="launch">READY</button>
   <div id="result"></div>
 </div>
+<div id="hint">SCROLL ↓</div>
 <script>/*BUNDLE*/</script>
 </body>
 </html>
