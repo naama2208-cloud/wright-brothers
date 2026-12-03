@@ -44,7 +44,7 @@
   .dunes { display:block; width:100%; aspect-ratio:1512/850; object-fit:cover; margin-top:96px; }
 
   /* ---------- IT CAN RISE: the toy interface ---------- */
-  #lab { position:relative; height:320vh; margin-top:160px; }
+  #lab { position:relative; height:420vh; margin-top:160px; }
   .stage { position:sticky; top:0; height:100vh; overflow:hidden; }
   #view3d { position:absolute; inset:0; cursor:grab; }
   #view3d:active { cursor:grabbing; }
@@ -81,6 +81,13 @@
   #result { text-align:right; font-weight:500; font-size:56px; letter-spacing:1.1px; text-transform:uppercase; }
   #hint { position:absolute; left:50%; bottom:44px; transform:translateX(-50%); font-family:var(--mono); font-size:13px; letter-spacing:.26px; opacity:0; transition:opacity .3s; pointer-events:none; }
   #pred, #launch, .tip { transition:opacity .3s; }
+  .tip, .bar { opacity:var(--ui,0); }
+  #lab.ui-off .bar, #lab.ui-off .tip { pointer-events:none; }
+  #lab.ui-off #view3d { pointer-events:none; }
+  .lab-title { opacity:var(--intro,1); }
+  .side { opacity:var(--intro,1); }
+  .intro-hint { position:absolute; left:50%; bottom:44px; transform:translateX(-50%); font-family:var(--mono); font-size:13px; letter-spacing:.26px; opacity:var(--intro,1); pointer-events:none; }
+  #pred.nudge { color:var(--ink); }
   #lab.flying .tip, #lab.flying #pred, #lab.flying #launch, #lab.launched #launch { opacity:0; pointer-events:none; }
 
   /* ---------- next ---------- */
@@ -132,6 +139,7 @@
       <div id="result"></div>
     </div>
     <div id="hint">SCROLL ↓</div>
+    <div class="intro-hint">SCROLL ↓</div>
   </div>
 </section>
 

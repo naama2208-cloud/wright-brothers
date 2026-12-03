@@ -158,9 +158,29 @@ function applyParams() {
   body.scale.setScalar(P.size.value);
   body.position.y = FLOOR + 15.2 * P.size.value;      // rests on the floor
   const s = Math.max(1, P.size.value);                 // keep the whole toy in frame
-  camera.position.set(0, 8 + 18 * s, 50 + 75 * s);
-  camera.lookAt(0, FLOOR + 15 * s + 9, 0);
+  camBase.pos.set(0, 8 + 18 * s, 50 + 75 * s);
+  camBase.look.set(0, FLOOR + 15 * s + 9, 0);
 }
+const camBase = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+
+/* scroll phases inside the section:
+   0 .. ZOOM   the toy alone; scrolling zooms in and the interface appears
+   ZOOM .. 1   after TRY IT YOURSELF, scrolling flies the toy           */
+const ZOOM = 0.22;
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+let lastRaw = 0;
+addEventListener("scroll", () => {
+  const r = lab.getBoundingClientRect(), span = r.height - innerHeight;
+  const raw = span > 0 ? -r.top / span : 0;
+  // coming down from above without a test yet: hold at the interface
+  if (!launched && lastRaw <= ZOOM + 0.005 && raw > ZOOM + 0.005) {
+    scrollTo(0, lab.offsetTop + ZOOM * span);
+    $("#pred").classList.add("nudge"); setTimeout(() => $("#pred").classList.remove("nudge"), 600);
+    lastRaw = ZOOM; return;
+  }
+  lastRaw = raw;
+}, { passive: true });
 
 /* hotspot anchors */
 const parts = { 1: p1, 2: p2, 3: p3, 4: p4 };
@@ -249,7 +269,20 @@ function frame(now) {
   const rect = lab.getBoundingClientRect();
   if (rect.bottom < 0 || rect.top > innerHeight) { requestAnimationFrame(frame); return; }   // offscreen: skip
   const span = rect.height - innerHeight;
-  const p = launched && span > 0 ? Math.min(1, Math.max(0, -rect.top / span)) : 0;
+  const raw = span > 0 ? clamp01(-rect.top / span) : 0;
+  const z = smooth(0, 1, raw / ZOOM);                            // 0 = toy alone, 1 = interface
+  const p = launched ? clamp01((raw - ZOOM) / (1 - ZOOM)) : 0;   // flight progress
+  const ui = smooth(0.7, 1, z);
+
+  // zoom: from a wide, quiet view to the working view
+  const far = 1 + 0.9 * (1 - z);
+  camera.position.copy(camBase.pos).multiplyScalar(far);
+  camera.position.y = camBase.pos.y * (1 - 0.35 * (1 - z));
+  camera.lookAt(camBase.look.x, camBase.look.y + 6 * (1 - z), camBase.look.z);
+  lab.style.setProperty("--ui", ui.toFixed(3));
+  lab.style.setProperty("--intro", (1 - smooth(0, 0.6, z)).toFixed(3));
+  lab.classList.toggle("ui-off", ui < 0.9);
+  if (ui < 0.9 && openId !== null) { openId = null; for (const k in hot) hot[k].classList.remove("open"); }
   if (launched && launched.ok) {
     const k = Math.min(1, p / 0.85);
     toy.position.y = launched.h * UNIT_FT * (1 - Math.pow(1 - k, 2));   // climbs, eases near the top
@@ -272,8 +305,8 @@ function frame(now) {
   for (const id in anchors) {
     anchors[id].getWorldPosition(v).project(camera);
     hot[id].style.transform = `translate(${(v.x + 1) / 2 * w}px, ${(1 - v.y) / 2 * h}px)`;
-    hot[id].style.opacity = p > 0.02 ? 0 : 1;
-    hot[id].style.pointerEvents = p > 0.02 ? "none" : "auto";
+    hot[id].style.opacity = p > 0.02 ? 0 : ui;
+    hot[id].style.pointerEvents = p > 0.02 || ui < 0.9 ? "none" : "auto";
   }
   requestAnimationFrame(frame);
 }
