@@ -158,7 +158,7 @@ function applyParams() {
   body.position.y = FLOOR + 15.2 * P.size.value;      // rests on the floor
   const s = Math.max(1, P.size.value);                 // keep the whole toy in frame
   camera.position.set(0, 8 + 18 * s, 50 + 75 * s);
-  camera.lookAt(0, FLOOR + 15 * s + 4, 0);
+  camera.lookAt(0, FLOOR + 15 * s + 9, 0);
 }
 
 /* hotspot anchors */
@@ -183,7 +183,7 @@ for (const id of [1, 2, 3, 4]) {
   el.innerHTML = `
     <button class="dotbtn"><svg viewBox="0 0 44 44"><circle class="ring" cx="22" cy="22" r="17"/><circle class="dot" cx="22" cy="22" r="5"/></svg></button>
     <div class="card">
-      <div class="card-head"><span>0${id} · ${PART_NAMES[id]}</span><span class="v"></span></div>
+      <div class="card-head"><span><i>[0${id}]</i> ${PART_NAMES[id]}</span><span class="v"></span></div>
       <div class="card-name">${param.name}</div>
       <input type="range" min="${param.min}" max="${param.max}" step="${param.step}" value="${param.value}">
       <div class="scale"><span>${param.min}${param.unit}</span><span>${param.max}${param.unit}</span></div>

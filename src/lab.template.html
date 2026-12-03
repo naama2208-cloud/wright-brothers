@@ -3,66 +3,97 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wright Brothers · 01 The Toy · Lab</title>
+<title>Wright Brothers · It Can Rise</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Michroma&family=Saira:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#0a0a0a; --grey:#9a9a9a; --line:#d9d9d9; }
+  /* Naama's system (Figma, home screen): white, Afek DL v2 for type,
+     Michroma wordmark, IBM Plex Mono for nav and data. Afek loads from the
+     viewer's machine; Saira is the stand-in where it isn't installed. */
+  :root {
+    --ink:#000; --body:#8e8e8e; --faint:#bfbfbf; --muted:#6b737d; --line:#e6e6e6;
+    --afek:"Afek DL v2 AAA","Afek DL v2","Afek DL","Saira",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --mark:"Michroma",sans-serif;
+  }
   * { box-sizing:border-box; }
-  html, body { margin:0; background:#fff; color:var(--ink); font-family:"Heebo",sans-serif; }
+  html, body { margin:0; background:#fff; color:var(--ink); font-family:var(--afek); }
   body.locked { overflow:hidden; }
   .track { height:400vh; }
-  body.launched #launch { opacity:0; pointer-events:none; }
-  body.flying .tip, body.flying #pred, body.flying #launch, body.locked #hint { opacity:0; pointer-events:none; }
-  #pred, #launch, .tip { transition:opacity .3s; }
-  #hint { position:fixed; left:50%; bottom:44px; transform:translateX(-50%); font-size:12px; letter-spacing:.14em; opacity:0; transition:opacity .3s; pointer-events:none; }
-  #hint.on { opacity:1; }
+
   #view3d { position:fixed; inset:0; cursor:grab; }
   #view3d:active { cursor:grabbing; }
   #view3d canvas { width:100%; height:100%; display:block; }
   #hots { position:fixed; inset:0; pointer-events:none; }
 
-  .top { position:fixed; top:36px; left:48px; right:48px; display:flex; justify-content:space-between; pointer-events:none; }
-  .top h1 { margin:0; font-size:56px; font-weight:500; line-height:1.02; letter-spacing:-.04em; }
-  .top .label { font-size:12px; letter-spacing:.12em; color:var(--grey); }
-  .tip { position:fixed; top:170px; left:48px; font-size:12px; letter-spacing:.12em; color:var(--grey); }
+  /* top bar */
+  .topbar { position:fixed; top:34px; left:36px; right:36px; padding:28px 32px; display:flex; justify-content:space-between; align-items:center; white-space:nowrap; z-index:3; }
+  .nav { font-family:var(--mono); font-size:13px; display:flex; gap:14px; }
+  .nav i { font-style:normal; color:var(--muted); }
+  .nav span { letter-spacing:.26px; }
+  .nav.on span { text-decoration:underline; text-underline-offset:4px; }
+  .mark { font-family:var(--mark); font-size:22px; letter-spacing:.44px; }
 
+  /* title */
+  .title { position:fixed; top:170px; left:0; right:0; text-align:center; pointer-events:none; z-index:2; }
+  .title h1 { margin:0; font-weight:500; font-size:76.7px; letter-spacing:1.53px; line-height:1; }
+  .side { position:fixed; top:176px; right:68px; color:var(--faint); font-size:14.7px; letter-spacing:.3px; line-height:28px; text-align:left; pointer-events:none; }
+  .tip { position:fixed; top:186px; left:68px; font-family:var(--mono); font-size:11px; letter-spacing:.26px; color:var(--muted); pointer-events:none; }
+
+  /* hotspots on the model */
   .hs { position:absolute; left:0; top:0; pointer-events:auto; }
   .dotbtn { all:unset; cursor:pointer; position:absolute; left:-22px; top:-22px; width:44px; height:44px; }
   .dotbtn svg { width:44px; height:44px; overflow:visible; }
-  .ring { fill:#fff; fill-opacity:.6; stroke:var(--ink); stroke-width:1.2; stroke-dasharray:84 23; transform-origin:22px 22px; animation:spin 6s linear infinite; }
+  .ring { fill:#fff; fill-opacity:.65; stroke:var(--ink); stroke-width:1; stroke-dasharray:84 23; transform-origin:22px 22px; animation:spin 6s linear infinite; }
   .dot { fill:var(--ink); }
-  .hs.open .ring { stroke-dasharray:none; animation:none; stroke-width:2; }
+  .hs.open .ring { stroke-dasharray:none; animation:none; }
   @keyframes spin { to { transform:rotate(360deg) } }
 
-  .card { position:absolute; left:34px; top:-30px; width:280px; padding:16px 18px 14px; background:#fff;
-          border:1px solid var(--line); display:none; box-shadow:0 10px 30px rgba(0,0,0,.06); }
+  .card { position:absolute; left:34px; top:-28px; width:320px; padding:18px 20px 16px; background:#fff; border:1px solid var(--line); display:none; }
   .hs.open .card { display:block; }
-  .card-head { display:flex; justify-content:space-between; font-size:11px; letter-spacing:.12em; color:var(--grey); }
-  .card-head .v { color:var(--ink); font-size:13px; }
-  .card-name { font-size:24px; letter-spacing:-.03em; margin:6px 0 14px; }
-  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:2px; background:var(--ink); outline:none; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:#fff; border:1.5px solid var(--ink); cursor:pointer; }
-  input[type=range]::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:#fff; border:1.5px solid var(--ink); cursor:pointer; }
-  .scale { display:flex; justify-content:space-between; font-size:10px; letter-spacing:.1em; color:var(--grey); margin-top:8px; }
+  .card-head { display:flex; justify-content:space-between; font-family:var(--mono); font-size:12px; letter-spacing:.26px; }
+  .card-head i { font-style:normal; color:var(--muted); }
+  .card-name { font-weight:500; font-size:28.8px; letter-spacing:.58px; text-transform:uppercase; margin:10px 0 16px; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:1px; background:var(--ink); outline:none; margin:6px 0; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:12px; height:12px; border-radius:50%; background:var(--ink); cursor:pointer; }
+  input[type=range]::-moz-range-thumb { width:12px; height:12px; border:none; border-radius:50%; background:var(--ink); cursor:pointer; }
+  .scale { display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:8px; }
 
-  .bar { position:fixed; left:48px; right:48px; bottom:36px; display:grid; grid-template-columns:1fr auto 1fr; align-items:end; gap:24px; }
-  #pred { font-size:22px; letter-spacing:-.02em; color:var(--grey); max-width:420px; }
-  #launch { all:unset; cursor:pointer; padding:16px 40px; border-radius:99px; background:var(--ink); color:#fff; font-size:13px; letter-spacing:.14em; }
-  #result { text-align:right; font-size:44px; font-weight:500; letter-spacing:-.04em; }
-  .note { position:fixed; right:48px; top:40px; font-size:11px; color:var(--grey); }
+  /* bottom */
+  .bar { position:fixed; left:68px; right:68px; bottom:44px; display:grid; grid-template-columns:1fr auto 1fr; align-items:end; gap:24px; }
+  #pred { font-size:22px; letter-spacing:.44px; text-transform:uppercase; color:var(--body); max-width:520px; line-height:1.25; }
+  #launch { all:unset; cursor:pointer; font-family:var(--mono); font-size:13px; letter-spacing:.26px; white-space:nowrap; }
+  #launch i { font-style:normal; color:var(--muted); margin-right:14px; }
+  #launch:hover span { text-decoration:underline; text-underline-offset:4px; }
+  #result { text-align:right; font-weight:500; font-size:56px; letter-spacing:1.1px; text-transform:uppercase; }
+  #hint { position:fixed; left:50%; bottom:44px; transform:translateX(-50%); font-family:var(--mono); font-size:13px; letter-spacing:.26px; transition:opacity .3s; pointer-events:none; }
+
+  #pred, #launch, .tip { transition:opacity .3s; }
+  body.flying .tip, body.flying #pred, body.flying #launch, body.locked #hint { opacity:0; pointer-events:none; }
+  body.launched #launch { opacity:0; pointer-events:none; }
 </style>
 </head>
 <body class="locked">
 <div class="track"></div>
 <div id="view3d"></div>
 <div id="hots"></div>
-<div class="top"><h1>The Bat:<br>Test Flight</h1><span class="label">01 · THE TOY · 1878</span></div>
+
+<header class="topbar">
+  <div class="nav on"><i>[01]</i><span>OBJECT</span></div>
+  <div class="nav"><i>[02]</i><span>PROCESS</span></div>
+  <div class="mark">WRIGHT BROTHERS</div>
+  <div class="nav"><i>[03]</i><span>ARCHIVE</span></div>
+  <div class="nav"><i>[04]</i><span>ABOUT</span></div>
+</header>
+
+<div class="title"><h1>IT CAN RISE</h1></div>
+<div class="side">Test the toy<br>1878</div>
 <div class="tip">CLICK A PART · DRAG TO TURN</div>
+
 <div class="bar">
   <div id="pred"></div>
-  <button id="launch">READY</button>
+  <button id="launch"><i>[→]</i><span>TRY IT YOURSELF</span></button>
   <div id="result"></div>
 </div>
 <div id="hint">SCROLL ↓</div>
