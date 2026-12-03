@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wright Brothers · 01 The Toy (wireframe)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* WIREFRAME: greys only. Layout + behaviour, no visual design yet. */
+  :root { --ink:#111; --grey:#8a8a8a; --line:#d6d6d6; --bg:#f5f5f5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:"Heebo",sans-serif; font-weight:300; }
+  body.locked { overflow:hidden; }
+
+  .track { height:400vh; }                 /* scroll distance for assemble + fly */
+  .stage {
+    position:sticky; top:0; height:100vh;
+    display:grid; grid-template-columns: 1.4fr 1fr;
+  }
+
+  /* ---- left: the toy ---- */
+  .view { position:relative; border-right:1px solid var(--line); overflow:hidden; }
+  .view .label { position:absolute; top:28px; left:32px; font-size:13px; color:var(--grey); letter-spacing:.06em; }
+  svg { width:100%; height:100%; display:block; }
+  .part { stroke:var(--ink); stroke-width:1.4; fill:none; stroke-linejoin:round; stroke-linecap:round; }
+  .blade { fill:#fff; }
+  .hot { cursor:pointer; }
+  .hot circle.ring { fill:#fff; stroke:var(--ink); stroke-width:1; stroke-dasharray:3 3; }
+  .hot circle.dot { fill:var(--ink); }
+  .hot.seen circle.ring { stroke-dasharray:none; fill:var(--ink); }
+  .hot.seen circle.dot { fill:#fff; }
+  .hot.active circle.ring { stroke-width:2; }
+  .hot text { font-size:11px; fill:var(--grey); font-family:"Heebo",sans-serif; }
+  .pulse { animation:pulse 1.6s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes pulse { 0%,100%{ transform:scale(1); opacity:1 } 50%{ transform:scale(1.35); opacity:.4 } }
+
+  /* ---- right: parts list (Pulsar-style accordion) ---- */
+  .panel { padding:28px 40px; display:flex; flex-direction:column; transition:opacity .3s; }
+  .panel h1 { font-weight:400; font-size:40px; line-height:1.05; margin:56px 0 8px; }
+  .panel .sub { color:var(--grey); font-size:15px; margin:0 0 40px; }
+  .row { border-top:1px solid var(--line); }
+  .row:last-of-type { border-bottom:1px solid var(--line); }
+  .row button {
+    all:unset; cursor:pointer; width:100%;
+    display:grid; grid-template-columns:48px 1fr 20px; align-items:center;
+    padding:16px 0; font-size:17px; letter-spacing:.03em; color:var(--grey);
+  }
+  .row.seen button, .row.open button { color:var(--ink); }
+  .row .sign::after { content:"+"; }
+  .row.open .sign::after { content:"–"; }
+  .row .body { display:none; padding:0 0 20px 48px; }
+  .row.open .body { display:block; }
+  .row .principle { font-size:13px; color:var(--grey); margin-bottom:6px; }
+  .row .todo { font-size:20px; line-height:1.4; color:var(--grey); border:1px dashed var(--line); padding:12px; }
+
+  .status { margin-top:auto; display:flex; justify-content:space-between; align-items:center; font-size:14px; color:var(--grey); }
+  .status b { color:var(--ink); font-weight:500; }
+  .hint { opacity:0; transition:opacity .4s; }
+  .hint.on { opacity:1; color:var(--ink); }
+
+  /* ---- end state ---- */
+  .end {
+    position:absolute; inset:auto 0 48px 0; text-align:center;
+    opacity:0; transition:opacity .4s; pointer-events:none;
+  }
+  .end.on { opacity:1; pointer-events:auto; }
+  .end p { font-size:28px; margin:0 0 20px; }
+  .end .cta { display:inline-block; padding:12px 28px; border:1px solid var(--ink); font-size:15px; letter-spacing:.06em; }
+  .note { font-size:12px; color:var(--grey); margin-top:10px; }
+</style>
+</head>
+<body class="locked">
+
+<div class="track">
+  <div class="stage">
+
+    <!-- ========== LEFT: exploded toy ========== -->
+    <div class="view">
+      <div class="label">01 · THE TOY · 1878</div>
+
+      <svg viewBox="0 0 600 700" id="svg">
+        <defs>
+          <!-- one bat-wing blade, drawn from hub (0,0) outward, after the historical drawing -->
+          <g id="blade">
+            <path class="part blade" d="M0 -4 C 60 -16, 160 -18, 235 8
+              Q 212 30 190 20 Q 165 34 140 24 Q 112 36 86 26 Q 58 34 30 20 L 0 6 Z"/>
+            <path class="part" d="M58 -11 L 86 26 M108 -14 L 140 24 M160 -12 L 190 20"/>
+          </g>
+        </defs>
+
+        <g id="toy">
+          <!-- 04 frame: two parallel rods, wire hook on top, cork cone at the bottom -->
+          <g id="p4">
+            <line class="part" x1="292" y1="172" x2="292" y2="500"/>
+            <line class="part" x1="308" y1="172" x2="308" y2="500"/>
+            <path class="part" d="M288 500 L312 500 L300 524 Z"/>
+            <path class="part" d="M300 172 L300 150 M300 150 q 6 -8 0 -14 q -6 4 0 8"/>
+          </g>
+
+          <!-- 03 rubber band, twisted -->
+          <g id="p3">
+            <polyline class="part" id="band" points=""/>
+          </g>
+
+          <!-- 01 top rotor -->
+          <g id="p1">
+            <g id="r1">
+              <use href="#blade"/>
+              <use href="#blade" transform="scale(-1,1)"/>
+              <line class="part" x1="-10" y1="0" x2="10" y2="0" stroke-width="3"/>
+            </g>
+          </g>
+
+          <!-- 02 bottom rotor -->
+          <g id="p2">
+            <g id="r2">
+              <use href="#blade"/>
+              <use href="#blade" transform="scale(-1,1)"/>
+              <line class="part" x1="-10" y1="0" x2="10" y2="0" stroke-width="3"/>
+            </g>
+          </g>
+
+          <!-- hotspots (move with their parts) -->
+          <g id="hots"></g>
+        </g>
+      </svg>
+
+      <div class="end" id="end">
+        <p>[טקסט סיום: הצעצוע עף]</p>
+        <span class="cta">[כפתור למעבר לשלב הבא]</span>
+      </div>
+    </div>
+
+    <!-- ========== RIGHT: parts list ========== -->
+    <div class="panel" id="panel">
+      <h1>The Bat</h1>
+      <p class="sub">[כותרת משנה: Pénaud toy helicopter, 1878]</p>
+
+      <div id="rows"></div>
+
+      <div class="status">
+        <span><b id="count">0</b>/4</span>
+        <span class="hint" id="hint">גללו ↓</span>
+      </div>
+      <div class="note">וויירפריים · התוכן בסוגריים מרובעים להשלמה</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ---------- data: the four parts (names from the historical drawing) ---------- */
+const PARTS = [
+  { id:1, name:"TOP ROTOR",    principle:"עילוי",  hot:[150, 4]  },
+  { id:2, name:"BOTTOM ROTOR", principle:"איזון",  hot:[-150, 4] },
+  { id:3, name:"RUBBER BAND",  principle:"אנרגיה", hot:[300, 330] },
+  { id:4, name:"FRAME",        principle:"קלילות", hot:[318, 440] },
+];
+
+/* assembled positions + how far each part moves out in the exploded view */
+const BASE = { 1:[300,168], 2:[300,527], 3:[0,0], 4:[0,0] };
+const OUT  = { 1:[0,-95],   2:[0,95],    3:[-150,0], 4:[0,0] };
+
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const seen = new Set();
+
+/* twisted rubber band: zigzag inside the frame */
+(() => {
+  let pts = [];
+  for (let y = 168, i = 0; y <= 496; y += 8, i++) pts.push(`${i % 2 ? 304 : 296},${y}`);
+  $("#band").setAttribute("points", pts.join(" "));
+})();
+
+/* build hotspots + list rows */
+PARTS.forEach(p => {
+  const g = document.createElementNS(NS, "g");
+  g.classList.add("hot"); g.dataset.id = p.id;
+  g.innerHTML = `<circle class="ring pulse" r="14"/><circle class="dot" r="4"/>
+                 <text x="20" y="4">0${p.id}</text>`;
+  g.addEventListener("click", () => open(p.id));
+  (p.id <= 2 ? $("#p" + p.id) : $("#p" + p.id)).appendChild(g);
+  g.setAttribute("transform", `translate(${p.hot[0]},${p.hot[1]})`);
+
+  const row = document.createElement("div");
+  row.className = "row"; row.dataset.id = p.id;
+  row.innerHTML = `
+    <button><span>0${p.id}</span><span>${p.name}</span><span class="sign"></span></button>
+    <div class="body">
+      <div class="principle">${p.principle}</div>
+      <div class="todo">[המשפט שלך: מה החלק מלמד על טיסה]</div>
+    </div>`;
+  row.querySelector("button").addEventListener("click", () => open(p.id));
+  $("#rows").appendChild(row);
+});
+
+function open(id) {
+  document.querySelectorAll(".row").forEach(r => r.classList.toggle("open", +r.dataset.id === id && !r.classList.contains("open")));
+  document.querySelectorAll(".hot").forEach(h => h.classList.toggle("active", +h.dataset.id === id));
+  seen.add(id);
+  document.querySelector(`.row[data-id="${id}"]`).classList.add("seen");
+  const h = document.querySelector(`.hot[data-id="${id}"]`);
+  h.classList.add("seen"); h.querySelector(".ring").classList.remove("pulse");
+  $("#count").textContent = seen.size;
+  if (seen.size === 4) {               // all parts understood -> scrolling unlocks
+    $("#hint").classList.add("on");
+    document.body.classList.remove("locked");
+  }
+}
+
+/* ---------- scroll: assemble (0-40%) then fly (40-100%) ---------- */
+let spin = 0, last = performance.now();
+function frame(now) {
+  const dt = (now - last) / 1000; last = now;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const p = max > 0 ? Math.min(1, scrollY / max) : 0;
+
+  const explode = 1 - Math.min(1, p / 0.4);           // 1 = apart, 0 = assembled
+  const fly = Math.max(0, (p - 0.4) / 0.6);            // 0..1
+
+  for (const id of [1,2,3,4]) {
+    const [bx, by] = BASE[id], [ox, oy] = OUT[id];
+    const tx = bx + ox * explode, ty = by + oy * explode;
+    if (id <= 2) {
+      $("#p" + id).setAttribute("transform", `translate(${tx},${ty})`);
+    } else {
+      $("#p" + id).setAttribute("transform", `translate(${ox * explode},${oy * explode})`);
+    }
+  }
+
+  // rotors spin once assembled; opposite directions (seen from the side as a width change)
+  spin += dt * (fly > 0 ? 6 + fly * 30 : 0);
+  $("#r1").setAttribute("transform", `scale(${Math.cos(spin).toFixed(3)},1)`);
+  $("#r2").setAttribute("transform", `scale(${Math.cos(-spin * 1.07).toFixed(3)},1)`);
+
+  // the whole toy rises
+  $("#toy").setAttribute("transform", `translate(0,${-fly * fly * 900})`);
+
+  $("#hots").style.opacity = 1;
+  document.querySelectorAll(".hot").forEach(h => h.style.opacity = explode);
+  $("#panel").style.opacity = p > 0.02 ? Math.max(0.15, 1 - p * 3) : 1;
+  $("#end").classList.toggle("on", p > 0.92);
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
