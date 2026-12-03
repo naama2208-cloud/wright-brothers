@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wright Brothers · 02 Build</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* Anduril-style product page, on white. */
+  :root { --ink:#0a0a0a; --grey:#9a9a9a; --line:#d9d9d9; --bg:#ffffff; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:"Heebo",sans-serif; font-weight:400; }
+  body.locked { overflow:hidden; }
+
+  .track { height:400vh; }
+  .stage { position:sticky; top:0; height:100vh; display:grid; grid-template-columns:1.25fr 1fr; }
+
+  /* ---- left: the toy ---- */
+  .view { position:relative; overflow:hidden; }
+  .view .label { position:absolute; top:40px; left:48px; font-size:12px; color:var(--grey); letter-spacing:.12em; }
+
+
+  #view3d { position:absolute; inset:0; cursor:grab; }
+  #view3d:active { cursor:grabbing; }
+  #view3d canvas { width:100%; height:100%; display:block; }
+  #hots { position:absolute; inset:0; pointer-events:none; }
+  .hs { all:unset; position:absolute; left:0; top:0; width:44px; height:44px; cursor:pointer; pointer-events:auto; }
+  .hs svg { width:44px; height:44px; overflow:visible; }
+  .hs .ring { fill:none; stroke:var(--ink); stroke-width:1.2; stroke-dasharray:84 23; transform-origin:22px 22px; animation:spin 6s linear infinite; }
+  .hs .dot { fill:var(--ink); }
+  .hs.seen .ring { stroke-dasharray:none; animation:none; }
+  .hs.active .ring { stroke-width:2; }
+  .hs .tag { position:absolute; left:50px; top:14px; white-space:nowrap; font-size:11px; letter-spacing:.12em; opacity:0; transition:opacity .25s; }
+  .hs:hover .tag, .hs.active .tag { opacity:1; }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  .view .label { z-index:2; pointer-events:none; }
+  .end { z-index:2; }
+
+  /* ---- right: title + parts list ---- */
+  .panel { padding:88px 64px 40px 24px; display:flex; flex-direction:column; transition:opacity .3s; }
+  .panel h1 { font-weight:500; font-size:64px; line-height:1.02; letter-spacing:-.04em; margin:0 0 120px; }
+  .row { border-top:1px solid var(--line); }
+  .row:last-of-type { border-bottom:1px solid var(--line); }
+  .row button {
+    all:unset; cursor:pointer; width:100%;
+    display:grid; grid-template-columns:140px 1fr 28px; align-items:center;
+    padding:18px 0; font-size:28px; font-weight:400; letter-spacing:-.03em; text-transform:uppercase; color:var(--grey);
+  }
+  .row.seen button, .row.open button { color:var(--ink); }
+  .row .sign::after { content:"+"; font-weight:300; }
+  .row.open .sign::after { content:"\2013"; }
+  .row .body { display:none; padding:4px 0 28px 140px; }
+  .row.open .body { display:block; }
+  .row .principle { font-size:12px; letter-spacing:.12em; color:var(--grey); margin-bottom:10px; }
+  .row .todo { font-size:30px; line-height:1.2; letter-spacing:-.03em; color:var(--grey); }
+
+  .status { margin-top:auto; display:flex; justify-content:space-between; align-items:center; font-size:13px; letter-spacing:.1em; color:var(--grey); }
+  .status b { color:var(--ink); font-weight:500; }
+  .hint { opacity:0; transition:opacity .4s; }
+  .hint.on { opacity:1; color:var(--ink); }
+
+  .end { position:absolute; inset:auto 0 56px 0; text-align:center; opacity:0; transition:opacity .4s; pointer-events:none; }
+  .end.on { opacity:1; pointer-events:auto; }
+  .end p { font-size:40px; font-weight:500; letter-spacing:-.03em; margin:0 0 24px; }
+  .end .cta { display:inline-block; padding:14px 32px; border:1px solid var(--ink); border-radius:99px; font-size:13px; letter-spacing:.12em; }
+  .note { font-size:11px; color:var(--grey); margin-top:12px; }
+</style>
+<style>
+  body { overflow:hidden; }
+  .stage { position:fixed; inset:0; }
+  .panel { overflow-y:auto; padding-top:64px; }
+  .panel h1 { margin-bottom:48px; }
+  .row button.head { all:unset; cursor:pointer; width:100%; display:grid; grid-template-columns:72px 1fr auto 28px;
+    align-items:center; padding:16px 0; font-size:24px; letter-spacing:-.03em; color:var(--ink); }
+  .row .val { font-size:12px; letter-spacing:.08em; color:var(--grey); text-transform:uppercase; padding-right:16px; }
+  .row .body { padding:0 0 20px 72px; display:none; flex-wrap:wrap; gap:8px; }
+  .row.open .body { display:flex; }
+  .row .body .opt { all:unset; width:auto; text-transform:none; letter-spacing:0; color:var(--ink); cursor:pointer; padding:10px 14px; border:1px solid var(--line); border-radius:99px; font-size:14px; display:flex; flex-direction:column; }
+  .row .body .opt small { font-size:10px; letter-spacing:.06em; color:var(--grey); }
+  .row .body .opt:hover { border-color:var(--ink); }
+  .row .body .opt.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .row .body .opt.on small { color:#bbb; }
+  .meters { margin-top:36px; display:grid; gap:14px; }
+  .m { display:grid; grid-template-columns:90px 1fr 70px; align-items:center; gap:12px; font-size:11px; letter-spacing:.12em; }
+  .bar { position:relative; height:4px; background:#eee; }
+  .fill { position:absolute; inset:0 auto 0 0; background:var(--ink); transition:width .35s; }
+  .need { position:absolute; top:-5px; width:1px; height:14px; background:var(--ink); transition:left .35s; }
+  .m.bad .fill { background:#b9b9b9; }
+  .num { text-align:right; color:var(--grey); }
+  #verdict { margin-top:28px; font-size:26px; letter-spacing:-.03em; line-height:1.2; color:var(--grey); }
+  #verdict.ok { color:var(--ink); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="view">
+    <div class="label">02 · BUILD · 1900–1903</div>
+    <div id="view3d"></div>
+  </div>
+  <div class="panel">
+    <h1>Build:<br>The Flying Machine</h1>
+    <div id="rows"></div>
+    <div class="meters">
+      <div class="m" id="m-lift"><span>LIFT</span><div class="bar"><div class="fill"></div><div class="need"></div></div><span class="num"></span></div>
+      <div class="m" id="m-thrust"><span>THRUST</span><div class="bar"><div class="fill"></div><div class="need"></div></div><span class="num"></span></div>
+      <div class="m" id="m-control"><span>CONTROL</span><div class="bar"><div class="fill"></div><div class="need"></div></div><span class="num"></span></div>
+      <div class="m" id="m-frame"><span>FRAME</span><div class="bar"><div class="fill"></div><div class="need"></div></div><span class="num"></span></div>
+    </div>
+    <div id="verdict"></div>
+    <div class="note">ערכים זמניים · כולל טייס</div>
+  </div>
+</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
