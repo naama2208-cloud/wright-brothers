@@ -1,11 +1,15 @@
 #!/bin/sh
-# Bundles each src/<page>.js (with Three.js) into a self-contained <page>.html.
+# Bundles each src/<page>.js (with Three.js) into a self-contained page.
 # Needs: npm i three esbuild  (in this folder or a parent)
 set -e
-for page in toy build lab; do
-  npx esbuild src/$page.js --bundle --minify --format=iife --outfile=/tmp/$page.bundle.js --log-level=warning
+bundle() {  # $1 = page name, $2 = output file
+  npx esbuild src/$1.js --bundle --minify --format=iife --outfile=/tmp/$1.bundle.js --log-level=warning
   python3 -c "
-t=open('src/$page.template.html').read(); b=open('/tmp/$page.bundle.js').read()
-open('$page.html','w').write(t.replace('/*BUNDLE*/', b.replace('</script','<\\\\/script')))
+t=open('src/$1.template.html').read(); b=open('/tmp/$1.bundle.js').read()
+open('$2','w').write(t.replace('/*BUNDLE*/', b.replace('</script','<\\\\/script')))
 "
-done
+}
+bundle toy   toy.html
+bundle build build.html
+bundle lab   lab.html
+bundle site  site/index.html

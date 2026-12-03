@@ -1,5 +1,8 @@
 # Wright Brothers
 
-מיני־אתר שמתעד את תהליך העבודה על תרגיל 02 (נעמה שורץ, HIT).
+תרגיל 02 · נעמה שורץ · HIT
 
-https://naama2208-cloud.github.io/wright-brothers/
+- האתר: https://naama2208-cloud.github.io/wright-brothers/site/
+- תהליך העבודה: https://naama2208-cloud.github.io/wright-brothers/
+
+הקוד של העמודים התלת־ממדיים נמצא ב-`src/`, ונבנה עם `./build.sh`.
