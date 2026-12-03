@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wright Brothers · Fly · Kitty Hawk 1903</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Michroma&family=Saira:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#000; --body:#8e8e8e; --faint:#bfbfbf; --muted:#6b737d;
+    --afek:"Afek DL v2 AAA","Afek DL v2","Afek DL","Saira",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,monospace; --mark:"Michroma",sans-serif; --pad:48px;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#c4c9cb; color:var(--ink); font-family:var(--afek); }
+  #view3d { position:fixed; inset:0; }
+  #view3d canvas { width:100%; height:100%; display:block; }
+
+  /* rumor bar */
+  .bar { position:fixed; top:0; left:0; right:0; padding:22px var(--pad); display:flex; justify-content:space-between; align-items:center;
+         font-family:var(--mono); font-size:13px; letter-spacing:.26px; background:rgba(255,255,255,.72); backdrop-filter:blur(6px); }
+  .bar .mark { font-family:var(--mark); font-size:20px; letter-spacing:.44px; }
+  .bar i { font-style:normal; color:var(--muted); margin-right:8px; }
+  .bar .data span { margin-left:26px; }
+  #signal { display:inline-block; width:9px; height:9px; border-radius:50%; border:1px solid var(--ink); margin-right:10px; vertical-align:-1px; }
+  #signal.on { background:var(--ink); }
+
+  /* instruments */
+  .panel { position:fixed; left:var(--pad); top:110px; font-family:var(--mono); font-size:12px; letter-spacing:.26px; line-height:2; }
+  .panel b { display:inline-block; min-width:56px; text-align:right; font-weight:400; font-size:15px; }
+  .panel i { font-style:normal; color:#4f555c; display:inline-block; width:120px; }
+  .vs { position:fixed; right:var(--pad); top:110px; text-align:right; font-family:var(--mono); font-size:12px; letter-spacing:.26px; line-height:2; color:#4f555c; }
+  .vs b { color:var(--ink); font-weight:400; }
+  .horizon { position:fixed; left:50%; top:50%; width:180px; height:180px; margin:-90px 0 0 -90px; pointer-events:none; opacity:.55; }
+  #bank { position:absolute; inset:0; transition:transform .05s; }
+  #bank::before { content:""; position:absolute; left:0; right:0; top:50%; border-top:1px solid #000; }
+  #pitch { position:absolute; left:50%; top:50%; width:14px; height:14px; margin:-7px; border:1px solid #000; border-radius:50%; }
+
+  .keys { position:fixed; left:0; right:0; bottom:32px; text-align:center; font-family:var(--mono); font-size:12px; letter-spacing:.26px; color:#2f3439; }
+  .keys span { margin:0 14px; }
+
+  .big { position:fixed; left:0; right:0; top:34%; text-align:center; pointer-events:none; }
+  .big h1 { margin:0; font-weight:500; font-size:76.7px; letter-spacing:1.53px; text-transform:uppercase; line-height:1; }
+  .big p { margin:18px 0 0; font-size:22px; letter-spacing:.44px; text-transform:uppercase; color:#3f454b; }
+
+  .result { position:fixed; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; background:rgba(255,255,255,.78); text-align:center; }
+  #res-num { font-weight:500; font-size:96px; letter-spacing:1.5px; line-height:1; }
+  #res-line { margin:22px 0 10px; font-size:22px; letter-spacing:.44px; text-transform:uppercase; color:#555; max-width:780px; }
+  .result .ref { font-family:var(--mono); font-size:12px; color:var(--muted); letter-spacing:.26px; margin-bottom:36px; }
+  #again { all:unset; cursor:pointer; font-family:var(--mono); font-size:13px; letter-spacing:.26px; }
+  #again i { font-style:normal; color:var(--muted); margin-right:14px; }
+  #again:hover span { text-decoration:underline; text-underline-offset:4px; }
+
+  body[data-state="ready"] .big.ready { display:block; } .big.ready { display:none; }
+  body[data-state="landed"] .result, body[data-state="crashed"] .result { display:flex; }
+  body[data-state="landed"] .keys, body[data-state="crashed"] .keys { display:none; }
+</style>
+</head>
+<body data-state="ready">
+<div id="view3d"></div>
+
+<header class="bar">
+  <span class="mark">WRIGHT BROTHERS</span>
+  <span class="data"><i>LOC</i>KILL DEVIL HILLS, KITTY HAWK, NC<span><i>WIND</i><b id="wind">24 MPH</b></span><span><i>DATE</i>DEC 17, 1903</span></span>
+  <span><span id="signal"></span><i>RUMOR:</i><span id="status">UNCONFIRMED</span></span>
+</header>
+
+<div class="panel">
+  <div><i>AIRSPEED</i><b id="d-air">0</b> MPH</div>
+  <div><i>GROUND SPEED</i><b id="d-gnd">0</b> MPH</div>
+  <div><i>ALTITUDE</i><b id="d-alt">0</b> FT</div>
+  <div><i>TIME IN AIR</i><b id="d-time">0</b> S</div>
+  <div><i>DISTANCE</i><b id="d-dist">0</b> FT</div>
+</div>
+<div class="vs">VS ORVILLE · 10:35<br><b>12 S · 120 FT</b></div>
+<div class="horizon"><div id="bank"></div><div id="pitch"></div></div>
+
+<div class="big ready"><h1>Fly it yourself</h1><p>The Flyer of 1903 · into a 24 mph wind</p></div>
+
+<div class="keys">
+  <span>SPACE · RELEASE FROM THE RAIL</span><span>↓ NOSE UP · ↑ NOSE DOWN</span><span>← → WARP THE WINGS</span>
+</div>
+
+<div class="result">
+  <div id="res-num"></div>
+  <div id="res-line"></div>
+  <div class="ref">ORVILLE WRIGHT · DEC 17, 1903 · 10:35 · 12 S · 120 FT</div>
+  <button id="again"><i>[↺]</i><span>TRY AGAIN</span></button>
+</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
