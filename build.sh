@@ -13,4 +13,4 @@ bundle toy   toy.html
 bundle build build.html
 bundle lab   lab.html
 bundle site  site/index.html
-bundle sim   site/fly.html
+bundle fly   site/fly.html
