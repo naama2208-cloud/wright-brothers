@@ -1,37 +1,102 @@
-// Wright Brothers · 04 FLY
-// After the drone product page the brief points to: a real photograph behind,
-// one model in front, steered with the mouse. Kitty Hawk, December 17, 1903.
-//
-// The Flyer model follows the verified 1903 numbers (span 40 ft 4 in,
-// 510 sq ft, ~750 lb with pilot, 12 hp, front elevator, twin rudders, skids).
-// The handling is a calm, readable model: the Flyer flies when you guide it,
-// and fails only when you push it too far, too high or land too hard.
+// Wright Brothers · 04 FLY · from the hip cradle
+// You lie on the lower wing of the 1903 Flyer and look forward over the front
+// elevator. Click to run down the rail, lift off, steer with the mouse.
+// Far away: overcast sky and haze. Close by: sand, grass and Kill Devil Hill,
+// built so the ground can fall away as you climb.
+
+
 
 import * as THREE from "three";
 
-const FIRST = { t: 12, d: 120 };     // Orville, 10:35
+const FIRST = { t: 12, d: 120 };
+const deg = THREE.MathUtils.degToRad;
 
 /* ------------------------------------------------------------------ */
-/* renderer over the photograph                                         */
+/* renderer + world                                                     */
 /* ------------------------------------------------------------------ */
 const frameEl = document.getElementById("frame");
 const host = document.getElementById("view3d");
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
+renderer.toneMappingExposure = 1.0;
 host.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(30, 1, 1, 2000);
-camera.position.set(0, 14, 92);
-camera.lookAt(0, 2, 0);
+const HAZE = 0xaeb1ad;
+scene.background = new THREE.Color(0x8f9596);
+scene.fog = new THREE.Fog(HAZE, 120, 1300);
+const camera = new THREE.PerspectiveCamera(84, 1, 0.1, 6000);
 
-scene.add(new THREE.HemisphereLight(0xf2f2ee, 0x9a9488, 2.0));
-const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-40, 60, 40); scene.add(key);
-const rim = new THREE.DirectionalLight(0xffffff, 1.0); rim.position.set(40, 20, -60); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xdfe3e3, 0x8a8170, 1.7));
+const sunL = new THREE.DirectionalLight(0xffffff, 0.9); sunL.position.set(-200, 300, 150); scene.add(sunL);
+
+/* the ground: flat strip where they flew, dunes around, Kill Devil Hill to the right */
+function groundH(x, z) {
+  const flat = Math.exp(-((x / 140) ** 2));
+  const dunes = 9 * Math.sin(x * 0.011 + 1.3) * Math.sin(z * 0.008) +
+                5 * Math.sin(x * 0.029 + z * 0.015) + 2.5 * Math.sin(z * 0.041 + 2.1);
+  const hill = 95 * Math.exp(-(((x - 380) ** 2) + ((z + 520) ** 2)) / (170 ** 2));
+  return dunes * (1 - flat) + 0.5 * Math.sin(z * 0.05) * flat + hill;
+}
+function sandTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 512;
+  const g = c.getContext("2d");
+  g.fillStyle = "#cfc8b8"; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 60000; i++) {
+    const v = 150 + Math.random() * 80;
+    g.fillStyle = `rgba(${v},${v - 6},${v - 18},${0.25 + Math.random() * 0.3})`;
+    g.fillRect(Math.random() * 512, Math.random() * 512, 1.4, 1.4);
+  }
+  g.strokeStyle = "rgba(120,110,90,0.10)"; g.lineWidth = 3;          // wind ripples
+  for (let y = 0; y < 512; y += 14) { g.beginPath(); for (let x = 0; x <= 512; x += 16) g.lineTo(x, y + Math.sin(x * 0.05 + y) * 4); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(220, 220);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+{
+  const geo = new THREE.PlaneGeometry(4000, 4000, 260, 260); geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, groundH(p.getX(i), p.getZ(i)));
+  geo.computeVertexNormals();
+  scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: sandTexture(), color: 0xe2dccd, roughness: 1 })));
+}
+/* sky: a soft overcast dome, brighter at the horizon, fading into the haze */
+{
+  const c = document.createElement("canvas"); c.width = 4; c.height = 256;
+  const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, "#7e8587"); gr.addColorStop(0.5, "#a3a8a8"); gr.addColorStop(0.5, "#a3a8a8"); gr.addColorStop(1, "#b9bbb6");
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false })));
+}
+/* dune grass */
+const bladeGeo = new THREE.ConeGeometry(0.09, 2.4, 3); bladeGeo.translate(0, 1.2, 0);
+{
+  const N = 9000, grass = new THREE.InstancedMesh(bladeGeo, new THREE.MeshStandardMaterial({ color: 0x6f6e55, roughness: 1 }), N);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), e = new THREE.Euler();
+  let n = 0, seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  while (n < N) {
+    const cx = (rnd() - 0.5) * 1600, cz = -rnd() * 1800 + 200;
+    if (Math.abs(cx) < 18 && cz > -900) continue;              // keep the runway strip clear
+    for (let k = 0; k < 14 && n < N; k++, n++) {
+      const x = cx + (rnd() - 0.5) * 5, z = cz + (rnd() - 0.5) * 5;
+      e.set((rnd() - 0.5) * 0.8, rnd() * 6, (rnd() - 0.5) * 0.8); q.setFromEuler(e); s.setScalar(0.6 + rnd());
+      m.compose(new THREE.Vector3(x, groundH(x, z) - 0.1, z), q, s); grass.setMatrixAt(n, m);
+    }
+  }
+  scene.add(grass);
+}
+/* the 60-ft launching rail */
+{
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 60), new THREE.MeshStandardMaterial({ color: 0x7c6446, roughness: 0.8 }));
+  rail.position.set(0, groundH(0, -30) + 0.15, -30); scene.add(rail);
+}
+/* blowing sand around you */
+const DUST = 1500, dustPos = new Float32Array(DUST * 3);
+for (let i = 0; i < DUST; i++) { dustPos[i * 3] = (Math.random() - 0.5) * 120; dustPos[i * 3 + 1] = Math.random() * 30; dustPos[i * 3 + 2] = -Math.random() * 120; }
+const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xece6d8, size: 0.08, transparent: true, opacity: 0.7 })));
 
 /* ------------------------------------------------------------------ */
 /* the 1903 Flyer (feet). forward = -Z, span = X, up = Y                */
@@ -136,20 +201,15 @@ body.position.y = 0.15;
 scene.add(flyer);
 
 
-/* monochrome treatment, like a product shot: pale cloth, pale wood, soft darks */
-MAT.spruce.color.set(0xd8d2c6);
-MAT.prop.color.set(0xe6e4df); MAT.prop.metalness = 0.2;
-MAT.dark.color.set(0x55534f);
-MAT.coat.color.set(0x3a3a3a);
-MAT.wire.color.set(0x8a8884);
-const BASE_YAW = 0.62;               // three-quarter view from behind
+/* you are the pilot: hide the body, sit the camera where his eyes were */
+pilot.visible = false;
+MAT.spruce.color.set(0xcdb48c);
+MAT.dark.color.set(0x6b6a66); MAT.dark.metalness = 0.6; MAT.dark.roughness = 0.4;
+engine.scale.set(0.8, 0.8, 0.8);
 flyer.rotation.order = "YXZ";
-
-/* blowing sand, drifting past the Flyer */
-const DUST = 600, dustPos = new Float32Array(DUST * 3);
-for (let i = 0; i < DUST; i++) { dustPos[i * 3] = (Math.random() - 0.5) * 220; dustPos[i * 3 + 1] = -30 + Math.random() * 60; dustPos[i * 3 + 2] = (Math.random() - 0.5) * 120; }
-const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xf1ece0, size: 0.35, transparent: true, opacity: 0.6 })));
+flyer.add(camera);
+camera.position.set(-1.6, LOW + 1.25, -1.4);   // the pilot's eyes, near the leading edge
+camera.rotation.set(deg(-5), 0, 0);
 
 /* ------------------------------------------------------------------ */
 /* state + mouse                                                        */
@@ -161,54 +221,50 @@ frameEl.addEventListener("pointermove", e => {
   mouse.x = THREE.MathUtils.clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
   mouse.y = THREE.MathUtils.clamp(-(((e.clientY - r.top) / r.height) * 2 - 1), -1, 1);
 });
-frameEl.addEventListener("click", () => {
-  if (S.phase === "ready") { S.phase = "run"; S.t = 0; hud(); }
-});
+frameEl.addEventListener("click", () => { if (S.phase === "ready") { S.phase = "run"; S.t = 0; hud(); } });
 document.getElementById("again").addEventListener("click", e => { e.stopPropagation(); reset(); });
 
 function reset() {
-  S = { phase: "ready", t: 0, tAir: 0, alt: 0, vs: 0, dist: 0, side: 0, pitch: 0, bank: 0, wind: 24, msg: "", beat: false };
+  S = { phase: "ready", t: 0, tAir: 0, x: 0, z: 0, psi: 0, alt: 0, vs: 0, pitch: 0, bank: 0, gs: 0, dist: 0, wind: 24, beat: false, msg: "" };
   hud();
 }
 
 /* ------------------------------------------------------------------ */
-/* flight: calm and readable                                            */
+/* flight                                                               */
 /* ------------------------------------------------------------------ */
-const deg = THREE.MathUtils.degToRad;
 const wave = t => Math.sin(t * 1.3) * 0.5 + Math.sin(t * 2.7 + 1) * 0.3 + Math.sin(t * 4.1 + 2) * 0.2;
-let clock = 0;
+let clock = 0, bump = 0;
+const CRUISE = 22;     // ft/s over the sand: faster than 1903 (about 10), so it reads as flying
 
 function step(dt) {
   clock += dt;
   S.wind = 24 + 3 * Math.sin(clock * 0.5) + 1.5 * wave(clock * 0.7);
   const gust = wave(clock * 0.9);
 
-  if (S.phase === "ready") {                     // look around: the Flyer follows the mouse a little
-    S.pitch += (mouse.y * deg(6) - S.pitch) * dt * 2;
-    S.bank += (-mouse.x * deg(8) - S.bank) * dt * 2;
-    return;
-  }
-  if (S.phase === "run") {                       // 60-ft rail, about 40 ft of run
+  if (S.phase === "ready") return;
+  if (S.phase === "run") {                                   // down the rail, bumping
     S.t += dt;
-    S.dist += 9 * dt;
-    S.pitch += (deg(2) - S.pitch) * dt * 3; S.bank += (0 - S.bank) * dt * 3;
-    if (S.t > 3.2) { S.phase = "air"; S.tAir = 0; S.dist = 0; S.alt = 0.4; S.vs = 2.5; hud(); }
+    S.gs = Math.min(CRUISE * 0.8, S.gs + dt * 7);
+    S.z -= S.gs * dt;
+    bump = 0.06 * Math.sin(clock * 38) * Math.min(1, S.gs / 8);
+    S.pitch += (deg(1.5) - S.pitch) * dt * 3;
+    if (-S.z > 40) { S.phase = "air"; S.tAir = 0; S.dist = 0; S.vs = 3; hud(); }
     return;
   }
   if (S.phase !== "air") return;
 
-  S.tAir += dt;
-  // the mouse sets a height to hold: centre ≈ 8 ft, top ≈ 20 ft, bottom = land
-  const wantAlt = THREE.MathUtils.clamp(8 + mouse.y * 12, -3, 20);
-  const wantVs = THREE.MathUtils.clamp((wantAlt - S.alt) * 0.9, -7, 5);
-  S.vs += (wantVs + gust * 0.8 - S.vs) * dt * 2.2;
+  S.tAir += dt; bump = 0;
+  const wantAlt = THREE.MathUtils.clamp(9 + mouse.y * 14, -3, 24);
+  const wantVs = THREE.MathUtils.clamp((wantAlt - S.alt) * 0.9, -7, 6);
+  S.vs += (wantVs + gust * 0.9 - S.vs) * dt * 2.2;
   S.alt += S.vs * dt;
-  S.pitch += (deg(S.vs * 1.3) - S.pitch) * dt * 3;
-  S.bank += (-mouse.x * deg(26) - S.bank) * dt * 1.6 + deg(4) * wave(clock * 1.1 + 4) * dt;
-
-  const gs = Math.max(6, 10.5 + (24 - S.wind) * 1.1);   // ft/s over the sand, into the wind
-  S.dist += gs * dt;
-  S.side += Math.sin(S.bank) * gs * dt;
+  S.pitch += (deg(S.vs * 1.4) - S.pitch) * dt * 3;
+  S.bank += (-mouse.x * deg(24) - S.bank) * dt * 1.5 + deg(4) * wave(clock * 1.1 + 4) * dt;
+  S.gs += (CRUISE + (24 - S.wind) * 0.8 - S.gs) * dt;
+  S.psi += Math.tan(S.bank) * 32.2 / 44 * dt;               // turn rate from bank at ~30 mph airspeed
+  S.x += Math.sin(S.psi) * S.gs * dt;
+  S.z -= Math.cos(S.psi) * S.gs * dt;
+  S.dist += S.gs * dt * 0.45;                                // shown in 1903 feet (see note above)
   S.beat = S.tAir >= FIRST.t && S.dist >= FIRST.d;
 
   if (S.alt <= 0 && S.tAir > 1.5) {
@@ -218,10 +274,7 @@ function step(dt) {
   }
   if (S.alt < 0) { S.alt = 0; S.vs = Math.max(0, S.vs); }
 }
-
-function end(kind, reason = "") {
-  S.phase = kind; S.msg = reason; S.alt = Math.max(0, S.alt); hud();
-}
+function end(kind, reason = "") { S.phase = kind; S.msg = reason; S.alt = Math.max(0, S.alt); hud(); }
 
 /* ------------------------------------------------------------------ */
 /* HUD                                                                  */
@@ -244,8 +297,8 @@ function live() {
   $("#d-dist").textContent = Math.round(S.dist);
   $("#d-alt").textContent = Math.max(0, S.alt).toFixed(1);
   $("#wind").textContent = S.wind.toFixed(0) + " MPH";
-  const land = S.phase === "air" && S.beat;
-  $("#cue").textContent = S.phase === "air" ? (land ? "YOU BEAT 10:35 · KEEP FLYING, OR MOUSE TO THE BOTTOM TO LAND" : "MOUSE UP CLIMBS · DOWN DESCENDS · SIDEWAYS WARPS THE WINGS · BOTTOM EDGE LANDS") : "";
+  $("#cue").textContent = S.phase === "air" ? (S.beat ? "YOU BEAT 10:35 · KEEP FLYING, OR MOUSE TO THE BOTTOM TO LAND"
+    : "MOUSE UP CLIMBS · DOWN DESCENDS · SIDEWAYS WARPS THE WINGS") : S.phase === "run" ? "DOWN THE RAIL…" : "";
 }
 
 /* ------------------------------------------------------------------ */
@@ -257,54 +310,27 @@ function resize() {
 }
 addEventListener("resize", resize); resize();
 
-let last = performance.now(), acc = 0, spin = 0, travel = 0;
-const sky = document.getElementById("sky"), ground = document.getElementById("ground");
-const GRASS = 90;
-const bladeGeo = new THREE.ConeGeometry(0.18, 6, 3); bladeGeo.translate(0, 3, 0);
-const grass = new THREE.InstancedMesh(bladeGeo, new THREE.MeshStandardMaterial({ color: 0x5f5f4c, roughness: 1 }), GRASS);
-scene.add(grass);
-const grassData = Array.from({ length: GRASS }, () => ({ x: (Math.random() - 0.5) * 120, z: 40 + Math.random() * 22, s: 0.8 + Math.random() * 0.5, k: 0.6 + Math.random() * 1.1 }));
-const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3(), v3 = new THREE.Vector3(), e3 = new THREE.Euler();
+let last = performance.now(), acc = 0, spin = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   acc += dt; while (acc > 1 / 120) { step(1 / 120); acc -= 1 / 120; }
 
-  // the Flyer stays near the centre; altitude and drift move it in the frame
-  const y = -9 + Math.min(S.alt, 20) * 0.7 + (S.phase === "air" ? 0.25 * wave(clock * 5) : 0);
-  const x = THREE.MathUtils.clamp(S.side * 0.25, -14, 14);
-  flyer.position.set(x, y, 0);
-  flyer.rotation.set(S.pitch, BASE_YAW + (S.phase === "ready" ? mouse.x * 0.35 : -S.bank * 0.35), -S.bank, "YXZ");
+  const gh = groundH(S.x, S.z);
+  flyer.position.set(S.x, gh + 0.35 + S.alt + bump, S.z);
+  flyer.rotation.set(S.pitch, -S.psi, -S.bank, "YXZ");
+  elevator.rotation.x = -S.vs * 0.05;
   warpL.rotation.x = S.bank * 0.25; warpR.rotation.x = -S.bank * 0.25;
-  elevator.rotation.x = -(S.pitch) * 1.5;
-  spin += dt * (S.phase === "landed" || S.phase === "crashed" ? 2 : 34);
+  spin += dt * (S.phase === "landed" || S.phase === "crashed" ? 1 : S.phase === "ready" ? 12 : 30);
   for (const p of props) p.rotation.z = spin * p.userData.dir;
+  // the wood and wire shiver in the wind, the engine shakes you
+  const shake = S.phase === "air" ? 0.012 : S.phase === "run" ? 0.02 : 0.004;
+  camera.rotation.set(deg(-5) + shake * wave(clock * 17), shake * wave(clock * 13 + 2), shake * 0.5 * wave(clock * 11 + 5));
 
-  // the photograph: endless, sky slow and dunes fast (parallax); height lowers the ground
-  const moving = S.phase === "run" || S.phase === "air";
-  travel += dt * (moving ? (S.phase === "run" ? 40 : 95) : 6);
-  const lift = Math.min(S.alt, 20);
-  sky.style.backgroundPositionX = `${travel * 0.18}px`;
-  ground.style.backgroundPositionX = `${travel}px`;
-  sky.style.transform = `translateY(${lift * 1.2}px)`;
-  ground.style.transform = `translateY(${lift * 6}px)`;
-  camera.position.y = 14 + 0.25 * wave(clock * 7) * (S.phase === "air" ? 1 : 0);
-  camera.rotation.z = -S.bank * 0.08;
-
-  // grass close to the lens, rushing past
-  for (let i = 0; i < GRASS; i++) {
-    const g = grassData[i];
-    g.x += dt * (moving ? (S.phase === "run" ? 30 : 70) : 3) * g.s;
-    if (g.x > 60) g.x = -60;
-    m4.compose(v3.set(g.x, -5.5 - lift * 0.6, g.z), q4.setFromEuler(e3.set(0.25 * Math.sin(clock * 3 + i), 0, -0.3)), s3.setScalar(g.k));
-    grass.setMatrixAt(i, m4);
-  }
-  grass.instanceMatrix.needsUpdate = true;
-
-  // sand drifting past, faster in the wind
-  const arr = dustGeo.attributes.position.array, w = (S.wind * 1.4667 + 10) * dt;
+  // sand streaming past at the speed of the air
+  const arr = dustGeo.attributes.position.array, air = (S.wind * 1.4667 + S.gs * 0.5) * dt;
   for (let i = 0; i < DUST; i++) {
-    arr[i * 3] += w * (0.6 + (i % 5) * 0.12);
-    if (arr[i * 3] > 110) { arr[i * 3] = -110; arr[i * 3 + 1] = -30 + Math.random() * 60; }
+    arr[i * 3 + 2] += air * (0.7 + (i % 5) * 0.1);
+    if (arr[i * 3 + 2] > S.z + 15) { arr[i * 3 + 2] = S.z - 110; arr[i * 3] = S.x + (Math.random() - 0.5) * 120; arr[i * 3 + 1] = gh + Math.random() * 30; }
   }
   dustGeo.attributes.position.needsUpdate = true;
 
@@ -313,5 +339,5 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 reset();
-window.__fly = { get S() { return S; }, mouse };   // for testing
+window.__fly = { get S() { return S; }, mouse };
 requestAnimationFrame(frame);

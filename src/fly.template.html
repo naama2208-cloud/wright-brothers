@@ -26,13 +26,15 @@
   .layer { position:absolute; left:0; right:0; top:-12%; bottom:-30%; background:url(images/kitty-hawk-loop.jpg) repeat-x; background-size:auto 100%; filter:grayscale(.55) brightness(.62) contrast(1.08); }
   #sky { -webkit-mask-image:linear-gradient(#000 0 58%, transparent 66%); mask-image:linear-gradient(#000 0 58%, transparent 66%); }
   #ground { -webkit-mask-image:linear-gradient(transparent 0 50%, #000 58%); mask-image:linear-gradient(transparent 0 50%, #000 58%); }
+  .grain { position:absolute; inset:-50%; background:url(images/grain.png); opacity:.07; mix-blend-mode:overlay; pointer-events:none; animation:grain .5s steps(4) infinite; }
+  @keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-8%,4%)} 50%{transform:translate(5%,-7%)} 75%{transform:translate(-3%,9%)} }
   .shade { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 30%, rgba(0,0,0,.45) 100%); pointer-events:none; }
   #view3d { position:absolute; inset:0; }
   #view3d canvas { width:100%; height:100%; display:block; }
 
   .name { position:absolute; top:40px; left:44px; pointer-events:none; }
-  .name h1 { margin:0; font-weight:500; font-size:56px; letter-spacing:1px; line-height:1; }
-  .name svg { display:block; margin-top:28px; width:260px; height:auto; }
+  .name h1 { margin:0; font-weight:500; font-size:40px; letter-spacing:1px; line-height:1; }
+  .name svg { display:block; margin-top:18px; width:180px; height:auto; }
   .name svg * { fill:none; stroke:#f3f1ec; stroke-width:1.2; stroke-linecap:round; }
   .tabs { margin-top:22px; font-family:var(--mono); font-size:11px; letter-spacing:.26px; display:flex; gap:10px; align-items:center; }
   .tabs .line { width:70px; border-top:1px solid #f3f1ec; opacity:.6; }
@@ -68,10 +70,9 @@
 </header>
 
 <div id="frame">
-  <div class="layer" id="sky"></div>
-  <div class="layer" id="ground"></div>
+    <div id="view3d"></div>
   <div class="shade"></div>
-  <div id="view3d"></div>
+  <div class="grain"></div>
 
   <div class="name">
     <h1>WF-1903</h1>
@@ -88,11 +89,6 @@
     <div class="tabs"><span>RAIL</span><span class="line"></span><span>FLIGHT</span></div>
   </div>
 
-  <div class="specs">
-    <p>A canard biplane of spruce and muslin, with a 12 horsepower engine of the brothers' own design. The pilot lies on the lower wing and steers with his hips.</p>
-    SPAN 40 FT 4 IN · WING 510 SQ FT<br>WEIGHT ~750 LB · ENGINE 12 HP<br>LANDING GEAR: SKIDS
-  </div>
-
   <div class="live">
     <div>TIME<b id="d-time">0.0</b> S</div>
     <div>DISTANCE<b id="d-dist">0</b> FT</div>
@@ -100,7 +96,7 @@
     <div class="vs">VS ORVILLE · 10:35 · 12 S · 120 FT</div>
   </div>
 
-  <div class="start">CLICK TO RELEASE THE FLYER · THEN STEER WITH THE MOUSE</div>
+  <div class="start">YOU ARE LYING IN THE HIP CRADLE · CLICK TO RELEASE THE FLYER</div>
   <div id="cue"></div>
 
   <div class="result">

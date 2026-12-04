@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wright Brothers · WF-1903 · Fly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Michroma&family=Saira:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#000; --muted:#6b737d; --body:#8e8e8e;
+    --afek:"Afek DL v2 AAA","Afek DL v2","Afek DL","Saira",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,monospace; --mark:"Michroma",sans-serif; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#fff; color:var(--ink); font-family:var(--afek); }
+
+  .bar { height:76px; padding:0 40px; display:flex; justify-content:space-between; align-items:center; font-family:var(--mono); font-size:13px; letter-spacing:.26px; }
+  .bar .mark { font-family:var(--mark); font-size:20px; letter-spacing:.44px; }
+  .bar i { font-style:normal; color:var(--muted); margin-right:8px; }
+  .bar .data span { margin-left:26px; }
+  #signal { display:inline-block; width:9px; height:9px; border-radius:50%; border:1px solid var(--ink); margin-right:10px; vertical-align:-1px; }
+  #signal.on { background:var(--ink); }
+
+  /* the frame: a real photograph behind, the Flyer in front */
+  #frame { position:absolute; top:76px; left:24px; right:24px; bottom:24px; border-radius:18px; overflow:hidden; background:#1c1d1d; cursor:crosshair; color:#f3f1ec; }
+  .layer { position:absolute; left:0; right:0; top:-12%; bottom:-30%; background:url(images/kitty-hawk-loop.jpg) repeat-x; background-size:auto 100%; filter:grayscale(.55) brightness(.62) contrast(1.08); }
+  #sky { -webkit-mask-image:linear-gradient(#000 0 58%, transparent 66%); mask-image:linear-gradient(#000 0 58%, transparent 66%); }
+  #ground { -webkit-mask-image:linear-gradient(transparent 0 50%, #000 58%); mask-image:linear-gradient(transparent 0 50%, #000 58%); }
+  .shade { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 30%, rgba(0,0,0,.45) 100%); pointer-events:none; }
+  #view3d { position:absolute; inset:0; }
+  #view3d canvas { width:100%; height:100%; display:block; }
+
+  .name { position:absolute; top:40px; left:44px; pointer-events:none; }
+  .name h1 { margin:0; font-weight:500; font-size:56px; letter-spacing:1px; line-height:1; }
+  .name svg { display:block; margin-top:28px; width:260px; height:auto; }
+  .name svg * { fill:none; stroke:#f3f1ec; stroke-width:1.2; stroke-linecap:round; }
+  .tabs { margin-top:22px; font-family:var(--mono); font-size:11px; letter-spacing:.26px; display:flex; gap:10px; align-items:center; }
+  .tabs .line { width:70px; border-top:1px solid #f3f1ec; opacity:.6; }
+
+  .specs { position:absolute; left:44px; bottom:40px; width:330px; font-family:var(--mono); font-size:11px; letter-spacing:.26px; line-height:1.9; opacity:.9; pointer-events:none; }
+  .specs p { font-family:var(--afek); font-size:14px; letter-spacing:.2px; line-height:1.45; opacity:.85; margin:0 0 14px; }
+
+  .data { }
+  .live { position:absolute; right:44px; bottom:40px; text-align:right; font-family:var(--mono); font-size:11px; letter-spacing:.26px; line-height:1.9; pointer-events:none; }
+  .live b { font-family:var(--afek); font-weight:500; font-size:30px; letter-spacing:.6px; margin-left:10px; }
+  .live .vs { opacity:.6; margin-top:6px; }
+
+  #cue, .start { position:absolute; left:0; right:0; text-align:center; font-family:var(--mono); font-size:12px; letter-spacing:.26px; pointer-events:none; }
+  #cue { bottom:44px; }
+  .start { bottom:44px; display:none; }
+  body[data-state="ready"] .start { display:block; }
+
+  .result { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:rgba(15,16,16,.55); backdrop-filter:blur(3px); }
+  body[data-state="landed"] .result, body[data-state="crashed"] .result { display:flex; }
+  #res-num { font-weight:500; font-size:96px; letter-spacing:1.5px; line-height:1; }
+  #res-line { margin:20px 0 10px; font-size:22px; letter-spacing:.44px; text-transform:uppercase; max-width:760px; opacity:.85; }
+  .ref { font-family:var(--mono); font-size:12px; letter-spacing:.26px; opacity:.6; margin-bottom:34px; }
+  #again { all:unset; cursor:pointer; font-family:var(--mono); font-size:13px; letter-spacing:.26px; }
+  #again i { font-style:normal; opacity:.6; margin-right:14px; }
+  #again:hover span { text-decoration:underline; text-underline-offset:4px; }
+</style>
+</head>
+<body data-state="ready">
+<header class="bar">
+  <span class="mark">WRIGHT BROTHERS</span>
+  <span class="data"><i>LOC</i>KILL DEVIL HILLS, KITTY HAWK, NC<span><i>WIND</i><b id="wind" style="font-weight:400">24 MPH</b></span><span><i>DATE</i>DEC 17, 1903</span></span>
+  <span><span id="signal"></span><i>RUMOR:</i><span id="status">UNCONFIRMED</span></span>
+</header>
+
+<div id="frame">
+  <div class="layer" id="sky"></div>
+  <div class="layer" id="ground"></div>
+  <div class="shade"></div>
+  <div id="view3d"></div>
+
+  <div class="name">
+    <h1>WF-1903</h1>
+    <!-- line drawing of the Flyer, front view -->
+    <svg viewBox="0 0 260 90">
+      <path d="M6 20 H254 M10 58 H250"/>
+      <path d="M22 20 V58 M50 20 V58 M80 20 V58 M106 20 V58 M154 20 V58 M180 20 V58 M210 20 V58 M238 20 V58"/>
+      <path d="M50 20 L80 58 M80 20 L50 58 M180 20 L210 58 M210 20 L180 58"/>
+      <path d="M100 10 H160 M100 4 H160"/>
+      <path d="M86 28 L104 50 M174 28 L156 50"/>
+      <path d="M124 58 V80 M136 58 V80 M118 80 H142"/>
+      <path d="M126 46 h10 v8 h-10 z"/>
+    </svg>
+    <div class="tabs"><span>RAIL</span><span class="line"></span><span>FLIGHT</span></div>
+  </div>
+
+  <div class="specs">
+    <p>A canard biplane of spruce and muslin, with a 12 horsepower engine of the brothers' own design. The pilot lies on the lower wing and steers with his hips.</p>
+    SPAN 40 FT 4 IN · WING 510 SQ FT<br>WEIGHT ~750 LB · ENGINE 12 HP<br>LANDING GEAR: SKIDS
+  </div>
+
+  <div class="live">
+    <div>TIME<b id="d-time">0.0</b> S</div>
+    <div>DISTANCE<b id="d-dist">0</b> FT</div>
+    <div>ALTITUDE<b id="d-alt">0.0</b> FT</div>
+    <div class="vs">VS ORVILLE · 10:35 · 12 S · 120 FT</div>
+  </div>
+
+  <div class="start">CLICK TO RELEASE THE FLYER · THEN STEER WITH THE MOUSE</div>
+  <div id="cue"></div>
+
+  <div class="result">
+    <div id="res-num"></div>
+    <div id="res-line"></div>
+    <div class="ref">ORVILLE WRIGHT · DEC 17, 1903 · 10:35 · 12 S · 120 FT</div>
+    <button id="again"><i>[↺]</i><span>TRY AGAIN</span></button>
+  </div>
+</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

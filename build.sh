@@ -14,3 +14,4 @@ bundle build build.html
 bundle lab   lab.html
 bundle site  site/index.html
 bundle fly   site/fly.html
+bundle fly-chase site/fly-chase.html
