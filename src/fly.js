@@ -16,7 +16,6 @@ const FIRST = { t: 12, d: 120 };     // Orville, 10:35
 /* ------------------------------------------------------------------ */
 const frameEl = document.getElementById("frame");
 const host = document.getElementById("view3d");
-const bg = document.getElementById("bg");
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setClearColor(0x000000, 0);
@@ -199,24 +198,21 @@ function step(dt) {
   if (S.phase !== "air") return;
 
   S.tAir += dt;
-  // mouse sets where the nose and the wings want to be; the Flyer follows, a little late
-  const wantPitch = mouse.y * deg(10);
-  const wantBank = -mouse.x * deg(28);
-  S.pitch += (wantPitch - S.pitch) * dt * 1.6 + deg(0.6) * gust * dt;
-  S.bank += (wantBank - S.bank) * dt * 1.4 + deg(5) * wave(clock * 1.1 + 4) * dt;
-
-  // climb follows the nose; the gusts lift and drop it
-  const climb = THREE.MathUtils.radToDeg(S.pitch) * 0.85 * Math.cos(S.bank) - Math.abs(Math.sin(S.bank)) * 2.2;
-  S.vs += (climb + gust * 1.2 - S.vs) * dt * 2.5;
+  // the mouse sets a height to hold: centre ≈ 8 ft, top ≈ 20 ft, bottom = land
+  const wantAlt = THREE.MathUtils.clamp(8 + mouse.y * 12, -3, 20);
+  const wantVs = THREE.MathUtils.clamp((wantAlt - S.alt) * 0.9, -7, 5);
+  S.vs += (wantVs + gust * 0.8 - S.vs) * dt * 2.2;
   S.alt += S.vs * dt;
-  const gs = Math.max(4, 10.5 - THREE.MathUtils.radToDeg(S.pitch) * 0.35 + (24 - S.wind) * 1.2);  // ft/s over the sand
+  S.pitch += (deg(S.vs * 1.3) - S.pitch) * dt * 3;
+  S.bank += (-mouse.x * deg(26) - S.bank) * dt * 1.6 + deg(4) * wave(clock * 1.1 + 4) * dt;
+
+  const gs = Math.max(6, 10.5 + (24 - S.wind) * 1.1);   // ft/s over the sand, into the wind
   S.dist += gs * dt;
   S.side += Math.sin(S.bank) * gs * dt;
   S.beat = S.tAir >= FIRST.t && S.dist >= FIRST.d;
 
-  if (S.alt > 24) return end("crashed", "Too high for 12 horsepower. It stalled and fell.");
-  if (S.alt <= 0 && S.tAir > 1) {
-    if (S.vs < -6) return end("crashed", "It hit the sand too fast. Bring the nose down slowly.");
+  if (S.alt <= 0 && S.tAir > 1.5) {
+    if (S.vs < -5.5) return end("crashed", "It hit the sand too fast. Bring the mouse down slowly.");
     if (Math.abs(S.bank) > deg(14)) return end("crashed", "A wingtip caught the sand. Level the wings before landing.");
     return end("landed");
   }
@@ -249,7 +245,7 @@ function live() {
   $("#d-alt").textContent = Math.max(0, S.alt).toFixed(1);
   $("#wind").textContent = S.wind.toFixed(0) + " MPH";
   const land = S.phase === "air" && S.beat;
-  $("#cue").textContent = S.phase === "air" ? (land ? "NOW BRING IT DOWN GENTLY ↓" : "MOVE THE MOUSE TO STEER · UP CLIMBS · DOWN DESCENDS") : "";
+  $("#cue").textContent = S.phase === "air" ? (land ? "YOU BEAT 10:35 · KEEP FLYING, OR MOUSE TO THE BOTTOM TO LAND" : "MOUSE UP CLIMBS · DOWN DESCENDS · SIDEWAYS WARPS THE WINGS · BOTTOM EDGE LANDS") : "";
 }
 
 /* ------------------------------------------------------------------ */
@@ -261,13 +257,20 @@ function resize() {
 }
 addEventListener("resize", resize); resize();
 
-let last = performance.now(), acc = 0, spin = 0;
+let last = performance.now(), acc = 0, spin = 0, travel = 0;
+const sky = document.getElementById("sky"), ground = document.getElementById("ground");
+const GRASS = 90;
+const bladeGeo = new THREE.ConeGeometry(0.18, 6, 3); bladeGeo.translate(0, 3, 0);
+const grass = new THREE.InstancedMesh(bladeGeo, new THREE.MeshStandardMaterial({ color: 0x5f5f4c, roughness: 1 }), GRASS);
+scene.add(grass);
+const grassData = Array.from({ length: GRASS }, () => ({ x: (Math.random() - 0.5) * 120, z: 40 + Math.random() * 22, s: 0.8 + Math.random() * 0.5, k: 0.6 + Math.random() * 1.1 }));
+const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3(), v3 = new THREE.Vector3(), e3 = new THREE.Euler();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   acc += dt; while (acc > 1 / 120) { step(1 / 120); acc -= 1 / 120; }
 
   // the Flyer stays near the centre; altitude and drift move it in the frame
-  const y = -9 + Math.min(S.alt, 24) * 0.9 + (S.phase === "air" ? 0.25 * wave(clock * 5) : 0);
+  const y = -9 + Math.min(S.alt, 20) * 0.7 + (S.phase === "air" ? 0.25 * wave(clock * 5) : 0);
   const x = THREE.MathUtils.clamp(S.side * 0.25, -14, 14);
   flyer.position.set(x, y, 0);
   flyer.rotation.set(S.pitch, BASE_YAW + (S.phase === "ready" ? mouse.x * 0.35 : -S.bank * 0.35), -S.bank, "YXZ");
@@ -276,9 +279,26 @@ function frame(now) {
   spin += dt * (S.phase === "landed" || S.phase === "crashed" ? 2 : 34);
   for (const p of props) p.rotation.z = spin * p.userData.dir;
 
-  // the photograph moves the other way: forward motion and height
-  const fwd = (S.dist * 0.05) % 12, up = Math.min(S.alt, 24) * 0.45;
-  bg.style.transform = `scale(1.25) translate(${fwd - 6}%, ${up}%)`;   // nose points left, so the dunes slide right
+  // the photograph: endless, sky slow and dunes fast (parallax); height lowers the ground
+  const moving = S.phase === "run" || S.phase === "air";
+  travel += dt * (moving ? (S.phase === "run" ? 40 : 95) : 6);
+  const lift = Math.min(S.alt, 20);
+  sky.style.backgroundPositionX = `${travel * 0.18}px`;
+  ground.style.backgroundPositionX = `${travel}px`;
+  sky.style.transform = `translateY(${lift * 1.2}px)`;
+  ground.style.transform = `translateY(${lift * 6}px)`;
+  camera.position.y = 14 + 0.25 * wave(clock * 7) * (S.phase === "air" ? 1 : 0);
+  camera.rotation.z = -S.bank * 0.08;
+
+  // grass close to the lens, rushing past
+  for (let i = 0; i < GRASS; i++) {
+    const g = grassData[i];
+    g.x += dt * (moving ? (S.phase === "run" ? 30 : 70) : 3) * g.s;
+    if (g.x > 60) g.x = -60;
+    m4.compose(v3.set(g.x, -5.5 - lift * 0.6, g.z), q4.setFromEuler(e3.set(0.25 * Math.sin(clock * 3 + i), 0, -0.3)), s3.setScalar(g.k));
+    grass.setMatrixAt(i, m4);
+  }
+  grass.instanceMatrix.needsUpdate = true;
 
   // sand drifting past, faster in the wind
   const arr = dustGeo.attributes.position.array, w = (S.wind * 1.4667 + 10) * dt;

@@ -23,7 +23,9 @@
 
   /* the frame: a real photograph behind, the Flyer in front */
   #frame { position:absolute; top:76px; left:24px; right:24px; bottom:24px; border-radius:18px; overflow:hidden; background:#1c1d1d; cursor:crosshair; color:#f3f1ec; }
-  #bg { position:absolute; inset:-8%; background:url(images/kitty-hawk-dunes.jpg) center/cover; filter:grayscale(.55) brightness(.62) contrast(1.08); transform-origin:center; transition:transform .25s linear; }
+  .layer { position:absolute; left:0; right:0; top:-12%; bottom:-30%; background:url(images/kitty-hawk-loop.jpg) repeat-x; background-size:auto 100%; filter:grayscale(.55) brightness(.62) contrast(1.08); }
+  #sky { -webkit-mask-image:linear-gradient(#000 0 58%, transparent 66%); mask-image:linear-gradient(#000 0 58%, transparent 66%); }
+  #ground { -webkit-mask-image:linear-gradient(transparent 0 50%, #000 58%); mask-image:linear-gradient(transparent 0 50%, #000 58%); }
   .shade { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 30%, rgba(0,0,0,.45) 100%); pointer-events:none; }
   #view3d { position:absolute; inset:0; }
   #view3d canvas { width:100%; height:100%; display:block; }
@@ -66,7 +68,8 @@
 </header>
 
 <div id="frame">
-  <div id="bg"></div>
+  <div class="layer" id="sky"></div>
+  <div class="layer" id="ground"></div>
   <div class="shade"></div>
   <div id="view3d"></div>
 
