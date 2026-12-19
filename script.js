@@ -80,25 +80,15 @@ GL=makeGlider3();sc.add(GL);
 function size(){sizeAir();if(!ok3d)return;const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?58:36;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 
-/* ===== drag to turn the machine ===== */
-let drag=null,ux=0,uy=0;const gc=$('gl');
-gc.addEventListener('pointerdown',e=>{if(room!=='launch'||!ready)return;drag={x:e.clientX,y:e.clientY,t:e.pointerType};gc.setPointerCapture(e.pointerId)});
-gc.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;push(-dx*.0011);uy+=dx*.003;if(drag.t!=='touch')ux=cl(ux+dy*.006,-1.1,1.1)});
-const up=()=>{drag=null};gc.addEventListener('pointerup',up);gc.addEventListener('pointercancel',up);
+let ux=0,uy=0,drag=null;
 
-/* ===== rooms ===== */
-let room='launch';const navB=[...document.querySelectorAll('nav button')];
-function go(r){room=r;navB.forEach(b=>b.setAttribute('aria-current',b.dataset.room===r));document.querySelectorAll('.room').forEach(el=>el.classList.toggle('on',el.id===r));document.body.classList.toggle('in-events',r==='events');const el=$(r);if(el&&r!=='launch')el.querySelector('.x').focus({preventScroll:true})}
-navB.forEach(b=>b.onclick=()=>go(b.dataset.room));
-document.querySelectorAll('.room .x').forEach(b=>b.onclick=()=>go('launch'));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&room!=='launch')go('launch')});
-addEventListener('keydown',e=>{if(e.key==='g'||e.key==='G')$('grid').classList.toggle('on')});
-document.querySelectorAll('.evt .nx').forEach((b,i,all)=>b.onclick=()=>{const evs=document.querySelectorAll('.evt');const r=$('events'),t=evs[i+1]||evs[0];r.scrollTo({left:r.scrollLeft+t.getBoundingClientRect().left,behavior:'smooth'})});
-/* ===== events travel sideways too ===== */
-const evr=$('events');
-evr.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();evr.scrollLeft+=e.deltaY}},{passive:false});
-let ed=null;evr.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!e.target.closest('button'))ed={x:e.clientX,s:evr.scrollLeft}});
-addEventListener('pointermove',e=>{if(ed)evr.scrollLeft=ed.s-(e.clientX-ed.x)});addEventListener('pointerup',()=>{if(!ed)return;ed=null;const w=innerWidth;evr.scrollTo({left:Math.round(evr.scrollLeft/w)*w,behavior:'smooth'})});
+/* ===== the track: one sideways flight =====
+   Q runs 0→1 through the launch, then each whole number is one screen to the right:
+   2 About · 3 Gift Shop · 4–7 Events. The logo's arrow points right; so does the site. */
+const STOPS={launch:0,about:2,shop:3,events:4},LAST=7,track=$('track');
+const navB=[...document.querySelectorAll('nav button')];
+navB.forEach(b=>b.onclick=()=>{target=STOPS[b.dataset.room];started=true});
+document.querySelectorAll('.evt .nx').forEach(b=>b.onclick=()=>{const t=Math.round(target)+1;target=t>LAST?0:t});
 
 /* ===== teaser: the logo plays the film ===== */
 const tz=$('teaser'),tv=tz.querySelector('video');
@@ -108,13 +98,19 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&tz.classList.contains('on'))
 $('rsvp').onclick=e=>{e.currentTarget.textContent='See you on the 25th'};
 
 /* ===== scroll is the launch ===== */
-let target=0,p=0,ready=false,started=false;
-const push=d=>{if(!ready||room!=='launch')return;target=cl(target+d,0,1);if(!started&&d>0){started=true;$('scrollHint').style.opacity=0}};
-addEventListener('wheel',e=>{if(room!=='launch')return;e.preventDefault();push((Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*.0004)},{passive:false});
-let ty=null;addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
-let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
-addEventListener('touchmove',e=>{if(ty===null||room!=='launch'||drag)return;const y=e.touches[0].clientY,x=e.touches[0].clientX;push(((ty-y)+(tx-x))*.0016);ty=y;tx=x;e.preventDefault()},{passive:false});
-addEventListener('keydown',e=>{if(room!=='launch')return;if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();push(.07)}if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();push(-.07)}});
+let target=0,Q=0,p=0,ready=false,started=false,lastIn=0;
+const push=d=>{if(!ready)return;target=cl(target+d,0,LAST);lastIn=performance.now();if(!started&&d>0){started=true;$('scrollHint').style.opacity=0}};
+addEventListener('wheel',e=>{if(tz.classList.contains('on'))return;e.preventDefault();push((Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*.0011)},{passive:false});
+/* drag anywhere: pull left to fly forward, right to go back */
+addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button,a,video'))return;drag={x:e.clientX,y:e.clientY}});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;push(-dx/innerWidth*1.4);ux=cl(ux+dy*.004,-1.1,1.1)});
+addEventListener('pointerup',()=>{drag=null});addEventListener('pointercancel',()=>{drag=null});
+let ty=null,tx=null;addEventListener('touchstart',e=>{ty=e.touches[0].clientY;tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchmove',e=>{if(ty===null)return;const y=e.touches[0].clientY,x=e.touches[0].clientX;push(((ty-y)+(tx-x))/innerWidth*1.4);ty=y;tx=x;e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if(tz.classList.contains('on'))return;const step=target<1?.25:1;
+ if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();push(step)}
+ if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();push(-step)}
+ if(e.key==='Escape')target=0});
 
 /* ===== loading: the tunnel spins up ===== */
 let t0=performance.now(),loadT=0,phase=0;const LOAD=still?.2:3.2;
@@ -125,7 +121,7 @@ function finishLoad(){phase=1;$('load').classList.add('big');setTimeout(()=>{$('
 const INK={dark:['#1d1b18','rgba(29,27,24,.66)'],light:['#F4F4F6','rgba(244,244,246,.72)']};
 const tracked=['.brand','#hudL','#hudR','#scrollHint','#load','#b1','#b2','#inv','#cur'].map(q=>document.querySelector(q));
 const px=new Uint8Array(4);let tick=0;
-function sampleInk(){if(!ga)return;
+function sampleInk(){if(!ga||Q>1.45)return;
  tracked.forEach(el=>{let x,y;
   if(el===cur){x=cx;y=cy}else{const r=el.getBoundingClientRect();if(!r.width)return;x=r.left+r.width/2;y=r.top+r.height/2}
   ga.readPixels(Math.max(0,x*AS|0),Math.max(0,(H-y)*AS|0),1,1,ga.RGBA,ga.UNSIGNED_BYTE,px);
@@ -133,13 +129,19 @@ function sampleInk(){if(!ga)return;
   if(el.dataset.ink!==k){el.dataset.ink=k;el.style.setProperty('--fg',INK[k][0]);el.style.setProperty('--mute',INK[k][1]);el.style.setProperty('--on',k==='dark'?'#F4F4F6':'#1d1b18')}})}
 
 /* ===== main loop ===== */
-let last=performance.now(),enter=0,roomK=0,airT=0;const V=ok3d?new THREE.Vector3():null;
+let last=performance.now(),enter=0,roomK=0,airT=0,dir='',dirT=0;const V=ok3d?new THREE.Vector3():null;
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=now/1000;
- cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;cur.classList.toggle('fwd',(room==='launch'&&ready&&target<1)||room==='events');
+ cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  if(phase===0){loadT=Math.min(1,(now-t0)/1000/LOAD);$('pct').textContent=String(Math.round(loadT*100)).padStart(3,'0');density=.15+loadT*.85;airSpeed=.3+loadT*.7;if(loadT>=1)finishLoad()}
- p+=(target-p)*(still?1:Math.min(1,dt*3));
+ if(target>1&&!drag&&now-lastIn>160)target+=(Math.round(target)-target)*Math.min(1,dt*6); /* settle on a screen */
+ const prevP=Q;Q+=(target-Q)*(still?1:Math.min(1,dt*4));p=Math.min(Q,1);
+ const v=Q-prevP;if(Math.abs(v)>2e-4){dir=v>0?'fwd':'back';dirT=now}else if(now-dirT>500)dir='';
+ cur.classList.toggle('fwd',dir==='fwd');cur.classList.toggle('back',dir==='back');
+ const tk=Math.max(Q-1,0);track.style.transform=`translate3d(${(-tk*100).toFixed(3)}vw,0,0)`;
+ document.body.classList.toggle('in-screens',Q>1.45);
+ const at=Q<1.5?'launch':Q<2.5?'about':Q<3.5?'shop':'events';navB.forEach(b=>b.setAttribute('aria-current',b.dataset.room===at));
  if(phase===2)enter+=(1-enter)*Math.min(1,dt*1.4);
- roomK+=((room==='launch'?0:1)-roomK)*Math.min(1,dt*3);
+ roomK=cl(Q-1,0,1);
  /* beats */
  /* beats travel right→left, like the arrow: each one enters from the right and leaves to the left */
  const slide=(el,a,b,c,d,base)=>{const i=sm(a,b,p),o=sm(c,d,p);el.style.opacity=i*(1-o)*(1-roomK);el.style.transform=base+`translateX(${((1-i)*18-o*18).toFixed(2)}vw)`};
@@ -151,10 +153,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
   if(!drag){ux*=1-Math.min(1,dt*1.6);uy*=1-Math.min(1,dt*1.6)}
   const show=sm(.3,.62,p),away=sm(.72,.92,p);
   /* starts side-on in the stream, turns toward you, then rises away */
-  const gx=lerp(lerp(3.5,-5.4,show),-1.2,away)*(1-roomK)+roomK*-6,gy=lerp(-1,0,enter)+(still?0:Math.sin(t*1.1)*.18)+away*11;
+  const gx=lerp(lerp(3.5,-5.4,show),-1.2,away)-cl(Q-1,0,1.3)*19.5*cam.aspect,gy=lerp(-1,0,enter)+(still?0:Math.sin(t*1.1)*.18)+away*11;
   GL.position.set(gx,gy,lerp(0,-24,away));
-  GL.rotation.set(lerp(.12,.62,show)-away*.35+ux,lerp(-.9,-.15,show)+(still?0:Math.sin(t*.45)*.06)+uy+roomK*.5,lerp(-.06,.03,show));
-  GL.scale.setScalar(Math.max(.0001,GS*enter*lerp(1,.55,away)*(1-sm(.84,.94,p)*(1-roomK))));
+  GL.rotation.set(lerp(.12,.62,show)-away*.35+ux,lerp(-.9,-.15,show)+(still?0:Math.sin(t*.45)*.06)+uy,lerp(-.06,.03,show));
+  GL.scale.setScalar(Math.max(.0001,GS*enter*lerp(1,.55,away)*(1-sm(.84,.94,p))));
   R.render(sc,cam);
   /* project the wing to screen to steer the air around it */
   V.set(0,1.2+P.gap/2,0).applyMatrix4(GL.matrixWorld).project(cam);

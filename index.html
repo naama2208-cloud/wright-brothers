@@ -39,35 +39,31 @@
   <button class="cta" id="rsvp" type="button">I'll be there</button>
 </section>
 
-<aside class="room" id="about" aria-label="About">
-  <button class="x mono" type="button">Close ×</button>
-  <div class="mono">About · Wilbur &amp; Orville Wright</div>
-  <h2>Two brothers, one bicycle shop.</h2>
-  <p>[Draft — rewrite in your words] Wilbur and Orville Wright repaired and built bicycles in Dayton, Ohio. Between 1900 and 1902 they flew gliders on the dunes of Kitty Hawk, and built a small wind tunnel to test wing shapes when the published numbers turned out to be wrong.</p>
-  <ul class="facts">
+<div id="track">
+  <div class="scr spacer" aria-hidden="true"></div>
+  <section class="scr evt" id="about" data-ink="dark" style="--c:#E9DFCF" aria-label="About">
+    <img src="assets/events/workshop.jpg" alt="" loading="lazy">
+    <div class="panel">
+      <h3><span>About:</span><span>Wilbur &amp; Orville Wright</span><span>:</span><span>Dayton, Ohio</span></h3>
+      <button class="nx" type="button">Gift shop →</button>
+      <div class="meta wide"><h2>Two brothers, one bicycle shop.</h2><p>[Draft — rewrite in your words] Wilbur and Orville Wright repaired and built bicycles in Dayton, Ohio. Between 1900 and 1902 they flew gliders on the dunes of Kitty Hawk, and built a small wind tunnel to test wing shapes when the published numbers turned out to be wrong.</p>
+      <ul class="facts">
     <li><b>1867 / 1871</b><span>Wilbur and Orville are born.</span></li>
     <li><b>1892</b><span>They open the Wright Cycle Company in Dayton.</span></li>
     <li><b>1901</b><span>A wind tunnel in the shop: about two hundred wing shapes tested.</span></li>
     <li><b>1902</b><span>The glider that taught them to steer in three axes.</span></li>
     <li><b>17.12.1903</b><span>The first powered flight: twelve seconds.</span></li>
-  </ul>
-</aside>
-
-<aside class="room" id="shop" aria-label="Gift Shop">
-  <button class="x mono" type="button">Close ×</button>
-  <div class="mono">Gift Shop · also at the launch</div>
-  <h2>Take a piece of the first flight home.</h2>
-  <div class="grid">
-    <div class="item"><div class="ph mono">[image]</div><h3>Glider kit</h3><span class="mono">[price]</span></div>
-    <div class="item"><div class="ph mono">[image]</div><h3>Blueprint print</h3><span class="mono">[price]</span></div>
-    <div class="item"><div class="ph mono">[image]</div><h3>Muslin tote</h3><span class="mono">[price]</span></div>
-    <div class="item"><div class="ph mono">[image]</div><h3>Inventor's notebook</h3><span class="mono">[price]</span></div>
-  </div>
-</aside>
-
-<aside class="room events" id="events" aria-label="Events">
-  <button class="x mono" type="button">Close ×</button>
-  <article class="evt" data-ink="dark" style="--c:#E9DFCF">
+  </ul></div>
+    </div>
+  </section>
+  <section class="scr evt noimg" id="shop" data-ink="light" style="--c:#1D3A78" aria-label="Gift Shop">
+    <div class="panel">
+      <h3><span>Gift Shop:</span><span>Take a piece of the first flight home</span><span>:</span><span>also at the launch</span></h3>
+      <button class="nx" type="button">Events →</button>
+      <div class="grid"><div class="item"><div class="ph mono">[image]</div><h3>Glider kit</h3><span class="mono">[price]</span></div><div class="item"><div class="ph mono">[image]</div><h3>Blueprint print</h3><span class="mono">[price]</span></div><div class="item"><div class="ph mono">[image]</div><h3>Muslin tote</h3><span class="mono">[price]</span></div><div class="item"><div class="ph mono">[image]</div><h3>Inventor's notebook</h3><span class="mono">[price]</span></div></div>
+    </div>
+  </section>
+  <article class="scr evt" id="events" data-ink="dark" style="--c:#E9DFCF">
     <img src="assets/events/launch.jpg" alt="" loading="lazy">
     <div class="panel">
       <h3><span>Next:</span><span>The launch</span><span>:</span><span>Kitty Hawk Hangar</span></h3>
@@ -75,7 +71,7 @@
       <div class="meta"><div class="mono">25.01.2027 · [Time]</div><p>The first Flying Machine, presented. Spread your arms and fly it yourself.</p></div>
     </div>
   </article>
-  <article class="evt" data-ink="light" style="--c:#1D3A78">
+  <article class="scr evt" data-ink="light" style="--c:#1D3A78">
     <img src="assets/events/workshop.jpg" alt="" loading="lazy">
     <div class="panel">
       <h3><span>Next:</span><span>Invention workshop</span><span>:</span><span>The dunes</span></h3>
@@ -83,7 +79,7 @@
       <div class="meta"><div class="mono">[Date]</div><p>[Short description]</p></div>
     </div>
   </article>
-  <article class="evt" data-ink="light" style="--c:#3C4656">
+  <article class="scr evt" data-ink="light" style="--c:#3C4656">
     <img src="assets/events/night.jpg" alt="" loading="lazy">
     <div class="panel">
       <h3><span>Next:</span><span>Night flight</span><span>:</span><span>Hangar, after dark</span></h3>
@@ -91,15 +87,15 @@
       <div class="meta"><div class="mono">[Date]</div><p>[Short description]</p></div>
     </div>
   </article>
-  <article class="evt" data-ink="dark" style="--c:#8FA7C4">
+  <article class="scr evt" data-ink="dark" style="--c:#8FA7C4">
     <img src="assets/events/talk.jpg" alt="" loading="lazy">
     <div class="panel">
       <h3><span>Next:</span><span>Talk: the wind tunnel</span><span>:</span><span>The bicycle shop</span></h3>
-      <button class="nx" type="button">Back to the first ←</button>
+      <button class="nx" type="button">Back to the launch ←</button>
       <div class="meta"><div class="mono">[Date]</div><p>[Short description]</p></div>
     </div>
   </article>
-</aside>
+</div>
 
 <div id="teaser" aria-hidden="true"><video src="assets/teaser.mp4" playsinline preload="none"></video><button class="x mono" type="button">Close ×</button></div>
 <div id="grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
