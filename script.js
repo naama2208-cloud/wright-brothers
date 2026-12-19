@@ -13,7 +13,7 @@ addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;mIn=true;if(e.point
 document.documentElement.addEventListener('pointerleave',()=>{mIn=false;cur.style.opacity=0});
 document.addEventListener('pointerover',e=>cur.classList.toggle('hov',!!e.target.closest('button,a')));
 
-/* ===== the air: sky meets sand =====
+/* ===== the air: sky meets sand, as a computed fluid =====
    A slow, soft gradient — Kitty Hawk night-blue on the left, dune sand on the right —
    drifting left→right like wind, and pushed aside a little by the wing and the cursor. */
 const air=$('air'),ga=air.getContext('webgl');let W=0,H=0;const AS=.5; /* drawn at half size: it is soft anyway */
@@ -21,7 +21,7 @@ const FS=`precision highp float;
 uniform vec2 R;uniform float T,K;uniform vec4 Wg;uniform vec3 M;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-float fbm(vec2 p){return .55*n(p)+.3*n(p*1.9+7.)+.15*n(p*3.7+13.);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.45;}return s/.85;}
 float th(float v){float e=exp(2.*clamp(v,-9.,9.));return (e-1.)/(e+1.);}
 float defl(vec2 p,vec2 o,float w,float a){return a*R.y*th((p.y-o.y)/(R.y*.1))*exp(-pow((p.x-o.x)/w,2.));}
 vec3 C(float r,float g,float b){return vec3(r,g,b)/255.;}
@@ -30,12 +30,21 @@ vec3 pal(float v){
  c=mix(c,C(110.,140.,175.),smoothstep(.3,.52,v));c=mix(c,C(196.,192.,184.),smoothstep(.52,.72,v));
  c=mix(c,C(222.,208.,186.),smoothstep(.72,.88,v));return mix(c,C(240.,230.,214.),smoothstep(.88,1.,v));}
 void main(){vec2 p=gl_FragCoord.xy;
- float y=p.y-step(2.,Wg.z)*defl(p,Wg.xy,R.x*.22,.06)-M.z*defl(p,M.xy,R.y*.15,.025);
- vec2 q=vec2((p.x-T*R.y*.05)/R.y*1.,y/R.y*2.);
- q.y+=.25*fbm(q*.7+T*.02);
- float g=pow(clamp((p.x/R.x-.2)/.8,0.,1.),1.1);
- float v=clamp(fbm(q)*.8+.75*g-.3,0.,1.);
- vec3 c=mix(C(14.,30.,80.),pal(v),K);
+ float y=p.y-step(2.,Wg.z)*defl(p,Wg.xy,R.x*.22,.06)-M.z*defl(p,M.xy,R.y*.15,.03);
+ /* the air as a computed fluid: noise warped by noise warped by noise, drifting left→right */
+ vec2 q=vec2((p.x-T*R.y*.06)/R.y*.6,y/R.y*1.05);
+ vec2 a=vec2(fbm(q+T*.03),fbm(q+vec2(5.2,1.3)-T*.025));
+ vec2 b=vec2(fbm(q+3.5*a+vec2(1.7,9.2)+T*.05),fbm(q+3.5*a+vec2(8.3,2.8)-T*.04));
+ vec2 qb=q+3.*b;float f=fbm(qb);
+ /* light it like a sculpted surface: the folds catch the light */
+ float e=.012;vec3 nn=normalize(vec3(-(fbm(qb+vec2(e,0.))-f)/e*.15,-(fbm(qb+vec2(0.,e))-f)/e*.15,1.)); /* smooth normals from the field itself */
+ vec3 L=normalize(vec3(-.4,.6,.7));float dif=max(dot(nn,L),0.);float spec=pow(max(dot(reflect(-L,nn),vec3(0,0,1)),0.),14.);
+ float g=pow(clamp((p.x/R.x-.15)/.85,0.,1.),1.05);
+ float v=clamp(f*.9+.8*g-.42+.12*(b.x-.5),0.,1.);
+ vec3 c=pal(v)*(.7+.46*dif)+spec*.3*vec3(1.,.97,.92);
+ /* fine flow lines inside the fluid, like data */
+ float rid=1.-abs(2.*fract(f*5.+b.y*1.5)-1.);c+=smoothstep(.965,1.,rid)*.045*vec3(.85,.9,1.);
+ c=mix(C(14.,30.,80.),c,K);
  c+=(h(p+fract(T))-.5)*.02;gl_FragColor=vec4(c,1.);}`;
 let U={};
 if(ga){const sh=(t,src)=>{const s=ga.createShader(t);ga.shaderSource(s,src);ga.compileShader(s);return s},pr=ga.createProgram();
