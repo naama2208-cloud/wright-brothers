@@ -1,0 +1,25 @@
+/* /fly — the simulation. Uses the site's tokens from ../style.css. */
+.fly{cursor:default}
+.fly *{cursor:auto}
+.fly .brand{color:#F4F4F6;text-decoration:none}
+.fly .goal{color:rgba(244,244,246,.72)}
+.fly #hudL .lbl{display:block;color:rgba(244,244,246,.7)}
+.fly #hudL b{display:block;margin-top:6px;font:400 clamp(28px,3vw,44px)/1 var(--mono);color:#F4F4F6;letter-spacing:.02em}
+.fly #hudR{color:rgba(29,27,24,.75)}
+
+/* the body tracking, small, bottom centre */
+#skelBox{position:fixed;left:50%;bottom:var(--m);transform:translateX(-50%);z-index:9;width:240px;height:180px;border-radius:14px;overflow:hidden;background:rgba(12,16,30,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .6s}
+#skelBox.on{opacity:1}
+#skelBox video{display:none}
+#skel{width:100%;height:100%;display:block}
+
+/* start and landing panels */
+.panelx{position:fixed;left:var(--m);top:50%;transform:translateY(-50%);z-index:12;width:calc(5*var(--col) + 4*var(--g));color:#F4F4F6;transition:opacity .6s}
+.panelx[hidden]{display:block;opacity:0;pointer-events:none}
+.panelx h1{margin:14px 0 0;font:300 clamp(40px,4.6vw,72px)/1.02 var(--serif)}
+.panelx p{margin:18px 0 0;max-width:44ch;opacity:.85}
+.panelx .row{display:flex;align-items:center;gap:22px;margin-top:6px}
+.panelx .cta{--fg:#F4F4F6;--on:#1d1b18}
+.panelx .alt{color:inherit;opacity:.75}.panelx .alt:hover{opacity:1}
+.panelx .note{margin-top:18px;opacity:.6}
+@media (max-width:700px){.panelx{width:auto;right:var(--m)}#skelBox{width:160px;height:120px}}

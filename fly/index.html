@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fly it yourself · The Wright Brothers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Saira:wght@300;400&family=Inter:wght@300;400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="fly.css">
+</head>
+<body class="fly">
+<canvas id="air" aria-hidden="true"></canvas>
+<canvas id="gl" aria-label="The Flying Machine, flown by your arms"></canvas>
+
+<header id="hdr" style="opacity:1">
+  <a class="brand" href="../"><svg viewBox="0 0 34 180" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0L34 90L0 180ZM0 76L13 90L0 104Z"/></svg><span>Wright Brothers</span></a>
+  <div class="mono goal">Kitty Hawk · 17.12.1903 · 12.0 s</div>
+</header>
+
+<div class="hud mono" id="hudL" style="opacity:1"><span class="lbl">Flight time</span><b id="time">00.0 s</b></div>
+<div class="hud mono" id="hudR" style="opacity:1">Bank <span id="bank">0°</span> · Climb <span id="climb">0</span><br><span id="mode">—</span></div>
+
+<div id="skelBox"><canvas id="skel" width="240" height="180"></canvas><video id="cam" playsinline muted></video></div>
+
+<section id="start" class="panelx">
+  <div class="mono">Fly it yourself</div>
+  <h1>Spread your arms.<br>You are the wings.</h1>
+  <p>Stand where the camera can see you from the waist up. Tilt your arms to turn — the brothers steered by warping the wings. Raise them to climb, lower them to land.</p>
+  <div class="row"><button class="cta" id="go" type="button">Start the camera</button><button class="mono alt" id="mouse" type="button">or fly with the mouse</button></div>
+  <div class="mono note" id="status">The camera image stays on this computer.</div>
+</section>
+
+<section id="landed" class="panelx" hidden>
+  <div class="mono">Landed</div>
+  <h1>You flew <span id="flew">0.0</span> seconds.</h1>
+  <p id="cmp"></p>
+  <div class="mono note">Spread your arms again to take off.</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/air.js"></script>
+<script src="../shared/glider.js"></script>
+<script type="module" src="fly.js"></script>
+</body>
+</html>
