@@ -15,7 +15,7 @@
 <div id="load" role="status"><div><div class="t">The Wright Brothers</div><div class="n mono">presents the Flying Machine · <span id="pct">000</span></div></div></div>
 
 <header id="hdr">
-  <div class="brand"><svg viewBox="0 0 34 180" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0L34 90L0 180ZM0 76L13 90L0 104Z"/></svg><span>Wright Brothers</span></div>
+  <button class="brand" id="logo" type="button" aria-label="Play the teaser"><svg viewBox="0 0 34 180" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0L34 90L0 180ZM0 76L13 90L0 104Z"/></svg><span>Wright Brothers</span></button>
   <nav aria-label="Main">
     <button data-room="launch" aria-current="true">Launch</button>
     <button data-room="about">About</button>
@@ -101,6 +101,7 @@
   </article>
 </aside>
 
+<div id="teaser" aria-hidden="true"><video src="assets/teaser.mp4" playsinline preload="none"></video><button class="x mono" type="button">Close ×</button></div>
 <div id="grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div id="cur" aria-hidden="true"><svg viewBox="0 0 180 34"><path fill="currentColor" fill-rule="evenodd" d="M0 34L90 0L180 34ZM76 34L90 21L104 34Z"/></svg></div>
 

@@ -94,6 +94,11 @@ document.querySelectorAll('.room .x').forEach(b=>b.onclick=()=>go('launch'));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&room!=='launch')go('launch')});
 addEventListener('keydown',e=>{if(e.key==='g'||e.key==='G')$('grid').classList.toggle('on')});
 document.querySelectorAll('.evt .nx').forEach((b,i,all)=>b.onclick=()=>{const evs=document.querySelectorAll('.evt');const r=$('events'),t=evs[i+1]||evs[0];r.scrollTo({top:r.scrollTop+t.getBoundingClientRect().top,behavior:'smooth'})});
+/* ===== teaser: the logo plays the film ===== */
+const tz=$('teaser'),tv=tz.querySelector('video');
+function teaser(on){tz.classList.toggle('on',on);tz.setAttribute('aria-hidden',!on);if(on){tv.currentTime=0;tv.play().catch(()=>{})}else tv.pause()}
+$('logo').onclick=()=>teaser(true);tz.querySelector('.x').onclick=()=>teaser(false);tv.onended=()=>teaser(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&tz.classList.contains('on'))teaser(false)});
 $('rsvp').onclick=e=>{e.currentTarget.textContent='See you on the 25th'};
 
 /* ===== scroll is the launch ===== */
