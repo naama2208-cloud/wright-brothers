@@ -13,20 +13,39 @@ addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;mIn=true;if(e.point
 document.documentElement.addEventListener('pointerleave',()=>{mIn=false;cur.style.opacity=0});
 document.addEventListener('pointerover',e=>cur.classList.toggle('hov',!!e.target.closest('button,a')));
 
-/* ===== the air: soft blue clouds in a wind tunnel =====
-   A shader paints slow fbm noise drifting left→right. The noise is read along
-   streamlines of potential flow, so the clouds bend around the wing and the cursor. */
-const air=$('air'),ga=air.getContext('webgl');let W=0,H=0;const AS=.5; /* air is drawn at half size: it is soft anyway */
+/* ===== the air: Kitty Hawk as the wind tunnel =====
+   A shader paints an overcast sky, two dune ridges, and blowing sand haze.
+   The haze drifts left→right and is pushed up/down round the wing and the cursor. */
+const air=$('air'),ga=air.getContext('webgl');let W=0,H=0;const AS=.5; /* drawn at half size: it is soft anyway */
 const FS=`precision highp float;
 uniform vec2 R;uniform float T,K;uniform vec4 Wg;uniform vec3 M;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.;a*=.5;}return s;}
-float psi(vec2 p,vec2 o,vec2 r){if(r.x<2.)return 0.;float k=r.y/r.x;vec2 d=vec2(p.x-o.x,(p.y-o.y)/k);return -r.x*r.x*d.y/max(dot(d,d),r.x*r.x)*k;}
-void main(){vec2 p=gl_FragCoord.xy;float y=p.y+psi(p,Wg.xy,Wg.zw)+M.z*psi(p,M.xy,vec2(30.));
- vec2 q=vec2((p.x-T*R.y*.08)/R.y*.9,y/R.y*2.2);q+=.35*vec2(fbm(q*.8+T*.05),fbm(q*.8-T*.04));
- float v=fbm(q);vec3 c=mix(vec3(.961,.961,.969),vec3(.66,.75,.99),smoothstep(.36,.62,v)*K);
- c=mix(c,vec3(.18,.36,.98),smoothstep(.5,.8,v)*K*.85);c+=(h(p+fract(T))-.5)*.015;gl_FragColor=vec4(c,1.);}`;
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.;a*=.55;}return s/.94;}
+float th(float v){float e=exp(2.*clamp(v,-9.,9.));return (e-1.)/(e+1.);}
+float defl(vec2 p,vec2 o,float w,float a){return a*R.y*th((p.y-o.y)/(R.y*.07))*exp(-pow((p.x-o.x)/w,2.));}
+vec3 C(float r,float g,float b){return vec3(r,g,b)/255.;}
+float ridge(float x,float base,float amp,float s){return base+amp*(.6*sin(x*3.2+s)+.4*(n(vec2(x*4.+s,s))-.5)*2.);}
+void main(){vec2 p=gl_FragCoord.xy;float x=p.x/R.x,yt=1.-p.y/R.y;
+ vec3 c=mix(C(186.,184.,178.),C(230.,226.,218.),pow(clamp(yt/.7,0.,1.),1.2));
+ float r1=ridge(x,.72,.018,3.),r2=ridge(x,.82,.028,7.);
+ float m1=smoothstep(r1-.002,r1+.002,yt),m2=smoothstep(r2-.0015,r2+.0015,yt);
+ float rip=fbm(vec2(x*3.,yt*60.));
+ c=mix(c,C(220.,210.,192.)*(1.-.14*clamp((yt-r1)/.3,0.,1.))*(1.+.06*(rip-.5)),m1);
+ c=mix(c,C(208.,194.,170.)*(1.-.14*clamp((yt-r2)/.3,0.,1.))*(1.+.06*(rip-.5)),m2);
+ float on=step(2.,Wg.z);
+ float y=p.y-on*defl(p,Wg.xy,R.x*.2,.1)-M.z*defl(p,M.xy,R.y*.12,.03);
+ float hz=0.;
+ for(int k=0;k<2;k++){float fk=float(k);
+  vec2 q=vec2((p.x-T*R.y*(.06+.03*fk))/R.y*(.7+.6*fk),y/R.y*(4.+3.*fk)+fk*9.);
+  q.x+=.6*fbm(q*.5+T*.03);
+  float d=fbm(q);float yy=1.-y/R.y;
+  float band=.8*exp(-pow((yy-.45)/.2,2.))+1.2*exp(-pow((yy-.68)/.07,2.));
+  hz+=clamp((d-.47-.03*fk)*3.,0.,1.)*band*(.6-.1*fk);}
+ vec2 g=(p-Wg.xy)/vec2(R.x*.2,R.y*.08);hz*=1.-.7*on*exp(-dot(g,g));
+ c=mix(c,C(242.,238.,230.),clamp(hz*K,0.,1.));
+ vec2 v=p/R-.5;c*=1.-.18*(v.x*v.x*1.44+v.y*v.y*1.96);
+ c+=(h(p+fract(T))-.5)*.012;gl_FragColor=vec4(c,1.);}`;
 let U={};
 if(ga){const sh=(t,src)=>{const s=ga.createShader(t);ga.shaderSource(s,src);ga.compileShader(s);return s},pr=ga.createProgram();
  ga.attachShader(pr,sh(ga.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));ga.attachShader(pr,sh(ga.FRAGMENT_SHADER,FS));ga.linkProgram(pr);ga.useProgram(pr);
@@ -46,11 +65,11 @@ function drawAir(t){if(!ga)return;
 const ok3d=!!window.THREE;let R,sc,cam,GL,GS=.3,key;
 if(ok3d){
 const texCanvas=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t};
-const muslinTex=span=>texCanvas(2048,320,(x,w,h)=>{x.fillStyle='#f4f5f7';x.fillRect(0,0,w,h);for(let i=1;i<span;i++){x.fillStyle='rgba(150,156,166,.35)';x.fillRect(i/span*w-1,0,2,h)}x.fillStyle='rgba(150,156,166,.5)';x.fillRect(0,0,w,3);x.fillRect(0,h-3,w,3)});
+const muslinTex=span=>texCanvas(2048,320,(x,w,h)=>{x.fillStyle='#2b2a28';x.fillRect(0,0,w,h);for(let i=1;i<span;i++){x.fillStyle='rgba(255,255,255,.07)';x.fillRect(i/span*w-1,0,2,h)}x.fillStyle='rgba(255,255,255,.12)';x.fillRect(0,0,w,3);x.fillRect(0,h-3,w,3)});
 const rod=(a,b,r,mat)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat);m.position.copy(A).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;return m};
 function wingMesh(span,chord,cam,mat){const g=new THREE.PlaneGeometry(span,chord,64,10);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i),u=(chord/2-z)/chord,x=p.getX(i),tip=Math.max(0,(Math.abs(x)-(span/2-1.2))/1.2);p.setY(i,chord*(1/cam)*4*u*(1-u));p.setZ(i,z*(1-.25*tip*tip))}g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m}
 function makeGlider3(){const S=P.span/2,y1=1.2,y2=y1+P.gap,G=new THREE.Group(),sc=P.span/32;
- const skin=o=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xffffff,metalness:.15,roughness:.28,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide},o));const mus=skin({map:muslinTex(P.span)}),spr=new THREE.MeshStandardMaterial({color:0xcfd3d9,metalness:1,roughness:.28}),wireM=new THREE.MeshStandardMaterial({color:0xe6e9ee,metalness:1,roughness:.18}),dark=new THREE.MeshPhysicalMaterial({color:0x9aa0a8,metalness:1,roughness:.22,clearcoat:.6});
+ const skin=o=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xffffff,metalness:.35,roughness:.35,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide},o));const mus=skin({map:muslinTex(P.span)}),spr=new THREE.MeshStandardMaterial({color:0x3a3936,metalness:1,roughness:.3}),wireM=new THREE.MeshStandardMaterial({color:0x55534f,metalness:1,roughness:.25}),dark=new THREE.MeshPhysicalMaterial({color:0x2a2927,metalness:1,roughness:.22,clearcoat:.6});
  const w1=wingMesh(P.span,5,P.cam,mus);w1.position.y=y1;G.add(w1);const w2=wingMesh(P.span,5,P.cam,mus);w2.position.y=y2;G.add(w2);
  [y1,y2].forEach(y=>[2.2,-2.2].forEach(z=>G.add(rod([-S+.3,y+.02,z],[S-.3,y+.02,z],.09,spr))));
  const st=[1.3,4.6,8,11.4,14.8].map(v=>v*sc);st.forEach(x=>[-1,1].forEach(k=>[2.1,-2.1].forEach(z=>G.add(rod([k*x,y1,z],[k*x,y2,z],.08,spr)))));

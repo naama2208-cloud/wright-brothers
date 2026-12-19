@@ -1,10 +1,10 @@
-/* VOICE: a laboratory in daylight; old meets new.
-   IDEA: you stand inside the wind tunnel — the air is alive, the machine hangs in it.
-   COLOUR/TYPE: F5F5F7 / 0D0D0D, air in 2E5CFA. Serif for big lines, Plex Mono for technical detail.
+/* VOICE: Kitty Hawk, today: the 1903 machine launched like a product of now.
+   IDEA: the wind over the dunes is the wind tunnel; blowing sand parts around the machine.
+   COLOUR/TYPE: sand & overcast sky, ink 141210. Inter for words, Plex Mono for technical detail.
    LAYOUT: one fixed stage; scroll drives the launch; rooms slide in over the same space. */
 
 /* ===== tokens ===== */
-:root{--bg:#F5F5F7;--fg:#0D0D0D;--blue:#2E5CFA;--mute:rgba(13,13,13,.5);--line:rgba(13,13,13,.14);--soft:rgba(13,13,13,.78);--serif:"Cormorant Garamond",Georgia,serif;--sans:Saira,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+:root{--bg:#D6D2CA;--fg:#141210;--mute:rgba(20,18,16,.68);--line:rgba(20,18,16,.16);--soft:rgba(20,18,16,.82);--serif:Inter,system-ui,sans-serif;--sans:Inter,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 
 /* ===== base ===== */
 *{box-sizing:border-box;min-width:0}
@@ -25,8 +25,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 /* ===== header & nav ===== */
 header{position:fixed;inset:0 0 auto 0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:26px clamp(18px,3vw,40px);opacity:0;transition:opacity 1.2s}
-.brand{display:flex;align-items:center;gap:12px;font:400 13px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase}
-.brand svg{width:22px;height:22px}
+.brand{display:flex;align-items:center;gap:10px;font:400 15px/1 var(--sans);letter-spacing:.02em;text-transform:uppercase}
+.brand svg{height:54px;width:auto;margin:-12px 0}
 nav{display:flex;gap:clamp(14px,2.4vw,34px)}
 nav button{font:11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:8px 0;position:relative;transition:color .3s}
 nav button[aria-current=true],nav button:hover{color:var(--fg)}
@@ -43,21 +43,21 @@ nav button:focus-visible,.cta:focus-visible,.x:focus-visible{outline:1px solid v
 /* ===== launch beats (driven by scroll) ===== */
 .beat{position:fixed;z-index:5;pointer-events:none;opacity:0}
 #b1{left:clamp(18px,6vw,90px);top:50%;transform:translateY(-50%);max-width:30ch}
-#b1 h1{margin:14px 0 0;font:300 clamp(40px,5.4vw,84px)/1.02 var(--serif);letter-spacing:-.01em}
+#b1 h1{margin:14px 0 0;font:300 clamp(40px,5.4vw,84px)/1.02 var(--serif);letter-spacing:-.03em}
 #b2{right:clamp(18px,6vw,90px);top:50%;transform:translateY(-50%);max-width:30ch;text-align:right}
-#b2 p{margin:12px 0 0;font:300 italic clamp(26px,2.6vw,40px)/1.15 var(--serif)}
+#b2 p{margin:12px 0 0;font:300 clamp(26px,2.6vw,40px)/1.15 var(--serif);letter-spacing:-.02em}
 #inv{left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,90vw);text-align:center}
-#inv h2{margin:18px 0 0;font:300 clamp(36px,4.6vw,72px)/1.04 var(--serif);text-wrap:balance}
+#inv h2{margin:18px 0 0;font:300 clamp(36px,4.6vw,72px)/1.04 var(--serif);letter-spacing:-.03em;text-wrap:balance}
 #inv p{margin:20px auto 0;max-width:48ch;color:var(--soft);font:300 clamp(15px,1.1vw,17px)/1.6 var(--sans)}
-#inv .line{font:300 italic clamp(20px,1.6vw,24px)/1.3 var(--serif);color:var(--fg)}
+#inv .line{font:400 clamp(20px,1.6vw,24px)/1.3 var(--serif);color:var(--fg)}
 #inv .ev{margin-top:26px;color:var(--mute)}
 .cta{margin-top:26px;display:inline-block;font:11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--bg);background:var(--fg);padding:16px 30px;transition:transform .3s}
 .cta:hover{transform:translateY(-2px)}
 
 /* ===== rooms ===== */
-.room{position:fixed;z-index:8;top:0;right:0;bottom:0;width:min(560px,100vw);padding:110px clamp(22px,3.4vw,48px) 60px;background:rgba(245,245,247,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-left:1px solid var(--line);overflow:auto;transform:translateX(102%);transition:transform .9s cubic-bezier(.7,0,.2,1);overscroll-behavior:contain}
+.room{position:fixed;z-index:8;top:0;right:0;bottom:0;width:min(560px,100vw);padding:110px clamp(22px,3.4vw,48px) 60px;background:rgba(226,222,214,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-left:1px solid var(--line);overflow:auto;transform:translateX(102%);transition:transform .9s cubic-bezier(.7,0,.2,1);overscroll-behavior:contain}
 .room.on{transform:none}
-.room h2{margin:16px 0 0;font:300 clamp(38px,4vw,60px)/1.02 var(--serif)}
+.room h2{margin:16px 0 0;font:300 clamp(38px,4vw,60px)/1.02 var(--serif);letter-spacing:-.03em}
 .room p{color:var(--soft);max-width:46ch}
 .room .x{position:absolute;top:78px;right:clamp(22px,3.4vw,48px);color:var(--mute)}
 .facts{margin:30px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
@@ -69,12 +69,12 @@ nav button:focus-visible,.cta:focus-visible,.x:focus-visible{outline:1px solid v
 .item span{color:var(--mute)}
 .ev-list{margin:30px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .ev-list li{padding:20px 0;border-bottom:1px solid var(--line)}
-.ev-list h3{margin:6px 0 4px;font:300 26px/1.1 var(--serif)}
+.ev-list h3{margin:6px 0 4px;font:300 26px/1.1 var(--serif);letter-spacing:-.02em}
 
 /* ===== cursor ===== */
-#cur{position:fixed;left:0;top:0;z-index:50;pointer-events:none;width:26px;height:26px;margin:-13px 0 0 -13px;transition:width .3s,height .3s,margin .3s,opacity .3s;opacity:0}
+#cur{position:fixed;left:0;top:0;z-index:50;pointer-events:none;color:var(--fg);width:44px;height:44px;margin:-22px 0 0 -22px;transition:width .3s,height .3s,margin .3s,opacity .3s;opacity:0}
 #cur svg{width:100%;height:100%;overflow:visible;transition:transform .45s cubic-bezier(.7,0,.2,1)}
-#cur.hov{width:46px;height:46px;margin:-23px 0 0 -23px}#cur.hov svg{transform:rotate(45deg)}
+#cur.hov{width:60px;height:60px;margin:-30px 0 0 -30px}#cur.hov svg{transform:translateY(-6px)}
 @media (pointer:coarse){#cur{display:none}}
 
 /* ===== small screens ===== */
