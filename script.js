@@ -106,13 +106,15 @@ $('backInv').onclick=()=>tunnel(false);
 let target=0,Q=0,p=0,ready=false,started=false,lastIn=0;
 /* one gesture = one screen. The site moves, lands, and stays — no drifting.
    Stops: 0 opening · 1 invitation · 2 About · 3 Gift Shop · 4–7 Events */
-let lock=0,acc=0,quietT=0;
+let lock=0,acc=0,quietT=0,waitQuiet=false;
 function step(d){if(!ready||play||performance.now()<lock)return;const t=cl(Math.round(target)+d,0,LAST);if(t===target)return;
  target=t;lock=performance.now()+1100;acc=0;if(!started&&d>0){started=true;$('scrollHint').style.opacity=0}}
 const push=step; /* kept for the old callers */
 addEventListener('wheel',e=>{if(tz.classList.contains('on'))return;e.preventDefault();const now=performance.now(),d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
  /* a trackpad keeps sending wheel events after the fingers lift: wait for a quiet moment before the next step */
- if(now<lock||now-quietT<350){quietT=now;return}quietT=now;acc+=d;if(Math.abs(acc)>30)step(Math.sign(acc))},{passive:false});
+ const gap=now-quietT;quietT=now;
+ if(gap>350){acc=0;waitQuiet=false} /* a new gesture */
+ if(waitQuiet||now<lock)return;acc+=d;if(Math.abs(acc)>30){step(Math.sign(acc));waitQuiet=true}},{passive:false});
 /* drag anywhere: a clear pull left goes forward, right goes back */
 addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button,a,video'))return;drag={x:e.clientX,y:e.clientY,x0:e.clientX}});
 addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
