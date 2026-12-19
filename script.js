@@ -13,39 +13,30 @@ addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;mIn=true;if(e.point
 document.documentElement.addEventListener('pointerleave',()=>{mIn=false;cur.style.opacity=0});
 document.addEventListener('pointerover',e=>cur.classList.toggle('hov',!!e.target.closest('button,a')));
 
-/* ===== the air: Kitty Hawk as the wind tunnel =====
-   A shader paints an overcast sky, two dune ridges, and blowing sand haze.
-   The haze drifts left→right and is pushed up/down round the wing and the cursor. */
+/* ===== the air: sky meets sand =====
+   A slow, soft gradient — Kitty Hawk night-blue on the left, dune sand on the right —
+   drifting left→right like wind, and pushed aside a little by the wing and the cursor. */
 const air=$('air'),ga=air.getContext('webgl');let W=0,H=0;const AS=.5; /* drawn at half size: it is soft anyway */
 const FS=`precision highp float;
 uniform vec2 R;uniform float T,K;uniform vec4 Wg;uniform vec3 M;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.;a*=.55;}return s/.94;}
+float fbm(vec2 p){return .55*n(p)+.3*n(p*1.9+7.)+.15*n(p*3.7+13.);}
 float th(float v){float e=exp(2.*clamp(v,-9.,9.));return (e-1.)/(e+1.);}
-float defl(vec2 p,vec2 o,float w,float a){return a*R.y*th((p.y-o.y)/(R.y*.07))*exp(-pow((p.x-o.x)/w,2.));}
+float defl(vec2 p,vec2 o,float w,float a){return a*R.y*th((p.y-o.y)/(R.y*.1))*exp(-pow((p.x-o.x)/w,2.));}
 vec3 C(float r,float g,float b){return vec3(r,g,b)/255.;}
-float ridge(float x,float base,float amp,float s){return base+amp*(.6*sin(x*3.2+s)+.4*(n(vec2(x*4.+s,s))-.5)*2.);}
-void main(){vec2 p=gl_FragCoord.xy;float x=p.x/R.x,yt=1.-p.y/R.y;
- vec3 c=mix(C(186.,184.,178.),C(230.,226.,218.),pow(clamp(yt/.7,0.,1.),1.2));
- float r1=ridge(x,.72,.018,3.),r2=ridge(x,.82,.028,7.);
- float m1=smoothstep(r1-.002,r1+.002,yt),m2=smoothstep(r2-.0015,r2+.0015,yt);
- float rip=fbm(vec2(x*3.,yt*60.));
- c=mix(c,C(220.,210.,192.)*(1.-.14*clamp((yt-r1)/.3,0.,1.))*(1.+.06*(rip-.5)),m1);
- c=mix(c,C(208.,194.,170.)*(1.-.14*clamp((yt-r2)/.3,0.,1.))*(1.+.06*(rip-.5)),m2);
- float on=step(2.,Wg.z);
- float y=p.y-on*defl(p,Wg.xy,R.x*.2,.1)-M.z*defl(p,M.xy,R.y*.12,.03);
- float hz=0.;
- for(int k=0;k<2;k++){float fk=float(k);
-  vec2 q=vec2((p.x-T*R.y*(.06+.03*fk))/R.y*(.7+.6*fk),y/R.y*(4.+3.*fk)+fk*9.);
-  q.x+=.6*fbm(q*.5+T*.03);
-  float d=fbm(q);float yy=1.-y/R.y;
-  float band=.8*exp(-pow((yy-.45)/.2,2.))+1.2*exp(-pow((yy-.68)/.07,2.));
-  hz+=clamp((d-.47-.03*fk)*3.,0.,1.)*band*(.6-.1*fk);}
- vec2 g=(p-Wg.xy)/vec2(R.x*.2,R.y*.08);hz*=1.-.7*on*exp(-dot(g,g));
- c=mix(c,C(242.,238.,230.),clamp(hz*K,0.,1.));
- vec2 v=p/R-.5;c*=1.-.18*(v.x*v.x*1.44+v.y*v.y*1.96);
- c+=(h(p+fract(T))-.5)*.012;gl_FragColor=vec4(c,1.);}`;
+vec3 pal(float v){
+ vec3 c=mix(C(14.,30.,80.),C(40.,78.,140.),smoothstep(0.,.3,v));
+ c=mix(c,C(110.,140.,175.),smoothstep(.3,.52,v));c=mix(c,C(196.,192.,184.),smoothstep(.52,.72,v));
+ c=mix(c,C(222.,208.,186.),smoothstep(.72,.88,v));return mix(c,C(240.,230.,214.),smoothstep(.88,1.,v));}
+void main(){vec2 p=gl_FragCoord.xy;
+ float y=p.y-step(2.,Wg.z)*defl(p,Wg.xy,R.x*.22,.06)-M.z*defl(p,M.xy,R.y*.15,.025);
+ vec2 q=vec2((p.x-T*R.y*.05)/R.y*1.,y/R.y*2.);
+ q.y+=.25*fbm(q*.7+T*.02);
+ float g=pow(clamp((p.x/R.x-.2)/.8,0.,1.),1.1);
+ float v=clamp(fbm(q)*.8+.75*g-.3,0.,1.);
+ vec3 c=mix(C(14.,30.,80.),pal(v),K);
+ c+=(h(p+fract(T))-.5)*.02;gl_FragColor=vec4(c,1.);}`;
 let U={};
 if(ga){const sh=(t,src)=>{const s=ga.createShader(t);ga.shaderSource(s,src);ga.compileShader(s);return s},pr=ga.createProgram();
  ga.attachShader(pr,sh(ga.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));ga.attachShader(pr,sh(ga.FRAGMENT_SHADER,FS));ga.linkProgram(pr);ga.useProgram(pr);
@@ -62,7 +53,7 @@ function drawAir(t){if(!ga)return;
  ga.drawArrays(ga.TRIANGLES,0,3)}
 
 /* ===== the machine (3D glider) ===== */
-const ok3d=!!window.THREE;let R,sc,cam,GL,GS=.3,key;
+const ok3d=!!window.THREE;let R,sc,cam,GL,GS=.45,key;
 if(ok3d){
 const texCanvas=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t};
 const muslinTex=span=>texCanvas(2048,320,(x,w,h)=>{x.fillStyle='#2b2a28';x.fillRect(0,0,w,h);for(let i=1;i<span;i++){x.fillStyle='rgba(255,255,255,.07)';x.fillRect(i/span*w-1,0,2,h)}x.fillStyle='rgba(255,255,255,.12)';x.fillRect(0,0,w,3);x.fillRect(0,h-3,w,3)});
@@ -115,6 +106,18 @@ addEventListener('keydown',e=>{if(room!=='launch')return;if(['ArrowDown','PageDo
 let t0=performance.now(),loadT=0,phase=0;const LOAD=still?.2:3.2;
 function finishLoad(){phase=1;$('load').classList.add('big');setTimeout(()=>{$('load').style.opacity=0;['hdr','hudL','hudR'].forEach(i=>$(i).style.opacity=1);$('scrollHint').style.opacity=.8;ready=true;phase=2},still?50:1500)}
 
+/* ===== type follows the background =====
+   Every few frames, read the air under each text block: on sand the ink turns dark, on blue it turns light. */
+const INK={dark:['#1d1b18','rgba(29,27,24,.66)'],light:['#F4F4F6','rgba(244,244,246,.72)']};
+const tracked=['.brand','nav','#hudL','#hudR','#scrollHint','#load','#b1','#b2','#inv','#cur'].map(q=>document.querySelector(q));
+const px=new Uint8Array(4);let tick=0;
+function sampleInk(){if(!ga)return;
+ tracked.forEach(el=>{let x,y;
+  if(el===cur){x=cx;y=cy}else{const r=el.getBoundingClientRect();if(!r.width)return;x=r.left+r.width/2;y=r.top+r.height/2}
+  ga.readPixels(Math.max(0,x*AS|0),Math.max(0,(H-y)*AS|0),1,1,ga.RGBA,ga.UNSIGNED_BYTE,px);
+  const lum=(.2126*px[0]+.7152*px[1]+.0722*px[2])/255,k=lum>(el.dataset.ink==='dark'?.5:.62)?'dark':'light'; /* hysteresis: no flicker at the edge */
+  if(el.dataset.ink!==k){el.dataset.ink=k;el.style.setProperty('--fg',INK[k][0]);el.style.setProperty('--mute',INK[k][1]);el.style.setProperty('--on',k==='dark'?'#F4F4F6':'#1d1b18')}})}
+
 /* ===== main loop ===== */
 let last=performance.now(),enter=0,roomK=0,airT=0;const V=ok3d?new THREE.Vector3():null;
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=now/1000;
@@ -132,7 +135,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
   if(!drag){ux*=1-Math.min(1,dt*1.6);uy*=1-Math.min(1,dt*1.6)}
   const show=sm(.3,.62,p),away=sm(.72,.92,p);
   /* starts side-on in the stream, turns toward you, then rises away */
-  const gx=lerp(lerp(3.5,0,show),-1.2,away)*(1-roomK)+roomK*-6,gy=lerp(-1,0,enter)+(still?0:Math.sin(t*1.1)*.18)+away*11;
+  const gx=lerp(lerp(3.5,-1.6,show),-1.2,away)*(1-roomK)+roomK*-6,gy=lerp(-1,0,enter)+(still?0:Math.sin(t*1.1)*.18)+away*11;
   GL.position.set(gx,gy,lerp(0,-24,away));
   GL.rotation.set(lerp(.12,.62,show)-away*.35+ux,lerp(-.9,-.15,show)+(still?0:Math.sin(t*.45)*.06)+uy+roomK*.5,lerp(-.06,.03,show));
   GL.scale.setScalar(Math.max(.0001,GS*enter*lerp(1,.55,away)*(1-sm(.84,.94,p)*(1-roomK))));
@@ -141,7 +144,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
   V.set(0,1.2+P.gap/2,0).applyMatrix4(GL.matrixWorld).project(cam);
   wing.x=(V.x*.5+.5)*W;wing.y=(-V.y*.5+.5)*H;const s=GL.scale.x*enter;wing.rx=W*.2*s/.3*lerp(1,.75,show)*(1-away*.4);wing.ry=wing.rx*lerp(.18,.42,show);
  }
- airT+=dt*airSpeed;drawAir(airT);
+ airT+=dt*airSpeed;drawAir(airT);if(++tick%8===0)sampleInk();
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 if(!ok3d)document.body.insertAdjacentHTML('beforeend','<p class="no3d">The 3D view could not load here.</p>');
