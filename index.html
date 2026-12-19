@@ -65,18 +65,43 @@
   </div>
 </aside>
 
-<aside class="room" id="events" aria-label="Events">
+<aside class="room events" id="events" aria-label="Events">
   <button class="x mono" type="button">Close ×</button>
-  <div class="mono">Events · after the launch</div>
-  <h2>The space stays open.</h2>
-  <ul class="ev-list">
-    <li><div class="mono">25.01.2027 · [Time]</div><h3>The launch</h3><span>The first Flying Machine, presented. Fly it yourself.</span></li>
-    <li><div class="mono">[Date]</div><h3>Invention workshop</h3><span>[Short description]</span></li>
-    <li><div class="mono">[Date]</div><h3>Night flight</h3><span>[Short description]</span></li>
-    <li><div class="mono">[Date]</div><h3>Talk: the wind tunnel</h3><span>[Short description]</span></li>
-  </ul>
+  <article class="evt" data-ink="dark" style="--c:#E9DFCF">
+    <img src="assets/events/launch.jpg" alt="" loading="lazy">
+    <div class="panel">
+      <h3><span>Next:</span><span>The launch</span><span>:</span><span>Kitty Hawk Hangar</span></h3>
+      <button class="nx" type="button">Next event ↓</button>
+      <div class="meta"><div class="mono">25.01.2027 · [Time]</div><p>The first Flying Machine, presented. Spread your arms and fly it yourself.</p></div>
+    </div>
+  </article>
+  <article class="evt" data-ink="light" style="--c:#1D3A78">
+    <img src="assets/events/workshop.jpg" alt="" loading="lazy">
+    <div class="panel">
+      <h3><span>Next:</span><span>Invention workshop</span><span>:</span><span>The dunes</span></h3>
+      <button class="nx" type="button">Next event ↓</button>
+      <div class="meta"><div class="mono">[Date]</div><p>[Short description]</p></div>
+    </div>
+  </article>
+  <article class="evt" data-ink="light" style="--c:#3C4656">
+    <img src="assets/events/night.jpg" alt="" loading="lazy">
+    <div class="panel">
+      <h3><span>Next:</span><span>Night flight</span><span>:</span><span>Hangar, after dark</span></h3>
+      <button class="nx" type="button">Next event ↓</button>
+      <div class="meta"><div class="mono">[Date]</div><p>[Short description]</p></div>
+    </div>
+  </article>
+  <article class="evt" data-ink="dark" style="--c:#8FA7C4">
+    <img src="assets/events/talk.jpg" alt="" loading="lazy">
+    <div class="panel">
+      <h3><span>Next:</span><span>Talk: the wind tunnel</span><span>:</span><span>The bicycle shop</span></h3>
+      <button class="nx" type="button">Back to the top ↑</button>
+      <div class="meta"><div class="mono">[Date]</div><p>[Short description]</p></div>
+    </div>
+  </article>
 </aside>
 
+<div id="grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div id="cur" aria-hidden="true"><svg viewBox="0 0 180 34"><path fill="currentColor" fill-rule="evenodd" d="M0 34L90 0L180 34ZM76 34L90 21L104 34Z"/></svg></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

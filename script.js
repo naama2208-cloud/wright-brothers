@@ -88,10 +88,12 @@ const up=()=>{drag=null};gc.addEventListener('pointerup',up);gc.addEventListener
 
 /* ===== rooms ===== */
 let room='launch';const navB=[...document.querySelectorAll('nav button')];
-function go(r){room=r;navB.forEach(b=>b.setAttribute('aria-current',b.dataset.room===r));document.querySelectorAll('.room').forEach(el=>el.classList.toggle('on',el.id===r));const el=$(r);if(el&&r!=='launch')el.querySelector('.x').focus({preventScroll:true})}
+function go(r){room=r;navB.forEach(b=>b.setAttribute('aria-current',b.dataset.room===r));document.querySelectorAll('.room').forEach(el=>el.classList.toggle('on',el.id===r));document.body.classList.toggle('in-events',r==='events');const el=$(r);if(el&&r!=='launch')el.querySelector('.x').focus({preventScroll:true})}
 navB.forEach(b=>b.onclick=()=>go(b.dataset.room));
 document.querySelectorAll('.room .x').forEach(b=>b.onclick=()=>go('launch'));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&room!=='launch')go('launch')});
+addEventListener('keydown',e=>{if(e.key==='g'||e.key==='G')$('grid').classList.toggle('on')});
+document.querySelectorAll('.evt .nx').forEach((b,i,all)=>b.onclick=()=>{const evs=document.querySelectorAll('.evt');const r=$('events'),t=evs[i+1]||evs[0];r.scrollTo({top:r.scrollTop+t.getBoundingClientRect().top,behavior:'smooth'})});
 $('rsvp').onclick=e=>{e.currentTarget.textContent='See you on the 25th'};
 
 /* ===== scroll is the launch ===== */
@@ -109,7 +111,7 @@ function finishLoad(){phase=1;$('load').classList.add('big');setTimeout(()=>{$('
 /* ===== type follows the background =====
    Every few frames, read the air under each text block: on sand the ink turns dark, on blue it turns light. */
 const INK={dark:['#1d1b18','rgba(29,27,24,.66)'],light:['#F4F4F6','rgba(244,244,246,.72)']};
-const tracked=['.brand','nav','#hudL','#hudR','#scrollHint','#load','#b1','#b2','#inv','#cur'].map(q=>document.querySelector(q));
+const tracked=['.brand','#hudL','#hudR','#scrollHint','#load','#b1','#b2','#inv','#cur'].map(q=>document.querySelector(q));
 const px=new Uint8Array(4);let tick=0;
 function sampleInk(){if(!ga)return;
  tracked.forEach(el=>{let x,y;
@@ -135,7 +137,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
   if(!drag){ux*=1-Math.min(1,dt*1.6);uy*=1-Math.min(1,dt*1.6)}
   const show=sm(.3,.62,p),away=sm(.72,.92,p);
   /* starts side-on in the stream, turns toward you, then rises away */
-  const gx=lerp(lerp(3.5,-1.6,show),-1.2,away)*(1-roomK)+roomK*-6,gy=lerp(-1,0,enter)+(still?0:Math.sin(t*1.1)*.18)+away*11;
+  const gx=lerp(lerp(3.5,-5.4,show),-1.2,away)*(1-roomK)+roomK*-6,gy=lerp(-1,0,enter)+(still?0:Math.sin(t*1.1)*.18)+away*11;
   GL.position.set(gx,gy,lerp(0,-24,away));
   GL.rotation.set(lerp(.12,.62,show)-away*.35+ux,lerp(-.9,-.15,show)+(still?0:Math.sin(t*.45)*.06)+uy+roomK*.5,lerp(-.06,.03,show));
   GL.scale.setScalar(Math.max(.0001,GS*enter*lerp(1,.55,away)*(1-sm(.84,.94,p)*(1-roomK))));
