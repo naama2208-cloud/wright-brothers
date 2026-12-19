@@ -88,7 +88,7 @@ let ux=0,uy=0,drag=null;
 const STOPS={launch:0,about:2,shop:3,events:4},LAST=7,track=$('track');
 const navB=[...document.querySelectorAll('nav button')];
 navB.forEach(b=>b.onclick=()=>{if(play)tunnel(false);target=STOPS[b.dataset.room];started=true});
-document.querySelectorAll('.evt .nx').forEach(b=>b.onclick=()=>{const t=Math.round(target)+1;target=t>LAST?0:t});
+document.querySelectorAll('.evt .nx').forEach(b=>b.onclick=()=>{const t=Math.round(target)+1;target=t>LAST?0:t;lock=performance.now()+1100});
 
 /* ===== teaser: the logo plays the film ===== */
 const tz=$('teaser'),tv=tz.querySelector('video');
@@ -104,17 +104,26 @@ $('backInv').onclick=()=>tunnel(false);
 
 /* ===== scroll is the launch ===== */
 let target=0,Q=0,p=0,ready=false,started=false,lastIn=0;
-const push=d=>{if(!ready||play)return;target=cl(target+d,0,LAST);lastIn=performance.now();if(!started&&d>0){started=true;$('scrollHint').style.opacity=0}};
-addEventListener('wheel',e=>{if(tz.classList.contains('on'))return;e.preventDefault();push((Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*.0011)},{passive:false});
-/* drag anywhere: pull left to fly forward, right to go back */
-addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button,a,video'))return;drag={x:e.clientX,y:e.clientY}});
-addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(play){uy+=dx*.008;ux=cl(ux+dy*.006,-1.2,1.2);return}push(-dx/innerWidth*1.4);ux=cl(ux+dy*.004,-1.1,1.1)});
-addEventListener('pointerup',()=>{drag=null});addEventListener('pointercancel',()=>{drag=null});
+/* one gesture = one screen. The site moves, lands, and stays — no drifting.
+   Stops: 0 opening · 1 invitation · 2 About · 3 Gift Shop · 4–7 Events */
+let lock=0,acc=0,quietT=0;
+function step(d){if(!ready||play||performance.now()<lock)return;const t=cl(Math.round(target)+d,0,LAST);if(t===target)return;
+ target=t;lock=performance.now()+1100;acc=0;if(!started&&d>0){started=true;$('scrollHint').style.opacity=0}}
+const push=step; /* kept for the old callers */
+addEventListener('wheel',e=>{if(tz.classList.contains('on'))return;e.preventDefault();const now=performance.now(),d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+ /* a trackpad keeps sending wheel events after the fingers lift: wait for a quiet moment before the next step */
+ if(now<lock||now-quietT<350){quietT=now;return}quietT=now;acc+=d;if(Math.abs(acc)>30)step(Math.sign(acc))},{passive:false});
+/* drag anywhere: a clear pull left goes forward, right goes back */
+addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button,a,video'))return;drag={x:e.clientX,y:e.clientY,x0:e.clientX}});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+ if(play){uy+=dx*.008;ux=cl(ux+dy*.006,-1.2,1.2)}});
+addEventListener('pointerup',()=>{if(drag&&!play){const d=drag.x-drag.x0;if(Math.abs(d)>70)step(d<0?1:-1)}drag=null});addEventListener('pointercancel',()=>{drag=null});
 let ty=null,tx=null;addEventListener('touchstart',e=>{ty=e.touches[0].clientY;tx=e.touches[0].clientX},{passive:true});
-addEventListener('touchmove',e=>{if(ty===null)return;const y=e.touches[0].clientY,x=e.touches[0].clientX;push(((ty-y)+(tx-x))/innerWidth*1.4);ty=y;tx=x;e.preventDefault()},{passive:false});
-addEventListener('keydown',e=>{if(tz.classList.contains('on'))return;const step=target<1?.25:1;
- if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();push(step)}
- if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();push(-step)}
+addEventListener('touchmove',e=>{e.preventDefault()},{passive:false});
+addEventListener('touchend',e=>{if(ty===null)return;const t=e.changedTouches[0],d=(ty-t.clientY)+(tx-t.clientX);if(Math.abs(d)>50)step(d>0?1:-1);ty=null});
+addEventListener('keydown',e=>{if(tz.classList.contains('on'))return;
+ if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();step(1)}
+ if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();step(-1)}
  if(e.key==='Escape'){if(play)tunnel(false);else target=0}});
 
 /* ===== loading: the tunnel spins up ===== */
@@ -133,13 +142,18 @@ function sampleInk(){if(!ga||Q>1.45)return;
   const lum=(.2126*px[0]+.7152*px[1]+.0722*px[2])/255,k=lum>(el.dataset.ink==='dark'?.5:.62)?'dark':'light'; /* hysteresis: no flicker at the edge */
   if(el.dataset.ink!==k){el.dataset.ink=k;el.style.setProperty('--fg',INK[k][0]);el.style.setProperty('--mute',INK[k][1]);el.style.setProperty('--on',k==='dark'?'#F4F4F6':'#1d1b18')}})}
 
+/* ===== countdown to the launch: 25.01.2027, 12:00 Israel time (change LAUNCH when the hour is set) ===== */
+const LAUNCH=Date.parse('2027-01-25T12:00:00+02:00'),cds=[...document.querySelectorAll('.cd')];
+function countdown(){let d=Math.max(0,LAUNCH-Date.now())/1000;const D=Math.floor(d/86400);d-=D*86400;const h=Math.floor(d/3600);d-=h*3600;const m=Math.floor(d/60),s=Math.floor(d-m*60);
+ const t=`T − ${D}d ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;cds.forEach(el=>el.textContent=t)}
+countdown();setInterval(countdown,1000);
+
 /* ===== main loop ===== */
-let last=performance.now(),enter=0,roomK=0,airT=0,dir='',dirT=0;const V=ok3d?new THREE.Vector3():null;
+let last=performance.now(),enter=0,roomK=0,airT=0,dir='',dirT=0,mvFrom=0,mvTo=0,mvT=1;const V=ok3d?new THREE.Vector3():null;
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=now/1000;
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  if(phase===0){loadT=Math.min(1,(now-t0)/1000/LOAD);$('pct').textContent=String(Math.round(loadT*100)).padStart(3,'0');density=.15+loadT*.85;airSpeed=.3+loadT*.7;if(loadT>=1)finishLoad()}
- if(target>1&&!drag&&now-lastIn>160)target+=(Math.round(target)-target)*Math.min(1,dt*6); /* settle on a screen */
- const prevP=Q;Q+=(target-Q)*(still?1:Math.min(1,dt*4));p=Math.min(Q,1);
+ const prevP=Q;if(target!==mvTo){mvFrom=Q;mvTo=target;mvT=0}mvT=Math.min(1,mvT+dt/(still?.01:1.05));const e2=mvT<.5?4*mvT*mvT*mvT:1-Math.pow(-2*mvT+2,3)/2;Q=lerp(mvFrom,mvTo,e2);p=Math.min(Q,1);
  const v=Q-prevP;if(Math.abs(v)>2e-4){dir=v>0?'fwd':'back';dirT=now}else if(now-dirT>500)dir='';
  cur.classList.toggle('fwd',dir==='fwd');cur.classList.toggle('back',dir==='back');
  const tk=Math.max(Q-1,0);track.style.transform=`translate3d(${(-tk*100).toFixed(3)}vw,0,0)`;

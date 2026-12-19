@@ -140,3 +140,4 @@ header{pointer-events:none}header>*{pointer-events:auto}
 .in-tunnel .hud,.in-tunnel #scrollHint{opacity:0!important}
 #backInv{color:inherit;opacity:.8}#backInv:hover{opacity:1}
 #tunnelUI .ok{opacity:.8}
+#inv .cd.big{margin-top:14px;font:400 clamp(18px,1.6vw,24px)/1 var(--mono);letter-spacing:.06em;color:var(--fg)}
