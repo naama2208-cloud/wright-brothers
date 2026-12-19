@@ -13,25 +13,34 @@ addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;mIn=true;if(e.point
 document.documentElement.addEventListener('pointerleave',()=>{mIn=false;cur.style.opacity=0});
 document.addEventListener('pointerover',e=>cur.classList.toggle('hov',!!e.target.closest('button,a')));
 
-/* ===== the air: a live wind tunnel ===== */
-const air=$('air'),ax=air.getContext('2d');let W=0,H=0,DPR=1;
-function sizeAir(){DPR=Math.min(2,devicePixelRatio);W=innerWidth;H=innerHeight;air.width=W*DPR;air.height=H*DPR;ax.setTransform(DPR,0,0,DPR,0,0);ax.fillStyle='#0D0D0D';ax.fillRect(0,0,W,H)}
+/* ===== the air: soft blue clouds in a wind tunnel =====
+   A shader paints slow fbm noise drifting left→right. The noise is read along
+   streamlines of potential flow, so the clouds bend around the wing and the cursor. */
+const air=$('air'),ga=air.getContext('webgl');let W=0,H=0;const AS=.5; /* air is drawn at half size: it is soft anyway */
+const FS=`precision highp float;
+uniform vec2 R;uniform float T,K;uniform vec4 Wg;uniform vec3 M;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.;a*=.5;}return s;}
+float psi(vec2 p,vec2 o,vec2 r){if(r.x<2.)return 0.;float k=r.y/r.x;vec2 d=vec2(p.x-o.x,(p.y-o.y)/k);return -r.x*r.x*d.y/max(dot(d,d),r.x*r.x)*k;}
+void main(){vec2 p=gl_FragCoord.xy;float y=p.y+psi(p,Wg.xy,Wg.zw)+M.z*psi(p,M.xy,vec2(30.));
+ vec2 q=vec2((p.x-T*R.y*.08)/R.y*.9,y/R.y*2.2);q+=.35*vec2(fbm(q*.8+T*.05),fbm(q*.8-T*.04));
+ float v=fbm(q);vec3 c=mix(vec3(.961,.961,.969),vec3(.66,.75,.99),smoothstep(.36,.62,v)*K);
+ c=mix(c,vec3(.18,.36,.98),smoothstep(.5,.8,v)*K*.85);c+=(h(p+fract(T))-.5)*.015;gl_FragColor=vec4(c,1.);}`;
+let U={};
+if(ga){const sh=(t,src)=>{const s=ga.createShader(t);ga.shaderSource(s,src);ga.compileShader(s);return s},pr=ga.createProgram();
+ ga.attachShader(pr,sh(ga.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));ga.attachShader(pr,sh(ga.FRAGMENT_SHADER,FS));ga.linkProgram(pr);ga.useProgram(pr);
+ ga.bindBuffer(ga.ARRAY_BUFFER,ga.createBuffer());ga.bufferData(ga.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),ga.STATIC_DRAW);ga.enableVertexAttribArray(0);ga.vertexAttribPointer(0,2,ga.FLOAT,false,0,0);
+ ['R','T','K','Wg','M'].forEach(k=>U[k]=ga.getUniformLocation(pr,k))}
+function sizeAir(){W=innerWidth;H=innerHeight;air.width=W*AS|0;air.height=H*AS|0;if(ga)ga.viewport(0,0,air.width,air.height)}
 sizeAir();
-const N=Math.round(cl(innerWidth*innerHeight/900,700,2200));
-const pts=[];for(let i=0;i<N;i++)pts.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,s:.6+Math.random()*.8,a:Math.random()});
 /* obstacles: the wing (an ellipse that follows the glider) and the cursor */
 const wing={x:innerWidth/2,y:innerHeight/2,rx:0,ry:0};
-function flow(x,y,U){let u=U,v=0;
- /* potential flow round a cylinder, stretched into an ellipse for the wing */
- const add=(ox,oy,rx,ry)=>{if(rx<2)return;const k=ry/rx,dx=(x-ox),dy=(y-oy)/k,r2=dx*dx+dy*dy,a2=rx*rx;if(r2<a2*.6)return;const r4=r2*r2;u+=-U*a2*(dx*dx-dy*dy)/r4;v+=-U*a2*2*dx*dy/r4*k};
- add(wing.x,wing.y,wing.rx,wing.ry);if(mIn)add(mx,my,46,46);return[u,v]}
 let density=0,airSpeed=1;
-function drawAir(dt){ax.fillStyle='rgba(13,13,13,.16)';ax.fillRect(0,0,W,H);
- ax.lineWidth=1;const U=(110+airSpeed*120)*airSpeed;const n=Math.floor(N*density);
- ax.beginPath();for(let i=0;i<n;i++){const p=pts[i];const[u,v]=flow(p.x,p.y,U*p.s);const nx=p.x+u*dt,ny=p.y+v*dt;
-  ax.moveTo(p.x,p.y);ax.lineTo(nx,ny);p.x=nx;p.y=ny;
-  if(p.x>W+10||p.y<-20||p.y>H+20||!isFinite(p.x)){p.x=-10-Math.random()*60;p.y=Math.random()*H}}
- ax.strokeStyle='rgba(230,230,230,.5)';ax.stroke()}
+function drawAir(t){if(!ga)return;
+ ga.uniform2f(U.R,air.width,air.height);ga.uniform1f(U.T,t*airSpeed);ga.uniform1f(U.K,density);
+ ga.uniform4f(U.Wg,wing.x*AS,(H-wing.y)*AS,wing.rx*AS,wing.ry*AS);ga.uniform3f(U.M,mx*AS,(H-my)*AS,mIn?1:0);
+ ga.drawArrays(ga.TRIANGLES,0,3)}
 
 /* ===== the machine (3D glider) ===== */
 const ok3d=!!window.THREE;let R,sc,cam,GL,GS=.3,key;
@@ -88,7 +97,7 @@ let t0=performance.now(),loadT=0,phase=0;const LOAD=still?.2:3.2;
 function finishLoad(){phase=1;$('load').classList.add('big');setTimeout(()=>{$('load').style.opacity=0;['hdr','hudL','hudR'].forEach(i=>$(i).style.opacity=1);$('scrollHint').style.opacity=.8;ready=true;phase=2},still?50:1500)}
 
 /* ===== main loop ===== */
-let last=performance.now(),enter=0,roomK=0;const V=ok3d?new THREE.Vector3():null;
+let last=performance.now(),enter=0,roomK=0,airT=0;const V=ok3d?new THREE.Vector3():null;
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=now/1000;
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  if(phase===0){loadT=Math.min(1,(now-t0)/1000/LOAD);$('pct').textContent=String(Math.round(loadT*100)).padStart(3,'0');density=.15+loadT*.85;airSpeed=.3+loadT*.7;if(loadT>=1)finishLoad()}
@@ -113,7 +122,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
   V.set(0,1.2+P.gap/2,0).applyMatrix4(GL.matrixWorld).project(cam);
   wing.x=(V.x*.5+.5)*W;wing.y=(-V.y*.5+.5)*H;const s=GL.scale.x*enter;wing.rx=W*.2*s/.3*lerp(1,.75,show)*(1-away*.4);wing.ry=wing.rx*lerp(.18,.42,show);
  }
- drawAir(dt);
+ airT+=dt*airSpeed;drawAir(airT);
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 if(!ok3d)document.body.insertAdjacentHTML('beforeend','<p class="no3d">The 3D view could not load here.</p>');
