@@ -32,8 +32,8 @@ vec3 pal(float v){
 void main(){vec2 p=gl_FragCoord.xy;
  float y=p.y-step(2.,Wg.z)*defl(p,Wg.xy,R.x*.22,.06)-M.z*defl(p,M.xy,R.y*.15,.03);
  /* the air as a computed fluid: noise warped by noise warped by noise, drifting left→right */
- vec2 q=vec2((p.x-T*R.y*.06)/R.y*.6,y/R.y*1.05);
- vec2 a=vec2(fbm(q+T*.03),fbm(q+vec2(5.2,1.3)-T*.025));
+ vec2 q=vec2((p.x-T*R.y*.16)/R.y*.42,y/R.y*1.15); /* stretched along the wind */
+ vec2 a=vec2(fbm(q+vec2(T*.09,0.)),fbm(q+vec2(5.2,1.3)+vec2(T*.06,-T*.02)));
  vec2 b=vec2(fbm(q+3.5*a+vec2(1.7,9.2)+T*.05),fbm(q+3.5*a+vec2(8.3,2.8)-T*.04));
  vec2 qb=q+3.*b;float f=fbm(qb);
  /* light it like a sculpted surface: the folds catch the light */
@@ -168,6 +168,11 @@ function countdown(){let d=Math.max(0,LAUNCH-Date.now())/1000;const D=Math.floor
  const t=`T − ${D}d ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;cds.forEach(el=>el.textContent=t)}
 countdown();setInterval(countdown,1000);
 
+/* ===== gusts: the wind is never steady =====
+   gust() is 0 (lull) … 1 (strong gust); the air speeds up with it and the machine answers it. */
+const gust=t=>{const v=.5+.28*Math.sin(t*.37)+.16*Math.sin(t*.91+1.3)+.09*Math.sin(t*2.3+.4)+.05*Math.sin(t*4.7);return cl(v,0,1)};
+let G=.5,Gp=.5;
+
 /* ===== main loop ===== */
 let last=performance.now(),enter=0,roomK=0,airT=0,dir='',dirT=0,mvFrom=0,mvTo=0,mvT=1;const V=ok3d?new THREE.Vector3():null;
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=now/1000;
@@ -186,22 +191,23 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
  const slide=(el,a,b,c,d,base)=>{const i=sm(a,b,p),o=sm(c,d,p);el.style.opacity=i*(1-o)*(1-roomK);el.style.transform=base+`translateX(${((1-i)*18-o*18).toFixed(2)}vw)`};
  slide($('b1'),-1,0,.3,.45,'translateY(-50%) ');$('b1').style.opacity*=enter;
  const inv=sm(.78,.95,p)*(1-roomK)*(1-playK);$('inv').style.opacity=inv;$('inv').style.transform=`translate(-50%,-50%) translateX(${((1-inv)*18).toFixed(2)}vw)`;$('inv').style.pointerEvents=inv>.9?'auto':'none';if(phase>0)density=1-.6*Math.max(inv,roomK*.6);
- $('vel').textContent='v '+(9.8+airSpeed*1.4+Math.sin(t*.7)*.3).toFixed(1).padStart(4,'0')+' m/s';
+ Gp=G;G=still?.5:gust(t);const gv=(G-Gp)/Math.max(dt,1e-3); /* gust strength and how fast it is changing */
+ $('vel').textContent='v '+(7+G*9).toFixed(1).padStart(4,'0')+' m/s';
  if(ok3d){
   playK+=((play?1:0)-playK)*Math.min(1,dt*2.2);
   if(!drag&&!play){ux*=1-Math.min(1,dt*1.6);uy*=1-Math.min(1,dt*1.6)}
   const show=sm(.3,.62,p),away=sm(.72,.92,p);
   /* starts side-on in the stream, turns toward you, then rises away */
-  const gx=lerp(lerp(3.5,-5.4,show),-1.2,away)-cl(Q-1,0,1.3)*19.5*cam.aspect,gy=lerp(-1,0,enter)+(still?0:Math.sin(t*1.1)*.18)+away*11;
+  const gx=lerp(lerp(3.5,-5.4,show),-1.2,away)-cl(Q-1,0,1.3)*19.5*cam.aspect,gy=lerp(-1,0,enter)+(still?0:(G-.5)*1.4+Math.sin(t*1.1)*.12)+away*11; /* a gust lifts it, a lull lets it sink */
   GL.position.set(lerp(gx,0,playK),lerp(gy,-.4+(still?0:Math.sin(t*1.1)*.25),playK),lerp(lerp(0,-24,away),2,playK));
-  GL.rotation.set(lerp(lerp(.12,.62,show)-away*.35,.35,playK)+ux,lerp(lerp(-.9,-.15,show),-.5,playK)+(still?0:Math.sin(t*.45)*.06)+uy,lerp(-.06,.03,show)+(still?0:Math.sin(t*.8)*.05*playK));
+  GL.rotation.set(lerp(lerp(.12,.62,show)-away*.35,.35,playK)+ux+(still?0:(G-.5)*.22+Math.sin(t*9.)*.012*G*G),lerp(lerp(-.9,-.15,show),-.5,playK)+(still?0:Math.sin(t*.45)*.06)+uy,lerp(-.06,.03,show)+(still?0:Math.sin(t*.8)*.05*playK+cl(gv,-1,1)*.18+(G-.5)*.12)); /* it banks as the wind changes */
   GL.scale.setScalar(Math.max(.0001,lerp(GS*enter*lerp(1,.55,away)*(1-sm(.84,.94,p)),GS*1.05,playK)));
   R.render(sc,cam);
   /* project the wing to screen to steer the air around it */
   V.set(0,1.2+P.gap/2,0).applyMatrix4(GL.matrixWorld).project(cam);
   wing.x=(V.x*.5+.5)*W;wing.y=(-V.y*.5+.5)*H;const s=GL.scale.x*enter;wing.rx=W*.2*s/.3*lerp(1,.75,show)*(1-away*.4);wing.ry=wing.rx*lerp(.18,.42,show);
  }
- airT+=dt*airSpeed;drawAir(airT);if(++tick%8===0)sampleInk();
+ airT+=dt*airSpeed*(.45+1.3*G);drawAir(airT);if(++tick%8===0)sampleInk();
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 if(!ok3d)document.body.insertAdjacentHTML('beforeend','<p class="no3d">The 3D view could not load here.</p>');
