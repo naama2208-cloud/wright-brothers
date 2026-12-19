@@ -119,7 +119,7 @@ function finishLoad(){phase=1;$('load').classList.add('big');setTimeout(()=>{$('
 /* ===== type follows the background =====
    Every few frames, read the air under each text block: on sand the ink turns dark, on blue it turns light. */
 const INK={dark:['#1d1b18','rgba(29,27,24,.66)'],light:['#F4F4F6','rgba(244,244,246,.72)']};
-const tracked=['.brand','#hudL','#hudR','#scrollHint','#load','#b1','#b2','#inv','#cur'].map(q=>document.querySelector(q));
+const tracked=['.brand','#hudL','#hudR','#scrollHint','#load','#b1','#inv','#cur'].map(q=>document.querySelector(q));
 const px=new Uint8Array(4);let tick=0;
 function sampleInk(){if(!ga||Q>1.45)return;
  tracked.forEach(el=>{let x,y;
@@ -145,8 +145,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
  /* beats */
  /* beats travel right→left, like the arrow: each one enters from the right and leaves to the left */
  const slide=(el,a,b,c,d,base)=>{const i=sm(a,b,p),o=sm(c,d,p);el.style.opacity=i*(1-o)*(1-roomK);el.style.transform=base+`translateX(${((1-i)*18-o*18).toFixed(2)}vw)`};
- slide($('b1'),-1,0,.12,.24,'translateY(-50%) ');$('b1').style.opacity*=enter;
- slide($('b2'),.3,.4,.5,.6,'translateY(-50%) ');
+ slide($('b1'),-1,0,.3,.45,'translateY(-50%) ');$('b1').style.opacity*=enter;
  const inv=sm(.78,.95,p)*(1-roomK);$('inv').style.opacity=inv;$('inv').style.transform=`translate(-50%,-50%) translateX(${((1-inv)*18).toFixed(2)}vw)`;$('inv').style.pointerEvents=inv>.9?'auto':'none';if(phase>0)density=1-.6*Math.max(inv,roomK*.6);
  $('vel').textContent='v '+(9.8+airSpeed*1.4+Math.sin(t*.7)*.3).toFixed(1).padStart(4,'0')+' m/s';
  if(ok3d){
