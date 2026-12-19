@@ -1,28 +1,55 @@
-/* /fly — fly the 1902 glider with your arms.
+/* /fly — fly the 1902 glider over the dunes at Kitty Hawk, with your arms.
    Webcam → MediaPipe Pose (in the browser, nothing leaves the computer) → shoulders & wrists → the glider.
-   Arms tilted = bank (the brothers steered by warping the wings), arms raised = climb, arms down = land.
+   Arms out = the wind lifts it · tilt = bank and turn (the brothers warped the wings) · raise = climb · arms down = land.
    No camera? The mouse does the same: left/right = bank, up/down = climb. */
 const $=id=>document.getElementById(id);
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 
-/* ===== scene: the same air and the same machine as the site ===== */
-const A=WB.makeAir($('air'));let W=0,H=0;
-const R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R.setClearColor(0,0);R.setPixelRatio(Math.min(2,devicePixelRatio));
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+/* ===== the world: overcast sky, dunes, blowing sand ===== */
+const R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.95;
 const sc=new THREE.Scene();WB.studio(THREE,R,sc);
-sc.add(new THREE.AmbientLight(0xffffff,.15));const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(-8,14,10);sc.add(key);
-const cam=new THREE.PerspectiveCamera(36,1,.1,300);cam.position.set(0,6,34);cam.lookAt(0,0,0);
-const GL=WB.makeGlider(THREE,{span:32,gap:4.8,cam:24});GL.scale.setScalar(.42);
-const rig=new THREE.Group();rig.add(GL);GL.rotation.y=Math.PI; /* seen from behind: you fly it */
-sc.add(rig);
-function size(){W=innerWidth;H=innerHeight;A.size(W,H);R.setSize(W,H,false);cam.aspect=W/H;cam.fov=W/H<1?58:36;cam.updateProjectionMatrix()}
+const HORIZON=new THREE.Color(0xd9d3c7).convertSRGBToLinear();sc.fog=new THREE.Fog(HORIZON,90,480);
+/* sky: the site's palette — night blue overhead, pale sand at the horizon */
+sc.add(new THREE.Mesh(new THREE.SphereGeometry(900,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 v;void main(){float h=clamp(v.y,0.,1.);vec3 top=vec3(.06,.12,.31),mid=vec3(.44,.55,.69),hor=vec3(.85,.83,.78);vec3 c=mix(hor,mid,smoothstep(0.,.25,h));c=mix(c,top,smoothstep(.25,.9,h));gl_FragColor=vec4(c,1.);}'})));
+sc.add(new THREE.HemisphereLight(0xb8c8e0,0x8a7050,.55));
+const sun=new THREE.DirectionalLight(0xffe9cc,1.9);sun.position.set(-80,28,-20); /* low sun: the dunes get their shadows */sc.add(sun);
+
+/* dunes: long ridges across the wind + small ripples; the patch follows the glider */
+const ground=(x,z)=>{const a=x*.8+z*.6,b=x*-.3+z*1.;
+ const ridge=Math.pow(1-Math.abs(Math.sin(a*.012)),2.2)*16+Math.pow(1-Math.abs(Math.sin(b*.021+1.3)),2)*7;
+ return ridge+Math.sin(x*.05)*Math.cos(z*.04)*3+Math.sin((x+z)*.6)*.08};
+const SIZE=640,SEG=160,CELL=SIZE/SEG;
+const tg=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);tg.rotateX(-Math.PI/2);
+const terrain=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({color:new THREE.Color(0xc9ab7e).convertSRGBToLinear(),roughness:1,metalness:0}));sc.add(terrain);
+let tx=1e9,tz=1e9;
+function placeTerrain(x,z){const sx=Math.round(x/CELL)*CELL,sz=Math.round(z/CELL)*CELL;if(Math.abs(sx-tx)<CELL*4&&Math.abs(sz-tz)<CELL*4)return;tx=sx;tz=sz;
+ terrain.position.set(sx,0,sz);const p=tg.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,ground(p.getX(i)+sx,p.getZ(i)+sz));
+ p.needsUpdate=true;tg.computeVertexNormals()}
+
+/* blowing sand: grains streaming low over the dunes, with the wind */
+const NS=1400,sg=new THREE.BufferGeometry(),sp=new Float32Array(NS*3);
+for(let i=0;i<NS;i++){sp[i*3]=(Math.random()-.5)*160;sp[i*3+1]=Math.random()*6;sp[i*3+2]=(Math.random()-.5)*160}
+sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const sand=new THREE.Points(sg,new THREE.PointsMaterial({color:0xf3ead9,size:.12,transparent:true,opacity:.5,depthWrite:false}));sc.add(sand);
+
+/* the machine, and its soft shadow on the sand (it tells you how high you are) */
+const GL=WB.makeGlider(THREE,{span:32,gap:4.8,cam:24});GL.scale.setScalar(.38);GL.rotation.y=Math.PI;
+const rig=new THREE.Group();rig.add(GL);sc.add(rig);
+const shTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(40,30,20,.55)');g.addColorStop(1,'rgba(40,30,20,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const shadow=new THREE.Mesh(new THREE.PlaneGeometry(14,6),new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false,depthTest:false}));shadow.rotation.x=-Math.PI/2;shadow.renderOrder=2;sc.add(shadow);
+
+const cam=new THREE.PerspectiveCamera(48,1,.1,1200);
+function size(){const W=innerWidth,H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 
 /* ===== controls: what the arms (or the mouse) say ===== */
 const ctl={roll:0,lift:0,open:false,src:'none'};
-let mx=W/2,my=H/2;
+let mx=innerWidth/2,my=innerHeight/2;
 addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
-function fromMouse(){ctl.roll=cl((mx/W-.5)*1.8,-.8,.8);ctl.lift=cl((.5-my/H)*2.2,-1,1);ctl.open=true}
+function fromMouse(){ctl.roll=cl((mx/innerWidth-.5)*1.8,-.8,.8);ctl.lift=cl((.5-my/innerHeight)*2.2,-1,1);ctl.open=true}
 
 /* ===== body tracking ===== */
 const video=$('cam'),sk=$('skel'),sx=sk.getContext('2d');let pose=null,lastVT=-1;
@@ -42,52 +69,73 @@ function readBody(){
  const r=pose.detectForVideo(video,performance.now()),p=r.landmarks&&r.landmarks[0];
  sx.clearRect(0,0,sk.width,sk.height);
  if(!p){ctl.open=false;return}
- /* mirror for display, so it moves like a mirror */
- const X=i=>(1-p[i].x)*sk.width,Y=i=>p[i].y*sk.height;
+ const X=i=>(1-p[i].x)*sk.width,Y=i=>p[i].y*sk.height; /* mirrored, so it moves like a mirror */
  sx.strokeStyle='rgba(244,244,246,.9)';sx.lineWidth=3;sx.lineCap='round';
  BONES.forEach(([a,b])=>{sx.beginPath();sx.moveTo(X(a),Y(a));sx.lineTo(X(b),Y(b));sx.stroke()});
  [15,16].forEach(i=>{sx.fillStyle='#F4F4F6';sx.beginPath();sx.arc(X(i),Y(i),5,0,7);sx.fill()});
  const sh=Math.hypot(p[11].x-p[12].x,p[11].y-p[12].y)||.2;
- /* the line from the right wrist to the left wrist (in the mirror: left → right) */
  const dx=(1-p[15].x)-(1-p[16].x),dy=p[15].y-p[16].y;
- const span=Math.hypot(dx,dy)/sh;
- ctl.open=span>1.6;                                                   /* arms out = flying */
- ctl.roll=cl(Math.atan2(-dy,-dx),-.8,.8);                            /* tilt = bank (sign checked by mirror) */
+ ctl.open=Math.hypot(dx,dy)/sh>1.6;                       /* arms out = flying */
+ ctl.roll=cl(Math.atan2(-dy,-dx),-.8,.8);                 /* tilt = bank */
  const shY=(p[11].y+p[12].y)/2,wrY=(p[15].y+p[16].y)/2;
- ctl.lift=cl((shY-wrY)/sh*1.6,-1,1);                                  /* hands above the shoulders = climb */
+ ctl.lift=cl((shY-wrY)/sh*1.6,-1,1);                       /* hands above the shoulders = climb */
 }
 
 /* ===== the flight ===== */
-let rest=1,running=false,air=false,alt=.35,t0=0,flown=0,best=0,landT=0,roll=0,lift=0,T=0,last=performance.now();
+const S={x:0,z:0,y:0,psi:0,vy:0,v:0,phase:'ground',t0:0,flown:0,best:0,landT:-9e9,boost:0};
+S.y=ground(0,0)+.6;
+let running=false,roll=0,lift=0,last=performance.now(),camPos=new THREE.Vector3(0,ground(0,26)+8,26);
 function begin(){running=true;$('start').hidden=true}
 $('go').onclick=startCamera;
 $('mouse').onclick=()=>{ctl.src='mouse';begin()};
-function land(){air=false;landT=performance.now();best=Math.max(best,flown);$('flew').textContent=flown.toFixed(1);
- $('cmp').textContent=flown>=12?`Longer than the first flight. On 17 December 1903 it lasted 12 seconds.`:`On 17 December 1903 the first flight lasted 12 seconds. ${(12-flown).toFixed(1)} to go.`;
+function land(){S.phase='landing';S.landT=performance.now();S.best=Math.max(S.best,S.flown);$('flew').textContent=S.flown.toFixed(1);
+ $('cmp').textContent=S.flown>=12?'Longer than the first flight. On 17 December 1903 it lasted 12 seconds.':`On 17 December 1903 the first flight lasted 12 seconds. ${(12-S.flown).toFixed(1)} to go.`;
  $('landed').hidden=false}
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(running){if(ctl.src==='mouse')fromMouse();else readBody()}
- roll+=(ctl.roll-roll)*Math.min(1,dt*4);lift+=(ctl.lift-lift)*Math.min(1,dt*3);
+ roll+=(ctl.roll-roll)*Math.min(1,dt*3);lift+=(ctl.lift-lift)*Math.min(1,dt*2.5);
+ const gnd=ground(S.x,S.z);
  if(running){
-  if(!air&&ctl.open&&now-landT>1500){air=true;t0=now;alt=Math.max(alt,.3);$('landed').hidden=true}
-  if(air){
-   alt=cl(alt+(lift*.45-.12-(ctl.open?0:.5))*dt,0,1);                 /* it glides down unless you hold it up */
-   flown=(now-t0)/1000;if(alt<=0&&flown>1)land();
+  /* take-off: you hold it into the wind, a gust lifts it */
+  if(S.phase==='ground'&&ctl.open&&now-S.landT>2200){S.phase='air';S.t0=now;S.boost=2.2;S.v=Math.max(S.v,9);$('landed').hidden=true}
+  if(S.phase==='air'){
+   S.boost=Math.max(0,S.boost-dt);
+   S.psi+=roll*.55*dt;                                             /* bank → turn */
+   const target=lift*3.2-1.6+(S.boost>0?5*S.boost/2.2:0)-(ctl.open?0:4); /* it glides down unless you hold it up */
+   S.vy+=(target-S.vy)*Math.min(1,dt*1.5);
+   S.v+=((11-S.vy*.6)-S.v)*Math.min(1,dt*.5);                     /* diving gains speed, climbing costs it */
+   S.flown=(now-S.t0)/1000;
+   if(S.y+S.vy*dt<=gnd+.6&&S.flown>1.2)land();
   }
-  $('time').textContent=(air?flown:0).toFixed(1).padStart(4,'0')+' s';
-  $('bank').textContent=Math.round(roll*57)+'°';$('climb').textContent=(lift>0?'+':'')+lift.toFixed(1);
-  $('mode').textContent=(ctl.src==='body'?'Body':'Mouse')+(air?' · flying':' · on the ground')+(best?` · best ${best.toFixed(1)} s`:'');
+  if(S.phase==='landing'){S.vy=0;S.v*=Math.pow(.25,dt);if(S.v<.4){S.v=0;S.phase='ground'}}  /* skids slide on the sand */
  }
- /* the machine answers */
- const y=lerp(-4.2,4.5,alt);
- rest+=((air?0:1)-rest)*Math.min(1,dt*2); /* on the ground it waits to the right of the text */
- rig.position.set(roll*3+rest*6,y,0);rig.rotation.set(lift*.22,-roll*.35,-roll*1.05); /* positive roll = right wing down, nose right */
- GL.position.y=Math.sin(now/700)*.12*(air?1:0);
- R.render(sc,cam);
- /* the air: faster when you fly, bending round the wing */
- T+=dt*(air?1.4:.5);
- const v=new THREE.Vector3(0,1.2+2.4,0).applyMatrix4(GL.matrixWorld).project(cam);
- A.draw(T,1,{x:(v.x*.5+.5)*W,y:(-v.y*.5+.5)*H,rx:W*.16,ry:W*.05},{x:mx,y:my,on:false});
- requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
+ S.x+=Math.sin(-S.psi)*S.v*dt;S.z-=Math.cos(S.psi)*S.v*dt;
+ S.y=S.phase==='air'?Math.max(gnd+.6,S.y+S.vy*dt):lerp(S.y,ground(S.x,S.z)+.6,Math.min(1,dt*6));
+ placeTerrain(S.x,S.z);
+
+ /* the machine answers the arms */
+ const air=S.phase==='air',g2=ground(S.x,S.z);
+ rig.position.set(S.x,S.y,S.z);
+ rig.rotation.set(0,0,0);rig.rotateY(-S.psi);rig.rotateX(air?cl(S.vy*.06,-.3,.35):0);rig.rotateZ(air?-roll*.9:0);
+ GL.position.y=air?Math.sin(now/600)*.08:0;
+ const h=S.y-g2;shadow.position.set(S.x,g2+.08,S.z);shadow.rotation.z=-S.psi;
+ shadow.material.opacity=cl(1-h/40,.08,1);shadow.scale.setScalar(1+h*.03);
+
+ /* chase camera: behind and above, a little lazy */
+ const bx=S.x+Math.sin(-S.psi)*-26,bz=S.z+Math.cos(S.psi)*26;
+ const want=new THREE.Vector3(bx,Math.max(S.y+7,ground(bx,bz)+3),bz);
+ camPos.lerp(want,Math.min(1,dt*2.2));cam.position.copy(camPos);cam.lookAt(S.x,S.y+1.5,S.z);
+
+ /* sand grains stream past with the wind, near the ground around you */
+ for(let i=0;i<NS;i++){let pz=sp[i*3+2]+(14+S.v*.2)*dt;if(pz>80)pz-=160;sp[i*3+2]=pz;sp[i*3]+=Math.sin(i+now*.001)*.4*dt}
+ sand.position.set(S.x,g2,S.z);sg.attributes.position.needsUpdate=true;
+
+ /* numbers */
+ if(running){
+  $('time').textContent=(air?S.flown:0).toFixed(1).padStart(4,'0')+' s';
+  $('bank').textContent=Math.round(roll*57)+'°';$('climb').textContent=Math.max(0,h).toFixed(1)+' m';
+  $('mode').textContent=(ctl.src==='body'?'Body':'Mouse')+' · '+(air?'flying':S.phase==='landing'?'landing':'on the sand')+(S.best?` · best ${S.best.toFixed(1)} s`:'');
+ }
+ R.render(sc,cam);requestAnimationFrame(frame)}
+placeTerrain(0,0);requestAnimationFrame(frame);
