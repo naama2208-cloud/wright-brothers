@@ -42,7 +42,7 @@ let ux=0,uy=0,drag=null;
    2 About · 3 Gift Shop · 4 Events (the events themselves slide inside that screen). The logo's arrow points right; so does the site. */
 const STOPS={launch:0,about:2,shop:3,events:4},LAST=4,track=$('track');
 const navB=[...document.querySelectorAll('nav button')];
-navB.forEach(b=>b.onclick=()=>{if(play)tunnel(false);target=STOPS[b.dataset.room];started=true});
+navB.forEach(b=>b.onclick=()=>{target=STOPS[b.dataset.room];started=true});
 document.querySelectorAll('.evt .nx').forEach(b=>b.onclick=()=>{const t=Math.round(target)+1;target=t>LAST?0:t;lock=performance.now()+1100});
 
 /* ===== teaser: the logo plays the film ===== */
@@ -50,19 +50,18 @@ const tz=$('teaser'),tv=tz.querySelector('video');
 function teaser(on){tz.classList.toggle('on',on);tz.setAttribute('aria-hidden',!on);if(on){tv.currentTime=0;tv.play().catch(()=>{})}else tv.pause()}
 $('logo').onclick=()=>teaser(true);tz.querySelector('.x').onclick=()=>teaser(false);tv.onended=()=>teaser(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&tz.classList.contains('on'))teaser(false)});
-/* ===== after "I'll be there": the wind tunnel is yours =====
-   The invitation steps aside, the machine comes back to the middle, and dragging turns it in the air. */
-let play=false,playK=0;
-function tunnel(on){play=on;document.body.classList.toggle('in-tunnel',on);if(on){ux=0;uy=0}}
-$('rsvp').onclick=e=>{e.currentTarget.firstChild.textContent="See you on the 25th ";setTimeout(()=>tunnel(true),900)};
-$('backInv').onclick=()=>tunnel(false);
+/* ===== after "I'll be there": you go out to fly it (/fly) =====
+   The invitation fades, and the guest lands on the dunes with the name and the RSVP carried along. */
+let leaving=0;
+$('rsvp').onclick=e=>{e.currentTarget.firstChild.textContent="See you on the 25th ";
+ setTimeout(()=>{leaving=1;document.body.classList.add('leaving');setTimeout(()=>{location.href='fly/?rsvp=1'+(location.hash||'')},900)},700)};
 
 /* ===== scroll is the launch ===== */
 let target=0,Q=0,p=0,ready=false,started=false,lastIn=0;
 /* one gesture = one screen. The site moves, lands, and stays — no drifting.
    Stops: 0 opening · 1 invitation · 2 About · 3 Gift Shop · 4 Events */
 let lock=0,acc=0,quietT=0,waitQuiet=false;
-function step(d){if(!ready||play||performance.now()<lock)return;const t=cl(Math.round(target)+d,0,LAST);if(t===target)return;
+function step(d){if(!ready||performance.now()<lock)return;const t=cl(Math.round(target)+d,0,LAST);if(t===target)return;
  target=t;lock=performance.now()+1100;acc=0;if(!started&&d>0){started=true;$('scrollHint').style.opacity=0}}
 const push=step; /* kept for the old callers */
 const strip=$('evstrip'),fill=$('evfill'),tag=$('dragTag');
@@ -82,15 +81,15 @@ addEventListener('pointermove',e=>{if(sd)strip.scrollLeft=sd.s-(e.clientX-sd.x);
 addEventListener('pointerup',()=>{sd=null});
 addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button,a,video,#evstrip'))return;drag={x:e.clientX,y:e.clientY,x0:e.clientX}});
 addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
- if(play){uy+=dx*.008;ux=cl(ux+dy*.006,-1.2,1.2)}});
-addEventListener('pointerup',()=>{if(drag&&!play){const d=drag.x-drag.x0;if(Math.abs(d)>70)step(d<0?1:-1)}drag=null});addEventListener('pointercancel',()=>{drag=null});
+});
+addEventListener('pointerup',()=>{if(drag){const d=drag.x-drag.x0;if(Math.abs(d)>70)step(d<0?1:-1)}drag=null});addEventListener('pointercancel',()=>{drag=null});
 let ty=null,tx=null;addEventListener('touchstart',e=>{ty=e.touches[0].clientY;tx=e.touches[0].clientX},{passive:true});
 addEventListener('touchmove',e=>{e.preventDefault()},{passive:false});
 addEventListener('touchend',e=>{if(ty===null)return;const t=e.changedTouches[0],d=(ty-t.clientY)+(tx-t.clientX);if(Math.abs(d)>50)step(d>0?1:-1);ty=null});
 addEventListener('keydown',e=>{if(tz.classList.contains('on'))return;
  if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();step(1)}
  if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();step(-1)}
- if(e.key==='Escape'){if(play)tunnel(false);else target=0}});
+ if(e.key==='Escape')target=0});
 
 /* ===== loading: the tunnel spins up ===== */
 let t0=performance.now(),loadT=0,phase=0;const LOAD=still?.2:3.2;
@@ -136,18 +135,17 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
  /* beats travel right→left, like the arrow: each one enters from the right and leaves to the left */
  const slide=(el,a,b,c,d,base)=>{const i=sm(a,b,p),o=sm(c,d,p);el.style.opacity=i*(1-o)*(1-roomK);el.style.transform=base+`translateX(${((1-i)*18-o*18).toFixed(2)}vw)`};
  slide($('b1'),-1,0,.3,.45,'translateY(-50%) ');$('b1').style.opacity*=enter;
- const inv=sm(.78,.95,p)*(1-roomK)*(1-playK);$('inv').style.opacity=inv;$('inv').style.transform=`translate(-50%,-50%) translateX(${((1-inv)*18).toFixed(2)}vw)`;$('inv').style.pointerEvents=inv>.9?'auto':'none';if(phase>0)density=1-.6*Math.max(inv,roomK*.6);
+ const inv=sm(.78,.95,p)*(1-roomK)*(1-leaving);$('inv').style.opacity=inv;$('inv').style.transform=`translate(-50%,-50%) translateX(${((1-inv)*18).toFixed(2)}vw)`;$('inv').style.pointerEvents=inv>.9?'auto':'none';if(phase>0)density=1-.6*Math.max(inv,roomK*.6);
  Gp=G;G=still?.5:gust(t);const gv=(G-Gp)/Math.max(dt,1e-3); /* gust strength and how fast it is changing */
  $('vel').textContent='v '+(7+G*9).toFixed(1).padStart(4,'0')+' m/s';
  if(ok3d){
-  playK+=((play?1:0)-playK)*Math.min(1,dt*2.2);
-  if(!drag&&!play){ux*=1-Math.min(1,dt*1.6);uy*=1-Math.min(1,dt*1.6)}
+  if(!drag){ux*=1-Math.min(1,dt*1.6);uy*=1-Math.min(1,dt*1.6)}
   const show=sm(.3,.62,p),away=sm(.72,.92,p);
   /* starts side-on in the stream, turns toward you, then rises away */
   const gx=lerp(lerp(3.5,-5.4,show),-1.2,away)-cl(Q-1,0,1.3)*19.5*cam.aspect,gy=lerp(-1,0,enter)+(still?0:(G-.5)*1.4+Math.sin(t*1.1)*.12)+away*11; /* a gust lifts it, a lull lets it sink */
-  GL.position.set(lerp(gx,0,playK),lerp(gy,-.4+(still?0:Math.sin(t*1.1)*.25),playK),lerp(lerp(0,-24,away),2,playK));
-  GL.rotation.set(lerp(lerp(.12,.62,show)-away*.35,.35,playK)+ux+(still?0:(G-.5)*.22+Math.sin(t*9.)*.012*G*G),lerp(lerp(-.9,-.15,show),-.5,playK)+(still?0:Math.sin(t*.45)*.06)+uy,lerp(-.06,.03,show)+(still?0:Math.sin(t*.8)*.05*playK+cl(gv,-1,1)*.18+(G-.5)*.12)); /* it banks as the wind changes */
-  GL.scale.setScalar(Math.max(.0001,lerp(GS*enter*lerp(1,.55,away)*(1-sm(.84,.94,p)),GS*1.05,playK)));
+  GL.position.set(gx,gy,lerp(0,-24,away));
+  GL.rotation.set(lerp(.12,.62,show)-away*.35+ux+(still?0:(G-.5)*.22+Math.sin(t*9.)*.012*G*G),lerp(-.9,-.15,show)+(still?0:Math.sin(t*.45)*.06)+uy,lerp(-.06,.03,show)+(still?0:cl(gv,-1,1)*.18+(G-.5)*.12)); /* it banks as the wind changes */
+  GL.scale.setScalar(Math.max(.0001,GS*enter*lerp(1,.55,away)*(1-sm(.84,.94,p))));
   R.render(sc,cam);
   /* project the wing to screen to steer the air around it */
   V.set(0,1.2+P.gap/2,0).applyMatrix4(GL.matrixWorld).project(cam);

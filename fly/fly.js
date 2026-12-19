@@ -104,6 +104,9 @@ S.y=ground(0,0)+.6;
 let running=false,roll=0,lift=0,last=performance.now(),camPos=new THREE.Vector3(0,ground(0,26)+8,26);
 function begin(){running=true;$('start').hidden=true}
 $('go').onclick=startCamera;
+/* arriving from the invitation: the RSVP is confirmed, and the logo keeps the guest's name */
+if(new URLSearchParams(location.search).has('rsvp'))$('kicker').textContent='Confirmed · see you on 25.01.2027 · now fly it yourself';
+document.querySelector('.brand').href='../'+location.hash;
 $('mouse').onclick=()=>{ctl.src='mouse';begin()};
 function land(){S.phase='landing';S.landT=performance.now();S.best=Math.max(S.best,S.flown);$('flew').textContent=S.flown.toFixed(1);
  $('cmp').textContent=S.flown>=12?'Longer than the first flight. On 17 December 1903 it lasted 12 seconds.':`On 17 December 1903 the first flight lasted 12 seconds. ${(12-S.flown).toFixed(1)} to go.`;
