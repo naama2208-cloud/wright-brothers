@@ -46,12 +46,12 @@ function drawAir(t){if(!ga)return;
 const ok3d=!!window.THREE;let R,sc,cam,GL,GS=.3,key;
 if(ok3d){
 const texCanvas=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t};
-const muslinTex=(span,name)=>texCanvas(2048,320,(x,w,h)=>{x.fillStyle='#f4f5f7';x.fillRect(0,0,w,h);for(let i=1;i<span;i++){x.fillStyle='rgba(150,156,166,.35)';x.fillRect(i/span*w-1,0,2,h)}x.fillStyle='rgba(150,156,166,.5)';x.fillRect(0,0,w,3);x.fillRect(0,h-3,w,3);if(name){x.save();x.translate(w/2,h/2);x.fillStyle='rgba(40,44,52,.85)';x.font='300 190px "Afek DL v2 AAA","Heebo",sans-serif';x.textAlign='center';x.textBaseline='middle';if('letterSpacing' in x)x.letterSpacing='18px';x.fillText(name.toUpperCase(),0,8);x.restore()}});
+const muslinTex=span=>texCanvas(2048,320,(x,w,h)=>{x.fillStyle='#f4f5f7';x.fillRect(0,0,w,h);for(let i=1;i<span;i++){x.fillStyle='rgba(150,156,166,.35)';x.fillRect(i/span*w-1,0,2,h)}x.fillStyle='rgba(150,156,166,.5)';x.fillRect(0,0,w,3);x.fillRect(0,h-3,w,3)});
 const rod=(a,b,r,mat)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat);m.position.copy(A).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;return m};
 function wingMesh(span,chord,cam,mat){const g=new THREE.PlaneGeometry(span,chord,64,10);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i),u=(chord/2-z)/chord,x=p.getX(i),tip=Math.max(0,(Math.abs(x)-(span/2-1.2))/1.2);p.setY(i,chord*(1/cam)*4*u*(1-u));p.setZ(i,z*(1-.25*tip*tip))}g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m}
-function makeGlider3(name){const S=P.span/2,y1=1.2,y2=y1+P.gap,G=new THREE.Group(),sc=P.span/32;
+function makeGlider3(){const S=P.span/2,y1=1.2,y2=y1+P.gap,G=new THREE.Group(),sc=P.span/32;
  const skin=o=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xffffff,metalness:.15,roughness:.28,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide},o));const mus=skin({map:muslinTex(P.span)}),spr=new THREE.MeshStandardMaterial({color:0xcfd3d9,metalness:1,roughness:.28}),wireM=new THREE.MeshStandardMaterial({color:0xe6e9ee,metalness:1,roughness:.18}),dark=new THREE.MeshPhysicalMaterial({color:0x9aa0a8,metalness:1,roughness:.22,clearcoat:.6});
- const musN=name?skin({map:muslinTex(P.span,name)}):mus;const w1=wingMesh(P.span,5,P.cam,mus);w1.position.y=y1;G.add(w1);const w2=wingMesh(P.span,5,P.cam,musN);w2.position.y=y2;G.add(w2);
+ const w1=wingMesh(P.span,5,P.cam,mus);w1.position.y=y1;G.add(w1);const w2=wingMesh(P.span,5,P.cam,mus);w2.position.y=y2;G.add(w2);
  [y1,y2].forEach(y=>[2.2,-2.2].forEach(z=>G.add(rod([-S+.3,y+.02,z],[S-.3,y+.02,z],.09,spr))));
  const st=[1.3,4.6,8,11.4,14.8].map(v=>v*sc);st.forEach(x=>[-1,1].forEach(k=>[2.1,-2.1].forEach(z=>G.add(rod([k*x,y1,z],[k*x,y2,z],.08,spr)))));
  for(let i=0;i<st.length-1;i++)[-1,1].forEach(k=>[2.1,-2.1].forEach(z=>{G.add(rod([k*st[i],y1+.1,z],[k*st[i+1],y2-.1,z],.018,wireM));G.add(rod([k*st[i],y2-.1,z],[k*st[i+1],y1+.1,z],.018,wireM))}));
@@ -65,7 +65,7 @@ sc=new THREE.Scene();
 {const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene();es.background=new THREE.Color(0x0b0d11);const pm2=(w,h,x,y,z,ry,rx,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);es.add(m)};pm2(30,4,0,14,0,0,Math.PI/2,0xffffff);pm2(6,14,-16,4,0,Math.PI/2,0,0x8a93a3);pm2(6,14,16,4,-4,-Math.PI/2,0,0xc9d0db);pm2(40,6,0,2,-18,0,0,0x3a404a);pm2(40,40,0,-6,0,0,-Math.PI/2,0x15171b);sc.environment=pm.fromScene(es,.03).texture;pm.dispose()}
 cam=new THREE.PerspectiveCamera(36,1,.1,300);cam.position.set(0,1.2,30);cam.lookAt(0,1.2,0);
 sc.add(new THREE.AmbientLight(0xffffff,.15));key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(-8,14,10);sc.add(key);const rim=new THREE.DirectionalLight(0xdde4ff,.9);rim.position.set(10,4,-12);sc.add(rim);
-GL=makeGlider3(NAME);sc.add(GL);
+GL=makeGlider3();sc.add(GL);
 }
 function size(){sizeAir();if(!ok3d)return;const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?58:36;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
@@ -112,7 +112,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
  if(ok3d){
   if(!drag){ux*=1-Math.min(1,dt*1.6);uy*=1-Math.min(1,dt*1.6)}
   const show=sm(.3,.62,p),away=sm(.72,.92,p);
-  /* starts side-on in the stream, turns to show the name on the wing, then rises away */
+  /* starts side-on in the stream, turns toward you, then rises away */
   const gx=lerp(lerp(3.5,0,show),-1.2,away)*(1-roomK)+roomK*-6,gy=lerp(-1,0,enter)+(still?0:Math.sin(t*1.1)*.18)+away*11;
   GL.position.set(gx,gy,lerp(0,-24,away));
   GL.rotation.set(lerp(.12,.62,show)-away*.35+ux,lerp(-.9,-.15,show)+(still?0:Math.sin(t*.45)*.06)+uy+roomK*.5,lerp(-.06,.03,show));
