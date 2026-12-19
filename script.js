@@ -23,15 +23,15 @@ let density=0,airSpeed=1;
 function drawAir(t){A.draw(t*airSpeed,density,wing,{x:mx,y:my,on:mIn})}
 
 /* ===== the machine (3D glider) ===== */
-const ok3d=!!window.THREE;let R,sc,cam,GL,GS=.45,key;
-if(ok3d){
+let ok3d=!!window.THREE;let R,sc,cam,GL,GS=.45,key;
+if(ok3d)try{
 R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R.setClearColor(0x000000,0);R.setPixelRatio(Math.min(2,devicePixelRatio));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 sc=new THREE.Scene();
 WB.studio(THREE,R,sc);
 cam=new THREE.PerspectiveCamera(36,1,.1,300);cam.position.set(0,1.2,30);cam.lookAt(0,1.2,0);
 sc.add(new THREE.AmbientLight(0xffffff,.15));key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(-8,14,10);sc.add(key);const rim=new THREE.DirectionalLight(0xdde4ff,.9);rim.position.set(10,4,-12);sc.add(rim);
 GL=WB.makeGlider(THREE,P);sc.add(GL);
-}
+}catch(e){console.warn('3D off:',e);ok3d=false} /* no WebGL for three (Safari can refuse a context): the site still runs */
 function size(){sizeAir();if(!ok3d)return;const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?58:36;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 
