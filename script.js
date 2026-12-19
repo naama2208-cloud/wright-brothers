@@ -60,7 +60,7 @@ const muslinTex=span=>texCanvas(2048,320,(x,w,h)=>{x.fillStyle='#2b2a28';x.fillR
 const rod=(a,b,r,mat)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat);m.position.copy(A).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;return m};
 function wingMesh(span,chord,cam,mat){const g=new THREE.PlaneGeometry(span,chord,64,10);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i),u=(chord/2-z)/chord,x=p.getX(i),tip=Math.max(0,(Math.abs(x)-(span/2-1.2))/1.2);p.setY(i,chord*(1/cam)*4*u*(1-u));p.setZ(i,z*(1-.25*tip*tip))}g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m}
 function makeGlider3(){const S=P.span/2,y1=1.2,y2=y1+P.gap,G=new THREE.Group(),sc=P.span/32;
- const skin=o=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xffffff,metalness:.35,roughness:.35,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide},o));const mus=skin({map:muslinTex(P.span)}),spr=new THREE.MeshStandardMaterial({color:0x3a3936,metalness:1,roughness:.3}),wireM=new THREE.MeshStandardMaterial({color:0x55534f,metalness:1,roughness:.25}),dark=new THREE.MeshPhysicalMaterial({color:0x2a2927,metalness:1,roughness:.22,clearcoat:.6});
+ const skin=o=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xffffff,metalness:.35,roughness:.35,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide},o));const mus=skin({map:muslinTex(P.span)}),spr=new THREE.MeshStandardMaterial({color:0x3a3936,metalness:1,roughness:.3}),wireM=new THREE.MeshStandardMaterial({color:0x55534f,metalness:1,roughness:.25});
  const w1=wingMesh(P.span,5,P.cam,mus);w1.position.y=y1;G.add(w1);const w2=wingMesh(P.span,5,P.cam,mus);w2.position.y=y2;G.add(w2);
  [y1,y2].forEach(y=>[2.2,-2.2].forEach(z=>G.add(rod([-S+.3,y+.02,z],[S-.3,y+.02,z],.09,spr))));
  const st=[1.3,4.6,8,11.4,14.8].map(v=>v*sc);st.forEach(x=>[-1,1].forEach(k=>[2.1,-2.1].forEach(z=>G.add(rod([k*x,y1,z],[k*x,y2,z],.08,spr)))));
@@ -68,7 +68,7 @@ function makeGlider3(){const S=P.span/2,y1=1.2,y2=y1+P.gap,G=new THREE.Group(),s
  const el=wingMesh(8,1.9,P.cam,mus);el.position.set(0,y1+1.25,7.45);G.add(el);
  [-1,1].forEach(k=>{G.add(rod([k*1.3,y1,2.4],[k*1.1,y1+1.25,6.6],.06,spr));G.add(rod([k*1.3,y2,2.4],[k*1.1,y1+1.3,6.6],.05,spr));G.add(rod([k*1.3,y1,-2.4],[0,y1+.4,-4.8],.05,spr));G.add(rod([k*1.3,y2,-2.4],[0,y2-.1,-4.8],.05,spr));G.add(rod([k*1.1,.12,-3],[k*1.1,.12,7.2],.08,spr));G.add(rod([k*1.1,.12,7.2],[k*1.1,.9,8.3],.07,spr))});
  const rg=new THREE.PlaneGeometry(2.3,P.gap*.86);rg.rotateY(Math.PI/2);const rud=new THREE.Mesh(rg,mus);rud.position.set(0,y1+P.gap/2+.1,-5.95);rud.castShadow=true;G.add(rud);G.add(rod([0,y1+.4,-4.8],[0,y1+.4,-7.1],.05,spr));G.add(rod([0,y2-.1,-4.8],[0,y2-.1,-7.1],.05,spr));
- const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.36,4.6,14),dark);body.rotation.x=Math.PI/2;body.position.set(0,y1+.55,.2);body.castShadow=true;G.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),dark);head.position.set(0,y1+.75,2.7);head.castShadow=true;G.add(head);return G}
+ return G}
 R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R.setClearColor(0x000000,0);R.setPixelRatio(Math.min(2,devicePixelRatio));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 sc=new THREE.Scene();
 /* studio reflections for the silver */
@@ -82,8 +82,8 @@ addEventListener('resize',size);size();
 
 /* ===== drag to turn the machine ===== */
 let drag=null,ux=0,uy=0;const gc=$('gl');
-gc.addEventListener('pointerdown',e=>{if(room!=='launch')return;drag={x:e.clientX,y:e.clientY,t:e.pointerType};gc.setPointerCapture(e.pointerId)});
-gc.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;uy+=dx*.008;if(drag.t!=='touch')ux=cl(ux+dy*.006,-1.1,1.1)});
+gc.addEventListener('pointerdown',e=>{if(room!=='launch'||!ready)return;drag={x:e.clientX,y:e.clientY,t:e.pointerType};gc.setPointerCapture(e.pointerId)});
+gc.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;push(-dx*.0011);uy+=dx*.003;if(drag.t!=='touch')ux=cl(ux+dy*.006,-1.1,1.1)});
 const up=()=>{drag=null};gc.addEventListener('pointerup',up);gc.addEventListener('pointercancel',up);
 
 /* ===== rooms ===== */
@@ -93,7 +93,13 @@ navB.forEach(b=>b.onclick=()=>go(b.dataset.room));
 document.querySelectorAll('.room .x').forEach(b=>b.onclick=()=>go('launch'));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&room!=='launch')go('launch')});
 addEventListener('keydown',e=>{if(e.key==='g'||e.key==='G')$('grid').classList.toggle('on')});
-document.querySelectorAll('.evt .nx').forEach((b,i,all)=>b.onclick=()=>{const evs=document.querySelectorAll('.evt');const r=$('events'),t=evs[i+1]||evs[0];r.scrollTo({top:r.scrollTop+t.getBoundingClientRect().top,behavior:'smooth'})});
+document.querySelectorAll('.evt .nx').forEach((b,i,all)=>b.onclick=()=>{const evs=document.querySelectorAll('.evt');const r=$('events'),t=evs[i+1]||evs[0];r.scrollTo({left:r.scrollLeft+t.getBoundingClientRect().left,behavior:'smooth'})});
+/* ===== events travel sideways too ===== */
+const evr=$('events');
+evr.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();evr.scrollLeft+=e.deltaY}},{passive:false});
+let ed=null;evr.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!e.target.closest('button'))ed={x:e.clientX,s:evr.scrollLeft}});
+addEventListener('pointermove',e=>{if(ed)evr.scrollLeft=ed.s-(e.clientX-ed.x)});addEventListener('pointerup',()=>{if(!ed)return;ed=null;const w=innerWidth;evr.scrollTo({left:Math.round(evr.scrollLeft/w)*w,behavior:'smooth'})});
+
 /* ===== teaser: the logo plays the film ===== */
 const tz=$('teaser'),tv=tz.querySelector('video');
 function teaser(on){tz.classList.toggle('on',on);tz.setAttribute('aria-hidden',!on);if(on){tv.currentTime=0;tv.play().catch(()=>{})}else tv.pause()}
@@ -104,10 +110,11 @@ $('rsvp').onclick=e=>{e.currentTarget.textContent='See you on the 25th'};
 /* ===== scroll is the launch ===== */
 let target=0,p=0,ready=false,started=false;
 const push=d=>{if(!ready||room!=='launch')return;target=cl(target+d,0,1);if(!started&&d>0){started=true;$('scrollHint').style.opacity=0}};
-addEventListener('wheel',e=>{if(room!=='launch')return;e.preventDefault();push(e.deltaY*.0004)},{passive:false});
+addEventListener('wheel',e=>{if(room!=='launch')return;e.preventDefault();push((Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*.0004)},{passive:false});
 let ty=null;addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
-addEventListener('touchmove',e=>{if(ty===null||room!=='launch'||drag)return;const y=e.touches[0].clientY;push((ty-y)*.0016);ty=y;e.preventDefault()},{passive:false});
-addEventListener('keydown',e=>{if(room!=='launch')return;if(['ArrowDown','PageDown',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();push(.07)}if(['ArrowUp','PageUp'].includes(e.key)){e.preventDefault();push(-.07)}});
+let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchmove',e=>{if(ty===null||room!=='launch'||drag)return;const y=e.touches[0].clientY,x=e.touches[0].clientX;push(((ty-y)+(tx-x))*.0016);ty=y;tx=x;e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if(room!=='launch')return;if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();push(.07)}if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();push(-.07)}});
 
 /* ===== loading: the tunnel spins up ===== */
 let t0=performance.now(),loadT=0,phase=0;const LOAD=still?.2:3.2;
@@ -128,15 +135,17 @@ function sampleInk(){if(!ga)return;
 /* ===== main loop ===== */
 let last=performance.now(),enter=0,roomK=0,airT=0;const V=ok3d?new THREE.Vector3():null;
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=now/1000;
- cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
+ cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;cur.classList.toggle('fwd',(room==='launch'&&ready&&target<1)||room==='events');
  if(phase===0){loadT=Math.min(1,(now-t0)/1000/LOAD);$('pct').textContent=String(Math.round(loadT*100)).padStart(3,'0');density=.15+loadT*.85;airSpeed=.3+loadT*.7;if(loadT>=1)finishLoad()}
  p+=(target-p)*(still?1:Math.min(1,dt*3));
  if(phase===2)enter+=(1-enter)*Math.min(1,dt*1.4);
  roomK+=((room==='launch'?0:1)-roomK)*Math.min(1,dt*3);
  /* beats */
- $('b1').style.opacity=enter*(1-sm(.12,.24,p))*(1-roomK);
- $('b2').style.opacity=sm(.3,.4,p)*(1-sm(.5,.6,p))*(1-roomK);
- const inv=sm(.78,.95,p)*(1-roomK);$('inv').style.opacity=inv;$('inv').style.pointerEvents=inv>.9?'auto':'none';if(phase>0)density=1-.6*Math.max(inv,roomK*.6);
+ /* beats travel right→left, like the arrow: each one enters from the right and leaves to the left */
+ const slide=(el,a,b,c,d,base)=>{const i=sm(a,b,p),o=sm(c,d,p);el.style.opacity=i*(1-o)*(1-roomK);el.style.transform=base+`translateX(${((1-i)*18-o*18).toFixed(2)}vw)`};
+ slide($('b1'),-1,0,.12,.24,'translateY(-50%) ');$('b1').style.opacity*=enter;
+ slide($('b2'),.3,.4,.5,.6,'translateY(-50%) ');
+ const inv=sm(.78,.95,p)*(1-roomK);$('inv').style.opacity=inv;$('inv').style.transform=`translate(-50%,-50%) translateX(${((1-inv)*18).toFixed(2)}vw)`;$('inv').style.pointerEvents=inv>.9?'auto':'none';if(phase>0)density=1-.6*Math.max(inv,roomK*.6);
  $('vel').textContent='v '+(9.8+airSpeed*1.4+Math.sin(t*.7)*.3).toFixed(1).padStart(4,'0')+' m/s';
  if(ok3d){
   if(!drag){ux*=1-Math.min(1,dt*1.6);uy*=1-Math.min(1,dt*1.6)}

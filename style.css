@@ -36,8 +36,9 @@ nav button:focus-visible,.cta:focus-visible,.x:focus-visible{outline:1px solid v
 /* ===== HUD ===== */
 .hud{position:fixed;z-index:9;opacity:0;transition:opacity 1.2s;color:var(--mute)}
 #hudL{left:var(--m);bottom:var(--m)}#hudR{right:var(--m);bottom:var(--m);text-align:right}
-#scrollHint{position:fixed;left:50%;bottom:var(--m);transform:translateX(-50%);z-index:9;opacity:0;transition:opacity 1s;display:flex;flex-direction:column;align-items:center;gap:10px}
-#scrollHint i{display:block;width:1px;height:26px;background:linear-gradient(var(--fg),transparent);animation:drop 1.8s ease-in-out infinite}
+#scrollHint{position:fixed;left:50%;bottom:var(--m);transform:translateX(-50%);z-index:9;opacity:0;transition:opacity 1s;display:flex;align-items:center;gap:14px}
+#scrollHint i{display:block;width:34px;height:1px;background:var(--fg);animation:fly 1.8s ease-in-out infinite}
+@keyframes fly{0%{transform:scaleX(0);transform-origin:left}50%{transform:scaleX(1);transform-origin:left}51%{transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}
 @keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
 /* ===== launch beats (driven by scroll) ===== */
@@ -84,7 +85,7 @@ nav button:focus-visible,.cta:focus-visible,.x:focus-visible{outline:1px solid v
 .brand,nav button,.beat,.beat *,.cta{transition:color .6s,background-color .6s}
 .hud{transition:opacity 1.2s,color .6s}
 #inv p{color:var(--fg);opacity:.86}
-#scrollHint i{background:linear-gradient(var(--fg),transparent)}
+
 .room{--fg:#1d1b18;--mute:rgba(29,27,24,.66);--on:#F4F4F6;color:var(--fg)}
 
 /* ===== the grid: 12 columns, one margin (--m) and one gutter (--g) everywhere. Press G to see it. ===== */
@@ -97,10 +98,10 @@ nav button{color:rgba(244,244,246,.6)!important}nav button[aria-current=true],na
 nav button[aria-current=true]::after{background:#F4F4F6;bottom:3px}
 
 /* ===== events: one full screen per event — a picture column and a field of colour ===== */
-.room.events{width:100vw;padding:0;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;scroll-snap-type:y mandatory}
+.room.events{width:100vw;padding:0;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}.room.events::-webkit-scrollbar{display:none}
 .room.events .x{position:fixed;top:auto;bottom:var(--m);right:var(--m);z-index:2;color:inherit}
-.evt{height:100vh;display:grid;grid-template-columns:calc(3*var(--col) + 3*var(--g) + var(--m)) 1fr;scroll-snap-align:start}
-.evt img{width:100%;height:100%;object-fit:cover;display:block}
+.evt{flex:0 0 100vw;height:100vh;display:grid;grid-template-columns:calc(3*var(--col) + 3*var(--g) + var(--m)) 1fr;scroll-snap-align:start}
+.evt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none}
 .evt .panel{position:relative;background:var(--c);padding:calc(var(--m) + 70px) var(--g) var(--m);display:flex;flex-direction:column;justify-content:space-between}
 .evt[data-ink=dark] .panel{--fg:#1d1b18;--mute:rgba(29,27,24,.66);color:#1d1b18}
 .evt[data-ink=light] .panel{--fg:#F4F4F6;--mute:rgba(244,244,246,.72);color:#F4F4F6}
@@ -117,3 +118,5 @@ header{pointer-events:none}header>*{pointer-events:auto}
 #teaser video{width:100%;height:100%;object-fit:contain}
 #teaser .x{position:absolute;top:var(--m);right:var(--m);color:#F4F4F6}
 .brand{padding:0;text-align:left}
+#cur svg{transition:transform .45s cubic-bezier(.7,0,.2,1)}#cur.fwd svg{transform:rotate(90deg)}#cur.hov svg{transform:translateY(-6px)}
+.in-events .brand,.room.events .x{--fg:#fff;color:#fff;mix-blend-mode:difference}
