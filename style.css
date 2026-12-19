@@ -18,9 +18,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 /* ===== loader ===== */
 #load{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;pointer-events:none;transition:opacity 1s}
-#load .t{font:300 clamp(14px,1.3vw,18px)/1 var(--sans);letter-spacing:.42em;text-transform:uppercase;transition:transform 1.4s cubic-bezier(.7,0,.2,1),letter-spacing 1.4s,opacity .8s;white-space:nowrap}
 #load .n{margin-top:18px;color:var(--mute)}
-#load.big .t{transform:scale(4.2);letter-spacing:.2em}
+
 #load.big .n{opacity:0}
 
 /* ===== header & nav ===== */
@@ -141,3 +140,26 @@ header{pointer-events:none}header>*{pointer-events:auto}
 #backInv{color:inherit;opacity:.8}#backInv:hover{opacity:1}
 #tunnelUI .ok{opacity:.8}
 #inv .cd.big{margin-top:14px;font:400 clamp(18px,1.6vw,24px)/1 var(--mono);letter-spacing:.06em;color:var(--fg)}
+
+/* ===== loader: the logo's arrow is the loading bar — it banks, climbs and levels like a glider ===== */
+#load .mk{display:block;margin:0 auto;height:72px;width:auto;animation:pose 1.6s steps(1) infinite;transition:transform 1.2s cubic-bezier(.7,0,.2,1),opacity .8s}
+@keyframes pose{0%{transform:rotate(0)}25%{transform:rotate(-30deg)}50%{transform:rotate(-90deg)}75%{transform:rotate(-30deg) scaleY(.7)}}
+#load.big .mk{animation:none;transform:translateX(60vw);opacity:0}
+
+/* ===== events: one screen; the events slide sideways inside it ===== */
+.events{background:#E9DFCF;--fg:#1d1b18;--mute:rgba(29,27,24,.62);--line:rgba(29,27,24,.18);color:var(--fg);display:grid;grid-template-rows:auto 1fr auto;padding:calc(var(--m) + 70px) 0 var(--m)}
+.evhead{display:flex;justify-content:space-between;align-items:end;padding:0 var(--m)}
+.evhead h3{margin:0;font:300 clamp(26px,2.2vw,36px)/1.02 var(--serif);display:flex;flex-direction:column}
+.evhead .mono{color:var(--mute)}
+.evstrip{display:flex;gap:calc(2*var(--g));overflow-x:auto;overflow-y:hidden;padding:var(--g) var(--m);align-items:center;scrollbar-width:none;cursor:none;user-select:none}
+.evstrip::-webkit-scrollbar{display:none}
+.card{flex:0 0 auto;display:grid;grid-template-columns:auto calc(3*var(--col) + 2*var(--g));gap:var(--g);align-items:start;height:min(56vh,560px)}
+.card img{height:100%;width:calc(min(56vh,560px)*.68);object-fit:cover;display:block;pointer-events:none}
+.card h4{margin:0 0 10px;font:300 clamp(24px,2vw,32px)/1.05 var(--serif);letter-spacing:-.01em}
+.card .mono{color:var(--mute);line-height:1.8}
+.card p{margin:12px 0 0;max-width:34ch;color:var(--fg);opacity:.85}
+.evbar{display:flex;align-items:center;gap:16px;padding:0 var(--m);color:var(--mute)}
+.evbar i{flex:1;height:1px;background:var(--line);position:relative}.evbar b{position:absolute;left:0;top:-1px;height:3px;width:20%;background:var(--fg);transition:left .2s}
+#dragTag{position:fixed;left:0;top:0;z-index:51;pointer-events:none;padding:8px 14px;border-radius:999px;background:rgba(12,16,30,.72);color:#F4F4F6;backdrop-filter:blur(10px);opacity:0;transition:opacity .25s;transform:translate(-50%,-50%)}
+#dragTag.on{opacity:1}
+@media (max-width:700px){.card{grid-template-columns:1fr;height:auto}.card img{height:42vh}}

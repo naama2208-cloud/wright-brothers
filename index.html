@@ -12,7 +12,7 @@
 <canvas id="air" aria-hidden="true"></canvas>
 <canvas id="gl" aria-label="The Flying Machine in the wind tunnel. Drag to turn it; scroll to continue."></canvas>
 
-<div id="load" role="status"><div><div class="t">The Wright Brothers</div><div class="n mono">presents the Flying Machine · <span id="pct">000</span></div></div></div>
+<div id="load" role="status"><div><svg class="mk" viewBox="0 0 34 180" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0L34 90L0 180ZM0 76L13 90L0 104Z"/></svg><div class="n mono">The Wright Brothers · presents the Flying Machine · <span id="pct">000</span></div></div></div>
 
 <header id="hdr">
   <button class="brand" id="logo" type="button" aria-label="Play the teaser"><svg viewBox="0 0 34 180" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0L34 90L0 180ZM0 76L13 90L0 104Z"/></svg><span>Wright Brothers</span></button>
@@ -62,42 +62,33 @@
       <div class="grid"><div class="item"><div class="ph mono">[image]</div><h3>Glider kit</h3><span class="mono">[price]</span></div><div class="item"><div class="ph mono">[image]</div><h3>Blueprint print</h3><span class="mono">[price]</span></div><div class="item"><div class="ph mono">[image]</div><h3>Muslin tote</h3><span class="mono">[price]</span></div><div class="item"><div class="ph mono">[image]</div><h3>Inventor's notebook</h3><span class="mono">[price]</span></div></div>
     </div>
   </section>
-  <article class="scr evt" id="events" data-ink="dark" style="--c:#E9DFCF">
-    <img src="assets/events/launch.jpg" alt="" loading="lazy">
-    <div class="panel">
-      <h3><span>Next:</span><span>The launch</span><span>:</span><span>Kitty Hawk Hangar</span></h3>
-      <button class="nx" type="button">Next event →</button>
-      <div class="meta"><div class="mono">25.01.2027 · [Time]</div><p>The first Flying Machine, presented. Spread your arms and fly it yourself.</p></div>
+  <section class="scr events" id="events" aria-label="Events">
+    <div class="evhead"><h3><span>Events:</span><span>The space stays open</span></h3><div class="mono">4 events · from the launch on</div></div>
+    <div class="evstrip" id="evstrip">
+        <article class="card">
+          <img src="assets/events/launch.jpg" alt="" draggable="false">
+          <div class="info"><h4>The launch</h4><div class="mono">25.01.2027 · [Time]</div><div class="mono">Kitty Hawk Hangar</div><p>The first Flying Machine, presented. Spread your arms and fly it yourself.</p></div>
+        </article>
+        <article class="card">
+          <img src="assets/events/workshop.jpg" alt="" draggable="false">
+          <div class="info"><h4>Invention workshop</h4><div class="mono">[Date]</div><div class="mono">The dunes</div><p>[Short description]</p></div>
+        </article>
+        <article class="card">
+          <img src="assets/events/night.jpg" alt="" draggable="false">
+          <div class="info"><h4>Night flight</h4><div class="mono">[Date]</div><div class="mono">Hangar, after dark</div><p>[Short description]</p></div>
+        </article>
+        <article class="card">
+          <img src="assets/events/talk.jpg" alt="" draggable="false">
+          <div class="info"><h4>Talk: the wind tunnel</h4><div class="mono">[Date]</div><div class="mono">The bicycle shop</div><p>[Short description]</p></div>
+        </article>
     </div>
-  </article>
-  <article class="scr evt" data-ink="light" style="--c:#1D3A78">
-    <img src="assets/events/workshop.jpg" alt="" loading="lazy">
-    <div class="panel">
-      <h3><span>Next:</span><span>Invention workshop</span><span>:</span><span>The dunes</span></h3>
-      <button class="nx" type="button">Next event →</button>
-      <div class="meta"><div class="mono">[Date]</div><p>[Short description]</p></div>
-    </div>
-  </article>
-  <article class="scr evt" data-ink="light" style="--c:#3C4656">
-    <img src="assets/events/night.jpg" alt="" loading="lazy">
-    <div class="panel">
-      <h3><span>Next:</span><span>Night flight</span><span>:</span><span>Hangar, after dark</span></h3>
-      <button class="nx" type="button">Next event →</button>
-      <div class="meta"><div class="mono">[Date]</div><p>[Short description]</p></div>
-    </div>
-  </article>
-  <article class="scr evt" data-ink="dark" style="--c:#8FA7C4">
-    <img src="assets/events/talk.jpg" alt="" loading="lazy">
-    <div class="panel">
-      <h3><span>Next:</span><span>Talk: the wind tunnel</span><span>:</span><span>The bicycle shop</span></h3>
-      <button class="nx" type="button">Back to the launch ←</button>
-      <div class="meta"><div class="mono">[Date]</div><p>[Short description]</p></div>
-    </div>
-  </article>
+    <div class="evbar mono"><span>25.01.2027</span><i><b id="evfill"></b></i><span>2027</span></div>
+  </section>
 </div>
 
 <div id="teaser" aria-hidden="true"><video src="assets/teaser.mp4" playsinline preload="none"></video><button class="x mono" type="button">Close ×</button></div>
 <div id="tunnelUI"><div class="mono">Wind tunnel · open · drag to turn the machine</div><div class="mono ok">Confirmed · <span class="cd"></span></div><button class="mono" id="backInv" type="button">← Invitation</button></div>
+<div id="dragTag" class="mono" aria-hidden="true">‹ Drag ›</div>
 <div id="grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div id="cur" aria-hidden="true"><svg viewBox="0 0 180 34"><path fill="currentColor" fill-rule="evenodd" d="M0 34L90 0L180 34ZM76 34L90 21L104 34Z"/></svg></div>
 

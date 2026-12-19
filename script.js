@@ -84,8 +84,8 @@ let ux=0,uy=0,drag=null;
 
 /* ===== the track: one sideways flight =====
    Q runs 0→1 through the launch, then each whole number is one screen to the right:
-   2 About · 3 Gift Shop · 4–7 Events. The logo's arrow points right; so does the site. */
-const STOPS={launch:0,about:2,shop:3,events:4},LAST=7,track=$('track');
+   2 About · 3 Gift Shop · 4 Events (the events themselves slide inside that screen). The logo's arrow points right; so does the site. */
+const STOPS={launch:0,about:2,shop:3,events:4},LAST=4,track=$('track');
 const navB=[...document.querySelectorAll('nav button')];
 navB.forEach(b=>b.onclick=()=>{if(play)tunnel(false);target=STOPS[b.dataset.room];started=true});
 document.querySelectorAll('.evt .nx').forEach(b=>b.onclick=()=>{const t=Math.round(target)+1;target=t>LAST?0:t;lock=performance.now()+1100});
@@ -105,18 +105,27 @@ $('backInv').onclick=()=>tunnel(false);
 /* ===== scroll is the launch ===== */
 let target=0,Q=0,p=0,ready=false,started=false,lastIn=0;
 /* one gesture = one screen. The site moves, lands, and stays — no drifting.
-   Stops: 0 opening · 1 invitation · 2 About · 3 Gift Shop · 4–7 Events */
+   Stops: 0 opening · 1 invitation · 2 About · 3 Gift Shop · 4 Events */
 let lock=0,acc=0,quietT=0,waitQuiet=false;
 function step(d){if(!ready||play||performance.now()<lock)return;const t=cl(Math.round(target)+d,0,LAST);if(t===target)return;
  target=t;lock=performance.now()+1100;acc=0;if(!started&&d>0){started=true;$('scrollHint').style.opacity=0}}
 const push=step; /* kept for the old callers */
+const strip=$('evstrip'),fill=$('evfill'),tag=$('dragTag');
+const stripMax=()=>strip.scrollWidth-strip.clientWidth;
+function stripFill(){const m=stripMax(),w=Math.max(.12,strip.clientWidth/strip.scrollWidth);fill.style.width=(w*100)+'%';fill.style.left=(m>0?strip.scrollLeft/m*(1-w)*100:0)+'%'}
+strip.addEventListener('scroll',stripFill);addEventListener('resize',stripFill);stripFill();
 addEventListener('wheel',e=>{if(tz.classList.contains('on'))return;e.preventDefault();const now=performance.now(),d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+ /* in Events, the wheel slides the events; only past the first one does it travel back */
+ if(target===4&&Q>3.98&&e.target.closest('#events')&&!(d<0&&strip.scrollLeft<=0)&&!(d>0&&strip.scrollLeft>=stripMax()-1)){strip.scrollLeft+=d;quietT=now;waitQuiet=true;return}
  /* a trackpad keeps sending wheel events after the fingers lift: wait for a quiet moment before the next step */
  const gap=now-quietT;quietT=now;
  if(gap>350){acc=0;waitQuiet=false} /* a new gesture */
  if(waitQuiet||now<lock)return;acc+=d;if(Math.abs(acc)>30){step(Math.sign(acc));waitQuiet=true}},{passive:false});
 /* drag anywhere: a clear pull left goes forward, right goes back */
-addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button,a,video'))return;drag={x:e.clientX,y:e.clientY,x0:e.clientX}});
+let sd=null;strip.addEventListener('pointerdown',e=>{sd={x:e.clientX,s:strip.scrollLeft};e.stopPropagation()});
+addEventListener('pointermove',e=>{if(sd)strip.scrollLeft=sd.s-(e.clientX-sd.x);const over=!!e.target.closest('#evstrip');tag.classList.toggle('on',over);if(over)tag.style.transform=`translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`});
+addEventListener('pointerup',()=>{sd=null});
+addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button,a,video,#evstrip'))return;drag={x:e.clientX,y:e.clientY,x0:e.clientX}});
 addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
  if(play){uy+=dx*.008;ux=cl(ux+dy*.006,-1.2,1.2)}});
 addEventListener('pointerup',()=>{if(drag&&!play){const d=drag.x-drag.x0;if(Math.abs(d)>70)step(d<0?1:-1)}drag=null});addEventListener('pointercancel',()=>{drag=null});
@@ -157,7 +166,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const t=n
  if(phase===0){loadT=Math.min(1,(now-t0)/1000/LOAD);$('pct').textContent=String(Math.round(loadT*100)).padStart(3,'0');density=.15+loadT*.85;airSpeed=.3+loadT*.7;if(loadT>=1)finishLoad()}
  const prevP=Q;if(target!==mvTo){mvFrom=Q;mvTo=target;mvT=0}mvT=Math.min(1,mvT+dt/(still?.01:1.05));const e2=mvT<.5?4*mvT*mvT*mvT:1-Math.pow(-2*mvT+2,3)/2;Q=lerp(mvFrom,mvTo,e2);p=Math.min(Q,1);
  const v=Q-prevP;if(Math.abs(v)>2e-4){dir=v>0?'fwd':'back';dirT=now}else if(now-dirT>500)dir='';
- cur.classList.toggle('fwd',dir==='fwd');cur.classList.toggle('back',dir==='back');
+ cur.style.visibility=tag.classList.contains('on')?'hidden':'';cur.classList.toggle('fwd',dir==='fwd');cur.classList.toggle('back',dir==='back');
  const tk=Math.max(Q-1,0);track.style.transform=`translate3d(${(-tk*100).toFixed(3)}vw,0,0)`;
  document.body.classList.toggle('in-screens',Q>1.45);
  const at=Q<1.5?'launch':Q<2.5?'about':Q<3.5?'shop':'events';navB.forEach(b=>b.setAttribute('aria-current',b.dataset.room===at));
