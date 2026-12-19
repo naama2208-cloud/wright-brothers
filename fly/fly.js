@@ -1,7 +1,9 @@
 /* /fly — fly the 1902 glider over the dunes at Kitty Hawk, with your arms.
    Webcam → MediaPipe Pose (in the browser, nothing leaves the computer) → shoulders & wrists → the glider.
-   Arms out = the wind lifts it · tilt = bank and turn (the brothers warped the wings) · raise = climb · arms down = land.
-   No camera? The mouse does the same: left/right = bank, up/down = climb. */
+   Arms out = the wind lifts it · tilt the arms = bank and turn (the brothers warped the wings)
+   · tilt the palms = climb or descend (their front elevator) · arms down = land.
+   If the palms can't be seen, the height of the arms does the climbing instead.
+   No camera? The mouse: left/right = bank, wheel = the palms. */
 const $=id=>document.getElementById(id);
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 
@@ -46,13 +48,14 @@ function size(){const W=innerWidth,H=innerHeight;R.setSize(W,H,false);cam.aspect
 addEventListener('resize',size);size();
 
 /* ===== controls: what the arms (or the mouse) say ===== */
-const ctl={roll:0,lift:0,open:false,src:'none'};
+const ctl={roll:0,lift:0,open:false,src:'none',elev:null,elevT:0};let wheelElev=0;
 let mx=innerWidth/2,my=innerHeight/2;
 addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
-function fromMouse(){ctl.roll=cl((mx/innerWidth-.5)*1.8,-.8,.8);ctl.lift=cl((.5-my/innerHeight)*2.2,-1,1);ctl.open=true}
+addEventListener('wheel',e=>{wheelElev=cl(wheelElev-e.deltaY*.0025,-1,1)},{passive:true});
+function fromMouse(){ctl.roll=cl((mx/innerWidth-.5)*1.8,-.8,.8);ctl.lift=wheelElev;ctl.elev=wheelElev;ctl.open=true}
 
 /* ===== body tracking ===== */
-const video=$('cam'),sk=$('skel'),sx=sk.getContext('2d');let pose=null,lastVT=-1;
+const video=$('cam'),sk=$('skel'),sx=sk.getContext('2d');let pose=null,hands=null,lastVT=-1,fr=0,handPts=[];
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
 async function startCamera(){
  $('status').textContent='Loading body tracking…';
@@ -60,6 +63,8 @@ async function startCamera(){
   const v=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const files=await v.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   pose=await v.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});
+  /* the palms: 21 points per hand; if this fails we simply fly without them */
+  try{hands=await v.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2})}catch(e){console.warn('no hands',e)}
   video.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});await video.play();
   ctl.src='body';$('skelBox').classList.add('on');begin();
  }catch(err){console.warn(err);$('status').textContent='The camera could not start here — flying with the mouse instead.';ctl.src='mouse';setTimeout(begin,1200)}
@@ -78,7 +83,19 @@ function readBody(){
  ctl.open=Math.hypot(dx,dy)/sh>1.6;                       /* arms out = flying */
  ctl.roll=cl(Math.atan2(-dy,-dx),-.8,.8);                 /* tilt = bank */
  const shY=(p[11].y+p[12].y)/2,wrY=(p[15].y+p[16].y)/2;
- ctl.lift=cl((shY-wrY)/sh*1.6,-1,1);                       /* hands above the shoulders = climb */
+ const armLift=cl((shY-wrY)/sh*1.6,-1,1);                  /* backup: hands above the shoulders = climb */
+ /* palms: the angle of wrist → middle knuckle against the horizontal. Fingers up = climb, down = descend */
+ const now=performance.now();
+ if(hands&&(++fr%2===0)){const h=hands.detectForVideo(video,now);handPts=h.landmarks||[];
+  const angs=handPts.map(q=>{const ax=(q[9].x-q[0].x)*640/480,ay=q[0].y-q[9].y;return Math.atan2(ay,Math.abs(ax))*57.3});
+  if(angs.length){ctl.elev=angs.reduce((a,b)=>a+b,0)/angs.length;ctl.elevT=now}}
+ if(now-ctl.elevT<400&&ctl.elev!==null){const d=ctl.elev,dz=Math.abs(d)<6?0:(d-Math.sign(d)*6);ctl.lift=cl(dz/34,-1,1)}
+ else{ctl.elev=null;ctl.lift=armLift}
+ /* draw the palms and their angle */
+ handPts.forEach(q=>{const X2=i=>(1-q[i].x)*sk.width,Y2=i=>q[i].y*sk.height;
+  sx.strokeStyle='rgba(244,244,246,.6)';sx.lineWidth=1.5;[[0,5],[0,17],[5,9],[9,13],[13,17],[5,8],[9,12],[13,16],[17,20]].forEach(([a,b])=>{sx.beginPath();sx.moveTo(X2(a),Y2(a));sx.lineTo(X2(b),Y2(b));sx.stroke()});
+  const ang=Math.atan2(q[0].y-q[9].y,Math.abs((q[9].x-q[0].x)*640/480))*57.3;
+  sx.fillStyle='#F4F4F6';sx.font='11px "IBM Plex Mono",monospace';sx.fillText((ang>0?'+':'')+Math.round(ang)+'°',X2(0)+6,Y2(0)-6)});
 }
 
 /* ===== the flight ===== */
@@ -134,7 +151,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  /* numbers */
  if(running){
   $('time').textContent=(air?S.flown:0).toFixed(1).padStart(4,'0')+' s';
-  $('bank').textContent=Math.round(roll*57)+'°';$('climb').textContent=Math.max(0,h).toFixed(1)+' m';
+  $('bank').textContent=Math.round(roll*57)+'°';$('elev').textContent=ctl.elev===null?'arms':(ctl.elev>0?'+':'')+Math.round(ctl.src==='mouse'?ctl.elev*40:ctl.elev)+'°';$('climb').textContent=Math.max(0,h).toFixed(1)+' m';
   $('mode').textContent=(ctl.src==='body'?'Body':'Mouse')+' · '+(air?'flying':S.phase==='landing'?'landing':'on the sand')+(S.best?` · best ${S.best.toFixed(1)} s`:'');
  }
  R.render(sc,cam);requestAnimationFrame(frame)}
