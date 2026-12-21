@@ -6,10 +6,15 @@
 <title>Fly it yourself · The Wright Brothers</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Saira:wght@300;400&family=Inter:wght@300;400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="fly.css">
 </head>
 <body class="fly">
+<script>/* the flight opens to everyone only after the launch (25.01.2027). Naama can test with ?preview */
+if(Date.now()<Date.parse('2027-01-25T12:00:00+02:00')&&!/[?&]preview/.test(location.search)){
+ document.write('<style>body>*:not(#lock){display:none!important}#lock{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#1d3a78;color:#F4F4F6;font:300 clamp(40px,6vw,96px)/1 "Cormorant Garamond",Georgia,serif}#lock .mono{font:11px/1.8 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.75;margin-top:24px}#lock a{color:inherit}</style><div id="lock"><div>Not yet.<div class="mono">This opens after the launch · 25.01.2027<br><a href="../">Back to the invitation</a></div></div></div>');
+ window.WB_LOCKED=true}
+</script>
 <canvas id="gl" aria-label="The Flying Machine over the dunes at Kitty Hawk, flown by your arms"></canvas>
 
 <header id="hdr" style="opacity:1">

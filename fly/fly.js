@@ -1,3 +1,4 @@
+if(window.WB_LOCKED)throw new Error('locked until the launch');
 /* /fly — fly the 1902 glider over the dunes at Kitty Hawk, with your arms.
    Webcam → MediaPipe Pose (in the browser, nothing leaves the computer) → shoulders & wrists → the glider.
    Arms out = the wind lifts it · tilt the arms = bank and turn (the brothers warped the wings)
