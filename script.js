@@ -81,11 +81,11 @@ function sampleInk(){
 }
 
 /* ===== the loop ===== */
-let ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;const LOAD=still?.2:2.6;
+let ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;
 const hint=$('hint');let hx=W*.62,hy=H*.2;
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
- if(!ready){const k=cl((now-t0)/1000/LOAD,0,1);$('pct').textContent=String(Math.round(k*100)).padStart(3,'0');K=.2+k*.8;
-  if(k>=1){ready=true;$('load').style.opacity=0;document.body.classList.add('ready','at0');M[0].classList.add('on')}}
+ if(!ready){ready=true;document.body.classList.add('ready','at0');M[0].classList.add('on')}
+ K=Math.min(1,K+dt*.8);   /* the air simply fades in */
  boost*=1-Math.min(1,dt*1.3);
  const gust=.5+.28*Math.sin(now/1000*.37)+.16*Math.sin(now/1000*.91+1.3);
  airT+=dt*(still?.2:(.45+gust*.9)+boost*9);   /* between moments the wind rushes */
