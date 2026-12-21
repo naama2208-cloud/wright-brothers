@@ -47,26 +47,40 @@ body.ready .brand,body.ready #step,body.ready .hud{opacity:1}
 #m1:not(.on) .quote .w{transform:translateX(calc(var(--i)*3vw));opacity:0}
 #m1.on .quote .w{transition-delay:calc(var(--i)*70ms)}
 
-/* 1b · the workshop doors */
-#mW{align-items:center;justify-content:flex-end;padding-bottom:calc(var(--m)*2.6)}
-#mW .wk{position:absolute;left:var(--m);top:calc(var(--m)*3.2)}
-.doorway{position:relative;width:min(48vw,700px);display:flex;flex-direction:column;align-items:center}
-.doorway .wsign{font:400 clamp(13px,1vw,15px)/1 var(--mono);letter-spacing:.32em;text-transform:uppercase;color:#efe6d4;padding:10px 22px;border:1px solid rgba(239,230,212,.5);margin-bottom:18px;background:rgba(10,14,30,.35)}
-.doorway .frame{position:relative;width:100%;aspect-ratio:1.45;perspective:1400px;border:10px solid #141821;border-bottom:0;box-shadow:0 40px 90px rgba(5,8,20,.5);background:#0b0d12}
-.inside{position:absolute;inset:0;overflow:hidden;background:radial-gradient(70% 60% at 50% 62%,#6e5a3c 0%,#2a2219 45%,#0b0d12 80%)}
-.beam{position:absolute;left:50%;top:-10%;width:60%;height:120%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,228,180,.0),rgba(255,228,180,.22) 55%,rgba(255,228,180,.05));filter:blur(18px);opacity:0;transition:opacity 2.6s 1.2s}
-.floor{position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55))}
-.shroud{position:absolute;left:0;width:100%;bottom:10%;height:24%;filter:drop-shadow(0 18px 22px rgba(0,0,0,.6));opacity:0;transform:translateY(8%) scale(.96);transition:opacity 2s 1.4s,transform 3.6s 1.4s var(--ease)}
-.shroud .corner{transform-origin:760px 30px;animation:flap 3.4s ease-in-out infinite}
-@keyframes flap{0%,100%{transform:skewY(0) scaleY(1)}40%{transform:skewY(-5deg) scaleY(.9)}60%{transform:skewY(-2deg) scaleY(.96)}}
-.leaf{position:absolute;top:0;bottom:0;width:50%;transition:transform 2.8s .5s var(--ease);
- background:repeating-linear-gradient(90deg,#1b2130 0 34px,#151a26 34px 36px),#1b2130;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
-.leaf i{position:absolute;inset:8% 10%;border:1px solid rgba(239,230,212,.12)}
-.leaf.l{left:0;transform-origin:left center}.leaf.r{right:0;transform-origin:right center}
-#mW.on .leaf.l{transform:rotateY(-74deg)}#mW.on .leaf.r{transform:rotateY(74deg)}
-#mW.on .beam{opacity:1}#mW.on .shroud{opacity:1;transform:translateY(0) scale(1)}
-.wline{margin-top:clamp(18px,2.4vw,32px);font:italic 300 clamp(24px,2.4vw,40px)/1.1 var(--serif)}
-#mW.gone{transform:scale(2.6);opacity:0;filter:blur(10px)}
+/* 1b · the workshop: the whole screen becomes their world */
+#mW{padding:0;perspective:1600px;overflow:hidden;transform:none;filter:none}
+#mW:not(.on){transform:none}
+#ws{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s .2s}
+#mW.on #ws{opacity:1}
+/* the doors: weathered barn planks (grain from noise), Z-braces, and a line of warm light between them */
+#mW .doors{position:absolute;inset:0;z-index:2;transform-style:preserve-3d;perspective:1600px}
+#mW.on .doors{animation:approach 1.4s var(--ease) both}
+@keyframes approach{from{transform:scale(1.12);filter:brightness(.35)}to{transform:none;filter:none}}
+#mW .leaf{position:absolute;top:-2vh;bottom:-2vh;width:50.2vw;transition:transform 2.8s 1.25s cubic-bezier(.55,0,.15,1);backface-visibility:hidden;
+ background:
+  linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 6%,rgba(0,0,0,0) 94%,rgba(0,0,0,.4)),
+  linear-gradient(180deg,rgba(255,236,200,.06),rgba(0,0,0,.25)),
+  repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 calc(10vw - 3px),rgba(20,14,8,.75) calc(10vw - 3px) 10vw),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='900'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.18 .005' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .40  0 0 0 0 .33  0 0 0 0 .26  0 0 0 -1.1 1.05'/%3E%3C/filter%3E%3Crect width='600' height='900' filter='url(%23g)'/%3E%3C/svg%3E"),#6a5844;background-size:auto,auto,auto,600px 900px,auto}
+#mW .leaf b{position:absolute;inset:0;pointer-events:none;
+ background:
+  linear-gradient(180deg,transparent 11%,rgba(0,0,0,.35) 11% 11.4%,#5b4a38 11.4% 16%,rgba(0,0,0,.4) 16% 16.4%,transparent 16.4% 83.6%,rgba(0,0,0,.35) 83.6% 84%,#5b4a38 84% 88.6%,rgba(0,0,0,.4) 88.6% 89%,transparent 89%)}
+#mW .leaf.l b::after,#mW .leaf.r b::after{content:"";position:absolute;left:0;right:0;top:16%;bottom:16%;
+ background:linear-gradient(to top right,transparent calc(50% - 2.6vw),rgba(0,0,0,.35) calc(50% - 2.6vw),#5b4a38 calc(50% - 2.3vw),#5b4a38 calc(50% + 2.3vw),rgba(0,0,0,.4) calc(50% + 2.6vw),transparent calc(50% + 2.6vw))}
+#mW .leaf.r b::after{transform:scaleX(-1)}
+#mW .leaf.l{left:0;transform-origin:left center}#mW .leaf.r{right:0;transform-origin:right center}
+#mW .gap{position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:#ffe2b0;box-shadow:0 0 30px 8px rgba(255,214,150,.55),0 0 120px 30px rgba(255,200,130,.25);opacity:0;transition:opacity .9s .3s,width 1.2s 1.25s}
+#mW.on .gap{opacity:1}
+#mW.on .leaf.l{transform:rotateY(-100deg)}#mW.on .leaf.r{transform:rotateY(100deg)}
+#mW.on .gap{animation:gapout 1.6s 1.4s forwards}
+@keyframes gapout{to{opacity:0;width:40vw}}
+#mW .wk{position:absolute;left:var(--m);top:calc(var(--m) + 70px);z-index:3;color:#F4F4F6;opacity:0;transition:opacity 1s 2.6s;padding:6px 10px;margin-left:-10px;background:rgba(12,9,6,.45);backdrop-filter:blur(6px)}
+#mW .wline{position:absolute;left:0;right:0;bottom:calc(var(--m)*2.4);z-index:3;text-align:center;color:#F4F4F6;font:italic 300 clamp(26px,2.6vw,46px)/1.1 var(--serif);
+ opacity:0;transform:translateY(12px);transition:opacity 1.6s 2.6s,transform 1.6s 2.6s var(--ease);text-shadow:0 2px 24px rgba(0,0,0,.6)}
+#mW.on .wk,#mW.on .wline{opacity:1;transform:none}
+#mW.gone{opacity:0;transition:opacity 1.2s .4s,visibility 0s 1.6s}
+#mW:not(.on) .leaf{transition:transform .01s 1.6s}
+body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
 
 /* 2 · the declaration: the brothers type it straight onto the air, and sign it */
 #m2{justify-content:center}

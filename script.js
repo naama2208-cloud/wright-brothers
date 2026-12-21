@@ -84,6 +84,36 @@ function sampleInk(){
  const k=inkOf(cx,cy,cur);if(k)cur.style.color=INK[k];
 }
 
+
+/* ===== 1b · the workshop: a photograph you walk into =====
+   The picture + a hand-made depth map (assets/workshop/depth.png). Near things move more than far ones:
+   the mouse looks around, and time walks you slowly in. */
+const WS=(()=>{const cv=$('ws'),g=cv.getContext('webgl');if(!g)return{draw(){}};
+ const vs='attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}';
+ const fs=`precision highp float;varying vec2 v;uniform sampler2D I,D;uniform vec2 R,M;uniform float Z,T,K;
+ const vec2 VP=vec2(.52,.66); /* vanishing point (image uv, y up) */
+ vec2 cover(vec2 p){float ar=R.x/R.y,ia=1344./756.;vec2 s=ar>ia?vec2(1.,ia/ar):vec2(ar/ia,1.);return (p-.5)*s+.5;}
+ void main(){vec2 uv=cover(v);vec2 q=uv;
+  for(int i=0;i<4;i++){float d=texture2D(D,vec2(q.x,1.-q.y)).r;            /* depth: 1 near, 0 far */
+   float z=1.+Z*(.25+d*1.1);q=VP+(uv-VP)/z-M*(.004+d*.026);}               /* dolly in + parallax */
+  vec3 c=texture2D(I,vec2(q.x,1.-q.y)).rgb;
+  float sh=smoothstep(.0,.5,1.-abs((q.x-.25)*1.4+(q.y-.7)*-1.)*2.2)*(.5+.5*sin(T*.4+q.y*6.));c+=sh*.05*vec3(1.,.85,.6); /* the window light breathes */
+  c*=1.-.45*pow(length(v-.5)*1.25,2.);                                       /* vignette */
+  c+=(fract(sin(dot(v*R+T,vec2(12.9898,78.233)))*43758.5)-.5)*.035;          /* grain */
+  gl_FragColor=vec4(c*K,1.);}`;
+ const sh=(t,src)=>{const o=g.createShader(t);g.shaderSource(o,src);g.compileShader(o);return o},p=g.createProgram();
+ g.attachShader(p,sh(g.VERTEX_SHADER,vs));g.attachShader(p,sh(g.FRAGMENT_SHADER,fs));g.linkProgram(p);g.useProgram(p);
+ g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+ const U={};['I','D','R','M','Z','T','K'].forEach(k=>U[k]=g.getUniformLocation(p,k));
+ let ready=0;function tex(src,unit){const t=g.createTexture(),im=new Image();im.onload=()=>{g.activeTexture(g.TEXTURE0+unit);g.bindTexture(g.TEXTURE_2D,t);
+  g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,im);[g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T].forEach(w=>g.texParameteri(g.TEXTURE_2D,w,g.CLAMP_TO_EDGE));
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);ready++};im.src=src}
+ tex('assets/workshop/workshop.jpg',0);tex('assets/workshop/depth.png',1);g.uniform1i(U.I,0);g.uniform1i(U.D,1);
+ return{draw(z,mx,my,t,k){if(ready<2)return;const d=Math.min(devicePixelRatio,1.5),w=innerWidth*d|0,h=innerHeight*d|0;
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;g.viewport(0,0,w,h)}
+  g.uniform2f(U.R,w,h);g.uniform2f(U.M,mx,my);g.uniform1f(U.Z,z);g.uniform1f(U.T,t);g.uniform1f(U.K,k);g.drawArrays(g.TRIANGLES,0,3)}}})();
+let wsZ=0,wsIn=0,wsMx=0,wsMy=0;
+
 /* ===== the loop ===== */
 let ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;
 
@@ -97,7 +127,14 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn});
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
- if(++tick%6===0)sampleInk();
+ /* the workshop: walk in slowly while it is on; rush in when leaving forward */
+ const inWs=M[S].id==='mW',mW=$('mW');document.body.classList.toggle('inws',inWs);
+ if(inWs||mW.classList.contains('gone')||boost>.05){
+  wsIn+=(inWs?dt*.06:mW.classList.contains('gone')?dt*.9:0);wsIn=Math.min(wsIn,inWs?.55:1.6);if(!inWs&&!mW.classList.contains('gone'))wsIn=0;
+  wsMx+=((mx/W-.5)-wsMx)*Math.min(1,dt*3);wsMy+=((.5-my/H)-wsMy)*Math.min(1,dt*3);
+  WS.draw(wsIn,wsMx,wsMy,now/1000,1)}
+ if(!inWs&&!mW.classList.contains('gone'))wsIn=0;
+ if(++tick%6===0&&!inWs)sampleInk();
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 /* a click on the sheet finishes the typing at once */
