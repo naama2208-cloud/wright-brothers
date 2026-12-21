@@ -29,10 +29,6 @@ canvas#air{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0
 body.ready .brand,body.ready #step,body.ready .hud{opacity:1}
 .hud{position:fixed;z-index:9;bottom:var(--m);opacity:0;transition:opacity 1.2s,color .6s}
 #hudL{left:var(--m)}#hudR{right:var(--m);text-align:right}
-#scrollHint{position:fixed;left:50%;bottom:var(--m);transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;opacity:0;transition:opacity 1s,color .6s}
-body.ready.at0 #scrollHint{opacity:.85}body.moved #scrollHint{opacity:0!important}
-#scrollHint i{display:block;width:34px;height:1px;background:currentColor;animation:hint 1.8s ease-in-out infinite}
-@keyframes hint{0%{transform:scaleX(.2);transform-origin:left}50%{transform:scaleX(1);transform-origin:left}51%{transform-origin:right}100%{transform:scaleX(.2);transform-origin:right}}
 @media (max-width:700px){#hudR{display:none}}
 
 
