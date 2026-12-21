@@ -35,9 +35,6 @@ body.ready.at0 #scrollHint{opacity:.85}body.moved #scrollHint{opacity:0!importan
 @keyframes hint{0%{transform:scaleX(.2);transform-origin:left}50%{transform:scaleX(1);transform-origin:left}51%{transform-origin:right}100%{transform:scaleX(.2);transform-origin:right}}
 @media (max-width:700px){#hudR{display:none}}
 
-/* the hint of the machine: thin lines, far away, drifting through the air */
-#hint{position:fixed;z-index:1;width:clamp(180px,22vw,360px);color:var(--fg);opacity:0;pointer-events:none;transition:opacity 2s;left:0;top:0;will-change:transform}
-body.ready.at0 #hint{opacity:.55}
 
 /* the three moments */
 #stage{position:fixed;inset:0;z-index:2}

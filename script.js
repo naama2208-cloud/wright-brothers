@@ -78,7 +78,7 @@ function inkOf(x,y,el){const g=A.gl;if(!g)return;g.readPixels(cl(x*A.AS|0,0,air.
  const lum=(.2126*px[0]+.7152*px[1]+.0722*px[2])/255,k=lum>(el.dataset.ink==='dark'?.5:.62)?'dark':'light';
  if(el.dataset.ink!==k){el.dataset.ink=k;return k}}
 function sampleInk(){
- document.querySelectorAll('.ink,.quote .w,.type .w,#hint').forEach(el=>{const r=el.getBoundingClientRect();if(!r.width)return;
+ document.querySelectorAll('.ink,.quote .w,.type .w').forEach(el=>{const r=el.getBoundingClientRect();if(!r.width)return;
   const k=inkOf(r.left+r.width/2,r.top+r.height/2,el);if(k)el.style.color=INK[k]});
  const r=rsvp.getBoundingClientRect();if(r.width){const k=inkOf(r.left+r.width/2,r.top+r.height/2,rsvp);if(k){rsvp.style.background=INK[k];rsvp.style.color=INK[k==='dark'?'light':'dark']}}
  const k=inkOf(cx,cy,cur);if(k)cur.style.color=INK[k];
@@ -86,7 +86,7 @@ function sampleInk(){
 
 /* ===== the loop ===== */
 let ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;
-const hint=$('hint');let hx=W*.62,hy=H*.2;
+
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!ready){ready=true;document.body.classList.add('ready','at0');M[0].classList.add('on')}
  K=Math.min(1,K+dt*.8);   /* the air simply fades in */
@@ -95,9 +95,6 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  $('vel').textContent='v '+(7+gust*9+boost*40).toFixed(1).padStart(4,'0')+' m/s';
  airT+=dt*(still?.2:(.45+gust*.9)+boost*9);   /* between moments the wind rushes */
  A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn});
- /* the hint drifts with the wind, far away; a rush carries it off and it comes back from the left */
- hx+=dt*(18+boost*W*1.4);if(hx>W+200){hx=-420;hy=H*(.12+Math.random()*.2)}
- hint.style.transform=`translate(${hx}px,${hy+Math.sin(now/1300)*8}px) rotate(${-2+Math.sin(now/2100)*2.5}deg)`;
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
  if(++tick%6===0)sampleInk();
