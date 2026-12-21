@@ -18,6 +18,7 @@ function go(n){n=cl(n,0,LAST);if(n===S||performance.now()<lock)return;
  M[S].classList.remove('on');M[S].classList.toggle('gone',d>0);
  M[n].classList.remove('gone');M[n].classList.add('on');S=n;
  document.body.classList.toggle('at0',S===0);$('stepN').textContent=String(S+1).padStart(2,'0');
+ document.body.classList.add('moved');
  if(S===1)typeDecl();}
 
 /* wheel / trackpad: one flick = one step; the trackpad's long tail is ignored */
@@ -29,6 +30,9 @@ let tx=null,ty=0;
 addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
  const v=Math.abs(dx)>Math.abs(dy)?-dx:-dy;if(Math.abs(v)>50)go(S+Math.sign(v))});
+let dx0=null,dragged=false;
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!e.target.closest('button'))dx0=e.clientX;dragged=false});
+addEventListener('pointerup',e=>{if(dx0===null)return;const d=e.clientX-dx0;dx0=null;if(Math.abs(d)>70){dragged=true;go(S-Math.sign(d))}});
 addEventListener('keydown',e=>{if(!ready||tz.classList.contains('on'))return;
  if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(S+1)}
  if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(S-1)}});
@@ -38,7 +42,7 @@ const cur=$('cur');let mx=W/2,my=H/2,cx=mx,cy=my,mIn=false,dir='';
 function zone(){return S>0&&mx<W*.28?'back':S<LAST?'fwd':''}
 addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;mIn=true});
 document.addEventListener('pointerleave',()=>mIn=false);
-addEventListener('click',e=>{if(!ready||e.target.closest('button,a,#teaser'))return;const z=zone();if(z==='fwd')go(S+1);if(z==='back')go(S-1)});
+addEventListener('click',e=>{if(dragged){dragged=false;return}if(!ready||e.target.closest('button,a,#teaser'))return;const z=zone();if(z==='fwd')go(S+1);if(z==='back')go(S-1)});
 
 /* ===== 2 · the brothers type their declaration ===== */
 const decl=$('decl'),chars=[];let typed=false;
@@ -51,9 +55,9 @@ function typeDecl(){if(typed)return;typed=true;
   setTimeout(k,/[.,]/.test(c.textContent)?180:6+Math.random()*12)})()}
 
 /* ===== 3 · countdown to the launch: 25.01.2027, 12:00 Israel time (change when the hour is set) ===== */
-const LAUNCH=Date.parse('2027-01-25T12:00:00+02:00'),cds=[...document.querySelectorAll('.cd')];
+const LAUNCH=Date.parse('2027-01-25T12:00:00+02:00'),cds=[...document.querySelectorAll('.cd')],cds2=[...document.querySelectorAll('.cd2')];
 function countdown(){let d=Math.max(0,LAUNCH-Date.now())/1000;const D=Math.floor(d/86400);d-=D*86400;const h=Math.floor(d/3600);d-=h*3600;const m=Math.floor(d/60),s=Math.floor(d-m*60);
- const p=n=>String(n).padStart(2,'0');cds.forEach(el=>el.textContent=`${D} days · ${p(h)}:${p(m)}:${p(s)}`)}
+ const p=n=>String(n).padStart(2,'0');cds.forEach(el=>el.textContent=`${D} days · ${p(h)}:${p(m)}:${p(s)}`);cds2.forEach(el=>el.textContent=`T − ${D}d ${p(h)}:${p(m)}:${p(s)}`)}
 countdown();setInterval(countdown,1000);
 
 /* I'll be there: the invitation is accepted — nothing flies yet; that happens at the launch */
@@ -88,6 +92,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  K=Math.min(1,K+dt*.8);   /* the air simply fades in */
  boost*=1-Math.min(1,dt*1.3);
  const gust=.5+.28*Math.sin(now/1000*.37)+.16*Math.sin(now/1000*.91+1.3);
+ $('vel').textContent='v '+(7+gust*9+boost*40).toFixed(1).padStart(4,'0')+' m/s';
  airT+=dt*(still?.2:(.45+gust*.9)+boost*9);   /* between moments the wind rushes */
  A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn});
  /* the hint drifts with the wind, far away; a rush carries it off and it comes back from the left */
