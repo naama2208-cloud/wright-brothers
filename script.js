@@ -19,7 +19,7 @@ function go(n){n=cl(n,0,LAST);if(n===S||performance.now()<lock)return;
  M[n].classList.remove('gone');M[n].classList.add('on');S=n;
  document.body.classList.toggle('at0',S===0);$('stepN').textContent=String(S+1).padStart(2,'0');
  document.body.classList.add('moved');
- if(S===1)typeDecl();}
+ if(M[S].id==='m2')typeDecl();}
 
 /* wheel / trackpad: one flick = one step; the trackpad's long tail is ignored */
 let quietT=0;
