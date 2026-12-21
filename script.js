@@ -42,7 +42,7 @@ addEventListener('click',e=>{if(!ready||e.target.closest('button,a,#teaser'))ret
 
 /* ===== 2 · the brothers type their declaration ===== */
 const decl=$('decl'),chars=[];let typed=false;
-decl.querySelectorAll('p').forEach(p=>{p.innerHTML=[...p.textContent].map(c=>`<span class="c">${c}</span>`).join('');chars.push(...p.querySelectorAll('.c'))});
+decl.querySelectorAll('p').forEach(p=>{p.innerHTML=p.textContent.split(' ').map(w=>`<span class="w">${[...w].map(c=>`<span class="c">${c}</span>`).join('')}</span>`).join(' ');chars.push(...p.querySelectorAll('.c'))});
 const caret=document.createElement('span');caret.className='caret';
 function typeDecl(){if(typed)return;typed=true;
  if(still){chars.forEach(c=>c.classList.add('t'));document.querySelector('.sign').classList.add('on');return}
@@ -74,7 +74,7 @@ function inkOf(x,y,el){const g=A.gl;if(!g)return;g.readPixels(cl(x*A.AS|0,0,air.
  const lum=(.2126*px[0]+.7152*px[1]+.0722*px[2])/255,k=lum>(el.dataset.ink==='dark'?.5:.62)?'dark':'light';
  if(el.dataset.ink!==k){el.dataset.ink=k;return k}}
 function sampleInk(){
- document.querySelectorAll('.ink,.quote .w,#hint').forEach(el=>{const r=el.getBoundingClientRect();if(!r.width)return;
+ document.querySelectorAll('.ink,.quote .w,.type .w,#hint').forEach(el=>{const r=el.getBoundingClientRect();if(!r.width)return;
   const k=inkOf(r.left+r.width/2,r.top+r.height/2,el);if(k)el.style.color=INK[k]});
  const r=rsvp.getBoundingClientRect();if(r.width){const k=inkOf(r.left+r.width/2,r.top+r.height/2,rsvp);if(k){rsvp.style.background=INK[k];rsvp.style.color=INK[k==='dark'?'light':'dark']}}
  const k=inkOf(cx,cy,cur);if(k)cur.style.color=INK[k];
@@ -99,4 +99,4 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 /* a click on the sheet finishes the typing at once */
-document.querySelector('.sheet').addEventListener('click',e=>{e.stopPropagation();chars.forEach(c=>c.classList.add('t'));caret.remove();document.querySelector('.sign').classList.add('on')});
+document.querySelector('.decl').addEventListener('click',e=>{e.stopPropagation();chars.forEach(c=>c.classList.add('t'));caret.remove();document.querySelector('.sign').classList.add('on')});
