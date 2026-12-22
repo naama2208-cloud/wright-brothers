@@ -105,7 +105,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
- if(++tick%6===0)sampleInk();
+ /* no dark text: everything stays white (Naama, 22.12) */
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 /* a click on the sheet finishes the typing at once */
