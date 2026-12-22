@@ -136,8 +136,3 @@ body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
 .type p{max-width:none}
 .decl .sign{flex-direction:column;align-items:flex-end;gap:0;align-self:flex-end;font-size:clamp(30px,3.05vw,52px);line-height:1.2;color:var(--fg)}
 #stage{transform-origin:50% 50%;will-change:transform}
-
-/* Sentinel (Adobe Fonts, kit ijk5znf) for the big lines — 22.12 */
-:root{--display:'sentinel','Cormorant Garamond',Georgia,serif}
-.quote{font-family:var(--display);font-weight:400;letter-spacing:-.03em;line-height:.95;font-size:clamp(56px,9.4vw,180px)}
-.title{font-family:var(--display);font-weight:400;letter-spacing:-.02em;line-height:1;font-size:clamp(44px,6vw,112px)}
