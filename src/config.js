@@ -18,9 +18,13 @@ window.WB_CONFIG={
     mode:'stills',
 
     stills:[
-      /* focus = the point the camera moves toward (0–1 from top-left); zoom from → to over this photo's stretch */
-      {src:'assets/journey/workshop.jpg', depth:'assets/journey/workshop-depth.png', focus:[.46,.36], from:1.04, to:2.3, light:'warm'},
-      {src:'assets/journey/kittyhawk.jpg',depth:'assets/journey/kittyhawk-depth.png',focus:[.62,.42], from:1.02, to:1.32, light:'cool'}
+      /* each chapter = one slot. focus = where the camera moves toward (0–1 from top-left); zoom from → to.
+         grade: 'warm' | 'cool' (slate blue-grey) · air: 'none' | 'airflow' | 'sand' · bloomOut: leave through daylight
+         curve: gentle concave panorama (0 = flat) · horizon: where the horizon sits (0–1), kept straight by the curve */
+      {chapter:'workshop', src:'assets/journey/workshop.jpg', focus:[.6,.6],  from:1.04, to:1.55, grade:'warm', air:'none'},
+      {chapter:'windbox',  src:'assets/journey/windbox.jpg',  focus:[.5,.5],  from:1.04, to:1.35, grade:'cool', air:'airflow'},   /* ← put the wind box photo here (or a sequence) */
+      {chapter:'departure',src:'assets/journey/workshop.jpg', focus:[.46,.36],from:1.3,  to:3.2,  grade:'warm', air:'none', bloomOut:true},
+      {chapter:'dunes',    src:'assets/journey/kittyhawk.jpg',focus:[.62,.42],from:1.06, to:1.3,  grade:'warm', air:'sand', curve:.06, horizon:.36}
     ],
     crossfade:.22,                 /* share of each photo's stretch spent crossfading into the next */
     bloom:true,                    /* the crossfade goes through daylight (leaving through the doors) */
@@ -30,7 +34,10 @@ window.WB_CONFIG={
     dimAtEnd:.35                   /* darken the last picture a little so the invitation reads */
   },
 
-  particles:{on:false, count:70},   /* dust in the workshop, sand blown sideways on the dunes */
+  particles:{on:true, count:90},     /* thin horizontal streaks only (no dots): airflow at the wind box, sand on the dunes */
+
+  /* sound: procedural by default. To use your own recordings, put mp3 paths here (they loop). */
+  audio:{room:null, hum:null, coast:null, air:null, volume:.7},
 
   launch:'2027-01-25T12:00:00+02:00',
   invitation:{where:'Kitty Hawk', when:'Monday 25.01.2027'}

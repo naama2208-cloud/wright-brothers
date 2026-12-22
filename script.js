@@ -6,7 +6,7 @@ const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
 const CFG=WB_CONFIG,ST=CFG.stops,J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
 /* depth mode reuses the WebGL photo walk, with a straight-ahead path built from the stills */
 if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
-const SKY=WB.makeSky($('sky'),2),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG);
+const SKY=WB.makeSky($('sky'),2),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
 function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H);SC.size(W,H)}addEventListener('resize',size);size();
 
 /* ===== who is invited: naamaschwarz.com/#eden ===== */
@@ -23,6 +23,13 @@ if('scrollRestoration' in history)history.scrollRestoration='manual';
 $('scroll').style.height=`${(LAST+1)*100}vh`;   /* one screen of scroll per stop */
 const stopY=n=>cl(n,0,LAST)*innerHeight;
 function go(n){scrollTo({top:stopY(Math.round(n)),behavior:'smooth'})}
+/* chapter ticks: the line, the declaration, each journey chapter, the invitation */
+const NCH=SC.chapters.length,TICKS=[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation];
+const rail=$('rail'),labels=['The line','The declaration',...SC.chapters,'The invitation'];
+TICKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.style.top=`${t/LAST*100}%`;b.setAttribute('aria-label',labels[i]);
+ b.onclick=e=>{e.stopPropagation();scrollTo({top:t*innerHeight,behavior:'smooth'})};rail.appendChild(b)});
+const ticks=[...rail.querySelectorAll('button')];
+$('snd').onclick=e=>{e.stopPropagation();const on=SND.toggle();$('snd').textContent=on?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',on)};
 /* each moment comes from far away, holds, then flies past you */
 function place(){M.forEach(el=>{const r=P-(+el.dataset.at),a=Math.abs(r);
  if(a>=1){el.style.visibility='hidden';el.style.opacity=0;el.classList.remove('on');return}
@@ -37,7 +44,7 @@ const cur=$('cur');let mx=W/2,my=H/2,cx=mx,cy=my,mIn=false,dir='';
 function zone(){return P>.5&&mx<W*.28?'back':P<LAST-.5?'fwd':''}
 addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;mIn=true});
 document.addEventListener('pointerleave',()=>mIn=false);
-addEventListener('click',e=>{if(!ready||e.target.closest('button,a,#teaser,.decl'))return;const z=zone();if(z==='fwd')go(Math.round(P)+1);if(z==='back')go(Math.round(P)-1)});
+addEventListener('click',e=>{if(!ready||e.target.closest('button,a,#teaser,.decl,#rail'))return;const z=zone();if(z==='fwd')go(Math.round(P)+1);if(z==='back')go(Math.round(P)-1)});
 
 /* ===== 2 · the brothers type their declaration ===== */
 const decl=$('decl'),chars=[];let typed=false;
@@ -94,6 +101,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  const ja=cl((P-1.25)/.75,0,1);document.body.classList.toggle('journey',P>1.55&&P<LAST-.45);
  $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1)SKY.draw(P,sp,bank,pxs,pys,now/1000);   /* the 3D sky you fly through */
  const js=cl((P-J0)/(J1-J0),0,1);   /* 0…1 through the journey */
+ rail.style.setProperty('--p',(P/LAST).toFixed(4));let near=0;TICKS.forEach((t,i)=>{if(Math.abs(P-t)<Math.abs(P-TICKS[near]))near=i});ticks.forEach((b,i)=>b.classList.toggle('here',i===near));
+ if(SND.on){const ch=SC.chapterAt(js);SND.set({air:1-ja,room:ja*((ch.workshop||0)+(ch.departure||0)),hum:ja*(ch.windbox||0),coast:ja*(ch.dunes||0)})}   /* the sound follows the picture */
  if(MODE==='depth')JR.draw(js*(WB.BEATS.length-1)-(1-ja)*.6,pxs,pys,now/1000,ja);
  SC.draw(js,MODE==='depth'?0:sp,pxs,pys,now/1000,MODE==='depth'?0:ja);
  if(MODE==='depth')SC.draw(js,sp,pxs,pys,now/1000,0);   /* (particles only drawn with the 2D layer) */

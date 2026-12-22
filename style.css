@@ -150,3 +150,14 @@ body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
 body.journey .brand,body.journey .hud{opacity:0!important;transition:opacity .8s}
 #m3{text-shadow:0 2px 30px rgba(10,16,34,.45)}
 #ph,#pt{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
+/* sound toggle, top right, on the same margins as the logo */
+#snd{position:fixed;top:calc(var(--m) + 2px);right:var(--m);z-index:12;color:var(--fg);opacity:.75;transition:opacity .3s;cursor:pointer}
+#snd:hover{opacity:1}#snd::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;border:1px solid currentColor;margin-right:8px;vertical-align:1px}
+#snd[aria-pressed="true"]::before{background:currentColor}
+/* progress: a thin quiet line on the right edge, one tick per chapter */
+#rail{position:fixed;right:calc(var(--m)*.55);top:30vh;height:40vh;width:14px;z-index:12;--p:0}
+#rail::before{content:"";position:absolute;left:6.5px;top:0;bottom:0;width:1px;background:rgba(244,244,246,.22)}
+#railFill{position:absolute;left:6.5px;top:0;width:1px;height:calc(var(--p)*100%);background:rgba(244,244,246,.85)}
+#rail button{position:absolute;left:0;width:14px;height:14px;margin-top:-7px;cursor:pointer}
+#rail button::after{content:"";position:absolute;left:3px;top:6.5px;width:8px;height:1px;background:rgba(244,244,246,.5);transition:width .3s,left .3s,background .3s}
+#rail button:hover::after,#rail button.here::after{left:1px;width:12px;background:#F4F4F6}
