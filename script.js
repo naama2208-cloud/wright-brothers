@@ -89,7 +89,7 @@ function sampleInk(){
 
 
 /* ===== the loop ===== */
-let pxs=0,pys=0,ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;
+let zf=0,pxs=0,pys=0,ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!ready){ready=true;document.body.classList.add('ready','at0')}
@@ -100,7 +100,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  $('vel').textContent='v '+(7+gust*9+boost*40).toFixed(1).padStart(4,'0')+' m/s';
  airT+=dt*(still?.2:(.45+gust*.9)+boost*3);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
- A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},P*1.15+now/1000*.012,pxs,pys);
+ zf+=dt*.05+(P-P0)*1.2;   /* always flying in; scrolling flies further (or back) */
+ A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
  if(++tick%6===0)sampleInk();

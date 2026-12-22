@@ -16,8 +16,8 @@ vec3 pal(float v){
  c=mix(c,C(222.,208.,186.),smoothstep(.72,.88,v));return mix(c,C(240.,230.,214.),smoothstep(.88,1.,v));}
 vec3 field(vec2 p,float y,vec2 g0){
  /* the air as a computed fluid: noise warped by noise warped by noise, drifting left→right */
- vec2 q=vec2((p.x-T*R.y*.16)/R.y*.42,y/R.y*1.15); /* stretched along the wind */
- vec2 a=vec2(fbm(q+vec2(T*.09,0.)),fbm(q+vec2(5.2,1.3)+vec2(T*.06,-T*.02)));
+ vec2 q=vec2(p.x/R.y*.62,y/R.y*.62); /* no sideways wind: the air only comes toward you */
+ vec2 a=vec2(fbm(q+vec2(0.,T*.03)),fbm(q+vec2(5.2,1.3)+vec2(T*.02,-T*.02)));
  vec2 b=vec2(fbm(q+3.5*a+vec2(1.7,9.2)+T*.05),fbm(q+3.5*a+vec2(8.3,2.8)-T*.04));
  vec2 qb=q+3.*b;float f=fbm(qb);
  /* light it like a sculpted surface: the folds catch the light */
