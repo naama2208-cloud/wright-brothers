@@ -5,10 +5,10 @@ const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),st
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
 const CFG=WB_CONFIG,WORLD=CFG.journey.on!==false&&CFG.journey.mode==='world',JON=CFG.journey.on!==false&&!WORLD,
  WPH=WORLD?CFG.journey.stills.filter(s=>s.world!==false).map((s,i)=>({stop:2+i,src:s.src,depth:s.depth||s.src.replace('.jpg','-depth.png'),relief:s.relief,chapter:s.chapter})):[],
- ST=JON?CFG.stops:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:1+WPH.length}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
+ ST=JON?CFG.stops:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
 /* depth mode reuses the WebGL photo walk, with a straight-ahead path built from the stills */
 if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
-const SKY=WB.makeSky($('sky'),JON?2:ST.invitation+1,WPH),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
+const SKY=WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
 function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H);SC.size(W,H)}addEventListener('resize',size);size();
 
 /* ===== who is invited: naamaschwarz.com/#eden ===== */
@@ -26,8 +26,8 @@ $('scroll').style.height=`${(LAST+1)*100}vh`;   /* one screen of scroll per stop
 const stopY=n=>cl(n,0,LAST)*innerHeight;
 function go(n){scrollTo({top:stopY(Math.round(n)),behavior:'smooth'})}
 /* chapter ticks: the line, the declaration, each journey chapter, the invitation */
-const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:WORLD?[0,1,...WPH.map(p=>p.stop).filter(t=>t<ST.invitation),ST.invitation]:[ST.quote,ST.declaration,ST.invitation];
-const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:WORLD?['The line','The declaration',...WPH.map(p=>p.chapter).filter((c,i)=>WPH[i].stop<ST.invitation),'The invitation']:['The line','The declaration','The invitation'];
+const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:WORLD?[0,1,2,3,4]:[ST.quote,ST.declaration,ST.invitation];
+const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
 TICKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.style.top=`${t/LAST*100}%`;b.setAttribute('aria-label',labels[i]);
  b.onclick=e=>{e.stopPropagation();scrollTo({top:t*innerHeight,behavior:'smooth'})};rail.appendChild(b)});
 const ticks=[...rail.querySelectorAll('button')];
@@ -101,10 +101,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  air.style.transform=`rotate(${cl(-bank*.7,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
  $('rush').style.opacity=sp.toFixed(3);
  const ja=JON?cl((P-1.25)/.75,0,1):0;document.body.classList.toggle('journey',(JON||WORLD)&&P>1.55&&P<LAST-.45);
- $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1)SKY.draw(P,sp,bank,pxs,pys,now/1000);   /* the 3D sky you fly through */
+ $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1){const r=SKY.draw(P,sp,bank,pxs,pys,now/1000);if(r)$('bloom').style.opacity=(r.bloom||0).toFixed(3)}   /* the 3D sky you fly through */
  const js=cl((P-J0)/(J1-J0),0,1);   /* 0…1 through the journey */
  rail.style.setProperty('--p',(P/LAST).toFixed(4));let near=0;TICKS.forEach((t,i)=>{if(Math.abs(P-t)<Math.abs(P-TICKS[near]))near=i});ticks.forEach((b,i)=>b.classList.toggle('here',i===near));
- if(SND.on&&WORLD){const w=n=>Math.max(0,1-Math.abs(P-n));const at=c=>{const p=WPH.find(p=>p.chapter===c);return p?w(p.stop):0};SND.set({air:Math.max(0,1-Math.max(0,P-1)),room:at('workshop'),hum:at('windbox'),coast:at('dunes')})}
+ if(SND.on&&WORLD){const ss=(a,b)=>cl((P-a)/(b-a),0,1);SND.set({air:1-ss(2.1,2.5),room:ss(2.1,2.5)*(1-ss(3.3,3.6)),hum:0,coast:ss(3.3,3.6)})}
  else if(SND.on){const ch=SC.chapterAt(js);SND.set({air:1-ja,room:ja*((ch.workshop||0)+(ch.departure||0)),hum:ja*(ch.windbox||0),coast:ja*(ch.dunes||0)})}   /* the sound follows the picture */
  if(MODE==='depth')JR.draw(js*(WB.BEATS.length-1)-(1-ja)*.6,pxs,pys,now/1000,ja);
  SC.draw(js,MODE==='depth'?0:sp,pxs,pys,now/1000,MODE==='depth'?0:ja);

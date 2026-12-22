@@ -161,3 +161,4 @@ body.journey .brand,body.journey .hud{opacity:0!important;transition:opacity .8s
 #rail button{position:absolute;left:0;width:14px;height:14px;margin-top:-7px;cursor:pointer}
 #rail button::after{content:"";position:absolute;left:3px;top:6.5px;width:8px;height:1px;background:rgba(244,244,246,.5);transition:width .3s,left .3s,background .3s}
 #rail button:hover::after,#rail button.here::after{left:1px;width:12px;background:#F4F4F6}
+#bloom{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:#f6f3ec}
