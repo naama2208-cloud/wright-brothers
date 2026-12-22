@@ -30,7 +30,7 @@ window.WB_CONFIG={
     dimAtEnd:.35                   /* darken the last picture a little so the invitation reads */
   },
 
-  particles:{on:true, count:70},   /* dust in the workshop, sand blown sideways on the dunes */
+  particles:{on:false, count:70},   /* dust in the workshop, sand blown sideways on the dunes */
 
   launch:'2027-01-25T12:00:00+02:00',
   invitation:{where:'Kitty Hawk', when:'Monday 25.01.2027'}

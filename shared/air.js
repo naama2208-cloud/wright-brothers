@@ -12,7 +12,7 @@ float defl(vec2 p,vec2 o,float w,float a){return a*R.y*th((p.y-o.y)/(R.y*.1))*ex
 vec3 C(float r,float g,float b){return vec3(r,g,b)/255.;}
 vec3 pal(float v){
  vec3 c=mix(C(10.,10.,110.),C(20.,20.,180.),smoothstep(0.,.3,v));   /* the blue: #1414B4 */
- c=mix(c,C(112.,118.,214.),smoothstep(.3,.52,v));c=mix(c,C(196.,192.,184.),smoothstep(.52,.72,v));
+ c=mix(c,C(62.,112.,232.),smoothstep(.3,.52,v));   /* lighter blue, not violet */c=mix(c,C(170.,196.,236.),smoothstep(.52,.72,v));c=mix(c,C(206.,204.,196.),smoothstep(.66,.8,v));
  c=mix(c,C(222.,208.,186.),smoothstep(.72,.88,v));return mix(c,C(240.,230.,214.),smoothstep(.88,1.,v));}
 vec3 field(vec2 p,float y,vec2 g0){
  /* the air as a computed fluid: noise warped by noise warped by noise, drifting left→right */
@@ -27,13 +27,12 @@ vec3 field(vec2 p,float y,vec2 g0){
  float v=clamp(f*.9+.8*g-.42+.12*(b.x-.5),0.,1.);
  vec3 c=pal(v)*(.7+.46*dif)+spec*.3*vec3(1.,.97,.92);
  /* fine flow lines inside the fluid, like data */
- float rid=1.-abs(2.*fract(f*5.+b.y*1.5)-1.);c+=smoothstep(.96,1.,rid)*.08*vec3(.75,.8,1.);
+ float rid=1.-abs(2.*fract(f*5.+b.y*1.5)-1.);c+=smoothstep(.96,1.,rid)*.08*vec3(.65,.8,1.);
  /* AIR TEXTURE: filaments combed along the flow, finer streamlines, and a smoky grain — so the air is felt, not just seen */
  float fil=fbm(qb*vec2(7.,1.6)+b*5.+vec2(0.,T*.04));                        /* long fibres, stretched by the same warp */
  float lum=dot(c,vec3(.3,.59,.11));
- c*=.88+.26*fil;c+=smoothstep(.5,.88,fil)*mix(.11,.05,lum)*vec3(.55,.6,1.);   /* fibres show in the deep blue too */
- float rid2=1.-abs(2.*fract(f*13.+b.x*3.+fil*.8)-1.);c+=smoothstep(.97,1.,rid2)*mix(.09,.05,lum)*vec3(.7,.75,1.);  /* thin streamlines */
- c*=.96+.08*n(qb*38.+T*.2);                                              /* smoke grain */
+ c*=.88+.26*fil;c+=smoothstep(.5,.88,fil)*mix(.11,.05,lum)*vec3(.45,.68,1.);   /* fibres show in the deep blue too */
+ float rid2=1.-abs(2.*fract(f*13.+b.x*3.+fil*.8)-1.);c+=smoothstep(.97,1.,rid2)*mix(.09,.05,lum)*vec3(.6,.78,1.);  /* thin streamlines */
  return c;}
 /* FLIGHT: the camera flies forward into the air (Z). Two copies of the field, one twice the size of the other,
    endlessly zoom toward you and cross-fade: an infinite flight through the same air. Near layers follow the mouse more. */

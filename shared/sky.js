@@ -18,7 +18,7 @@ WB.makeSky=function(canvas,STOPS){
     const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.22)');gr.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle=gr;g.fillRect(0,0,256,256)}
   const tex=new T.CanvasTexture(cv);
-  const tints=[0xa9acf2,0x8a8eea,0x6c70e0,0xe9dcc6,0xc4c6ea];   /* taken from the air itself, not white clouds */
+  const tints=[0x9cc0f4,0x7aa6ee,0x4f86e6,0xe9dcc6,0xbcd0ee];   /* taken from the air itself, not white clouds */
 
   /* clouds along the path: most at the sides (they rush past), a few in the corridor between moments (you fly through) */
   const clouds=[],end=-(STOPS-1)*D-260;
