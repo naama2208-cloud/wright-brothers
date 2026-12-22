@@ -11,8 +11,8 @@ float th(float v){float e=exp(2.*clamp(v,-9.,9.));return (e-1.)/(e+1.);}
 float defl(vec2 p,vec2 o,float w,float a){return a*R.y*th((p.y-o.y)/(R.y*.1))*exp(-pow((p.x-o.x)/w,2.));}
 vec3 C(float r,float g,float b){return vec3(r,g,b)/255.;}
 vec3 pal(float v){
- vec3 c=mix(C(14.,30.,80.),C(40.,78.,140.),smoothstep(0.,.3,v));
- c=mix(c,C(110.,140.,175.),smoothstep(.3,.52,v));c=mix(c,C(196.,192.,184.),smoothstep(.52,.72,v));
+ vec3 c=mix(C(10.,10.,110.),C(20.,20.,180.),smoothstep(0.,.3,v));   /* the blue: #1414B4 */
+ c=mix(c,C(112.,118.,214.),smoothstep(.3,.52,v));c=mix(c,C(196.,192.,184.),smoothstep(.52,.72,v));
  c=mix(c,C(222.,208.,186.),smoothstep(.72,.88,v));return mix(c,C(240.,230.,214.),smoothstep(.88,1.,v));}
 vec3 field(vec2 p,float y,vec2 g0){
  /* the air as a computed fluid: noise warped by noise warped by noise, drifting left→right */
@@ -38,7 +38,7 @@ void main(){vec2 p=gl_FragCoord.xy,ctr=R*.5;
   vec2 pc=(p-ctr-PX*R.y*.06*t)/sc+ctr+vec2(sin(id*1.7),cos(id*2.3))*R.y*.9;
   float w=sin(3.14159*t);acc+=field(pc,pc.y-dm,g0)*w;ws+=w;}
  vec3 c=acc/max(ws,1e-3);
- c=mix(C(14.,30.,80.),c,K);
+ c=mix(C(10.,10.,110.),c,K);
  c+=(h(p+fract(T))-.5)*.02;gl_FragColor=vec4(c,1.);}`;
 const ga=canvas.getContext('webgl');let W=0,H=0;const U={};
 if(ga){const sh=(t,src)=>{const s=ga.createShader(t);ga.shaderSource(s,src);ga.compileShader(s);return s},pr=ga.createProgram();

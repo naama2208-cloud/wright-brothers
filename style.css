@@ -5,7 +5,7 @@
    The air never stops: between moments the wind rushes and everything is carried along, as if already flying.
    TYPE: Cormorant Garamond for the big lines, Courier Prime for the brothers' typewriter, Plex Mono for data, Saira for the name. */
 
-:root{--m:clamp(24px,3.2vw,56px);--g:clamp(16px,1.6vw,28px);--bg:#1d3a78;--fg:#F4F4F6;--mute:rgba(244,244,246,.72);--on:#1d1b18;
+:root{--m:clamp(24px,3.2vw,56px);--g:clamp(16px,1.6vw,28px);--bg:#1414B4;--fg:#F4F4F6;--mute:rgba(244,244,246,.72);--on:#1d1b18;
  --serif:'Cormorant Garamond',Georgia,serif;--type:'Courier Prime','Courier New',monospace;--mono:'IBM Plex Mono',ui-monospace,monospace;--brand:'Saira',system-ui,sans-serif;
  --ease:cubic-bezier(.7,0,.2,1)}
 *{box-sizing:border-box}

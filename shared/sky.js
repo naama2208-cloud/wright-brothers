@@ -8,7 +8,7 @@ WB.makeSky=function(canvas,STOPS){
   const T=THREE,D=260;   /* distance between two moments */
   let R;try{R=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'})}catch(e){return{size(){},draw(){}}}
   R.setClearColor(0x000000,0);
-  const scene=new T.Scene();scene.fog=new T.Fog(0x2a4a8a,80,560);
+  const scene=new T.Scene();scene.fog=new T.Fog(0x1a1aa8,80,560);
   const cam=new T.PerspectiveCamera(58,1,1,900);
 
   /* one soft cloud, painted once: many overlapping blurred puffs */
@@ -18,7 +18,7 @@ WB.makeSky=function(canvas,STOPS){
     const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.22)');gr.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle=gr;g.fillRect(0,0,256,256)}
   const tex=new T.CanvasTexture(cv);
-  const tints=[0xb9c9ea,0x9fb4de,0x8aa2d4,0xe9dcc6,0xc8cfe0];   /* taken from the air itself, not white clouds */
+  const tints=[0xa9acf2,0x8a8eea,0x6c70e0,0xe9dcc6,0xc4c6ea];   /* taken from the air itself, not white clouds */
 
   /* clouds along the path: most at the sides (they rush past), a few in the corridor between moments (you fly through) */
   const clouds=[],end=-(STOPS-1)*D-260;
