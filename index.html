@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -12,6 +12,9 @@
 <canvas id="air" aria-hidden="true"></canvas>
 <canvas id="sky" aria-hidden="true"></canvas>
 <canvas id="jr" aria-hidden="true"></canvas>
+<canvas id="ph" aria-hidden="true"></canvas>
+<canvas id="pt" aria-hidden="true"></canvas>
+<div id="scroll" aria-hidden="true"></div>
 
 
 
@@ -45,9 +48,9 @@
 
   <!-- 3 · I'm in -->
   <section class="m" data-at="8" id="m3" aria-label="The invitation">
-    <div class="mono ink kick">Kitty Hawk 1903 · [Class name] 2027<br><span id="who">You are</span> invited</div>
+    <div class="mono ink kick">Kitty Hawk<br><span id="who">You are</span> invited</div>
     <h2 class="title ink">The launch of the first Flying Machine</h2>
-    <div class="when mono ink">Monday 25.01.2027 · [Time] · [Place]</div>
+    <div class="when mono ink">Monday 25.01.2027</div>
     <div class="cd ink" aria-label="Time until the launch"></div>
     <button class="cta" id="rsvp" type="button"><span>I'll be there</span></button>
   </section>
@@ -59,7 +62,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="shared/air.js"></script>
 <script src="shared/sky.js"></script>
+<script src="src/config.js"></script>
 <script src="shared/journey.js"></script>
+<script src="shared/scrub.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

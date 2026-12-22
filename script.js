@@ -1,9 +1,13 @@
-/* The invitation — three moments: teased · the declaration · I'm in.
-   One gesture = one moment. Between moments the wind rushes: the visitor is already flying. */
+/* The invitation. Native scrolling drives one continuous camera:
+   the line → the brothers' declaration → into the workshop → out to the dunes → the invitation.
+   Everything you can tune lives in src/config.js. */
 const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
-const SKY=WB.makeSky($('sky'),2),JR=WB.makeJourney($('jr')),J0=2;   /* the photographs start at stop 2 */
-function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H)}addEventListener('resize',size);size();
+const CFG=WB_CONFIG,ST=CFG.stops,J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
+/* depth mode reuses the WebGL photo walk, with a straight-ahead path built from the stills */
+if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
+const SKY=WB.makeSky($('sky'),2),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG);
+function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H);SC.size(W,H)}addEventListener('resize',size);size();
 
 /* ===== who is invited: naamaschwarz.com/#eden ===== */
 const guest=decodeURIComponent(location.hash.slice(1)).replace(/[-_]/g,' ').trim();
@@ -14,23 +18,11 @@ const q=$('quote');q.innerHTML=q.textContent.split(' ').map((w,i)=>`<span class=
 
 /* ===== the flight: scroll flies the camera forward; the three moments wait along the way =====
    Continuous like a camera move, but when you stop it settles softly on the nearest moment (no seasickness). */
-const M=[...document.querySelectorAll('.m')],LAST=J0+WB.BEATS.length-1;let P=0,PV=0,PT=0,B=0,lastIn=0,boost=0,S=0;
-const nudge=d=>{PT=cl(cl(PT+d,B-1,B+1),0,LAST);lastIn=performance.now()};   /* one gesture travels at most one moment */
-function go(n){PT=B=cl(Math.round(n),0,LAST);lastIn=0}
-addEventListener('wheel',e=>{e.preventDefault();if(!ready)return;const v=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
- nudge(cl(v,-120,120)*.0021)},{passive:false});
-let tx=null,ty=0;
-addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
-addEventListener('touchmove',e=>{if(tx===null)return;const x=e.touches[0].clientX,y=e.touches[0].clientY,dx=tx-x,dy=ty-y;tx=x;ty=y;
- nudge((Math.abs(dx)>Math.abs(dy)?dx/W:dy/H)*1.6)},{passive:true});
-addEventListener('touchend',()=>tx=null);
-let dx0=null,dragged=false;
-addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!e.target.closest('button'))dx0=e.clientX;dragged=false});
-addEventListener('pointermove',e=>{if(dx0===null||!(e.buttons&1))return;const d=e.clientX-dx0;if(Math.abs(d)>4)dragged=true;dx0=e.clientX;nudge(-d/W*1.4)});
-addEventListener('pointerup',()=>dx0=null);
-addEventListener('keydown',e=>{if(!ready||tz.classList.contains('on'))return;
- if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(B+1)}
- if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(B-1)}});
+const M=[...document.querySelectorAll('.m')],LAST=ST.invitation;let P=0,PV=0,PT=0,boost=0,S=0;
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+$('scroll').style.height=`${(LAST+1)*100}vh`;   /* one screen of scroll per stop */
+const stopY=n=>cl(n,0,LAST)*innerHeight;
+function go(n){scrollTo({top:stopY(Math.round(n)),behavior:'smooth'})}
 /* each moment comes from far away, holds, then flies past you */
 function place(){M.forEach(el=>{const r=P-(+el.dataset.at),a=Math.abs(r);
  if(a>=1){el.style.visibility='hidden';el.style.opacity=0;el.classList.remove('on');return}
@@ -38,7 +30,6 @@ function place(){M.forEach(el=>{const r=P-(+el.dataset.at),a=Math.abs(r);
  el.style.visibility='visible';el.style.opacity=op;el.style.filter=bl>.2?`blur(${bl.toFixed(1)}px)`:'none';
  el.style.transform=`translate3d(0,${(r*-3).toFixed(2)}vh,0) scale(${sc.toFixed(4)})`;
  if(a<.35&&!el.classList.contains('on')){el.classList.add('on');if(el.id==='m2')typeDecl()}else if(a>.6)el.classList.remove('on')});
- const s=Math.round(P);if(s!==S){S=s;$('stepN').textContent=String(S+1).padStart(2,'0')}
  document.body.classList.toggle('at0',P<.5);if(P>.15)document.body.classList.add('moved')}
 
 /* the cursor is the arrow: it says where a click takes you */
@@ -46,7 +37,7 @@ const cur=$('cur');let mx=W/2,my=H/2,cx=mx,cy=my,mIn=false,dir='';
 function zone(){return P>.5&&mx<W*.28?'back':P<LAST-.5?'fwd':''}
 addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;mIn=true});
 document.addEventListener('pointerleave',()=>mIn=false);
-addEventListener('click',e=>{if(dragged){dragged=false;return}if(!ready||e.target.closest('button,a,#teaser'))return;const z=zone();if(z==='fwd')go(B+1);if(z==='back')go(B-1)});
+addEventListener('click',e=>{if(!ready||e.target.closest('button,a,#teaser,.decl'))return;const z=zone();if(z==='fwd')go(Math.round(P)+1);if(z==='back')go(Math.round(P)-1)});
 
 /* ===== 2 · the brothers type their declaration ===== */
 const decl=$('decl'),chars=[];let typed=false;
@@ -59,7 +50,7 @@ function typeDecl(){if(typed)return;typed=true;
   setTimeout(k,/[.,]/.test(c.textContent)?180:6+Math.random()*12)})()}
 
 /* ===== 3 · countdown to the launch: 25.01.2027, 12:00 Israel time (change when the hour is set) ===== */
-const LAUNCH=Date.parse('2027-01-25T12:00:00+02:00'),cds=[...document.querySelectorAll('.cd')],cds2=[...document.querySelectorAll('.cd2')];
+const LAUNCH=Date.parse(CFG.launch),cds=[...document.querySelectorAll('.cd')],cds2=[...document.querySelectorAll('.cd2')];
 function countdown(){let d=Math.max(0,LAUNCH-Date.now())/1000;const D=Math.floor(d/86400);d-=D*86400;const h=Math.floor(d/3600);d-=h*3600;const m=Math.floor(d/60),s=Math.floor(d-m*60);
  const p=n=>String(n).padStart(2,'0');cds.forEach(el=>el.textContent=`${D} days · ${p(h)}:${p(m)}:${p(s)}`);cds2.forEach(el=>el.textContent=`T − ${D}d ${p(h)}:${p(m)}:${p(s)}`)}
 countdown();setInterval(countdown,1000);
@@ -94,15 +85,18 @@ let bank=0,zf=0,pxs=0,pys=0,ready=false,t0=performance.now(),last=t0,airT=0,K=0,
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!ready){ready=true;document.body.classList.add('ready','at0')}
- if(lastIn&&now-lastIn>220){const d=PT-B;B=cl(Math.abs(d)>.06?B+Math.sign(d):B,0,LAST);PT=B;lastIn=0}   /* when the gesture ends, carry on to the next moment (or fall back) */
- const P0=P;{const k=48,c=2*Math.sqrt(k);PV+=((PT-P)*k-PV*c)*dt;P+=PV*dt;if(Math.abs(PT-P)<1e-4&&Math.abs(PV)<1e-3){P=PT;PV=0}}   /* a spring: lifts off slowly, glides, lands softly */const speed=Math.abs(P-P0)/Math.max(dt,1e-3);boost=Math.max(boost*(1-Math.min(1,dt*2)),Math.min(1,speed*.8));place();
+ PT=scrollY/innerHeight;const P0=P;P+=(PT-P)*(1-Math.exp(-dt*CFG.scroll.smoothing));if(Math.abs(PT-P)<1e-4)P=PT;   /* time-independent smoothing of native scroll */
+ PV=(P-P0)/Math.max(dt,1e-3);const speed=Math.abs(PV);boost=Math.max(boost*(1-Math.min(1,dt*2)),Math.min(1,speed*.8));place();
  bank+=(PV*5-bank)*Math.min(1,dt*3);const sp=Math.min(1,Math.abs(PV)*.9);
  $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7).toFixed(2)}deg) rotate(${cl(-bank*.5,-5,5).toFixed(2)}deg)`;
  air.style.transform=`rotate(${cl(-bank*.7,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
  $('rush').style.opacity=sp.toFixed(3);
  const ja=cl((P-1.25)/.75,0,1);document.body.classList.toggle('journey',P>1.55&&P<LAST-.45);
  $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1)SKY.draw(P,sp,bank,pxs,pys,now/1000);   /* the 3D sky you fly through */
- JR.draw(Math.max(0,P-J0)-(1-ja)*.6,pxs,pys,now/1000,ja);   /* then into the photographs */
+ const js=cl((P-J0)/(J1-J0),0,1);   /* 0…1 through the journey */
+ if(MODE==='depth')JR.draw(js*(WB.BEATS.length-1)-(1-ja)*.6,pxs,pys,now/1000,ja);
+ SC.draw(js,MODE==='depth'?0:sp,pxs,pys,now/1000,MODE==='depth'?0:ja);
+ if(MODE==='depth')SC.draw(js,sp,pxs,pys,now/1000,0);   /* (particles only drawn with the 2D layer) */
  K=Math.min(1,K+dt*.8);   /* the air simply fades in */
  const gust=.5+.28*Math.sin(now/1000*.37)+.16*Math.sin(now/1000*.91+1.3);
  $('vel').textContent='v '+(7+gust*9+boost*40).toFixed(1).padStart(4,'0')+' m/s';

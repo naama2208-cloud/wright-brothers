@@ -9,7 +9,10 @@
  --serif:'Cormorant Garamond',Georgia,serif;--type:'Courier Prime','Courier New',monospace;--mono:'IBM Plex Mono',ui-monospace,monospace;--brand:'Saira',system-ui,sans-serif;
  --ease:cubic-bezier(.7,0,.2,1)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;overscroll-behavior:none;font:15px/1.5 var(--type)}
+html,body{margin:0;background:var(--bg);color:var(--fg);overscroll-behavior:none;font:15px/1.5 var(--type)}
+html{scrollbar-width:none}body::-webkit-scrollbar{display:none}
+/* native scroll: a tall empty page; everything you see is fixed on top of it */
+#scroll{position:relative;z-index:-1;width:1px;pointer-events:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 @media (pointer:fine){html,body,button{cursor:none}}
 canvas#air{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
@@ -146,3 +149,4 @@ body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
 /* inside the photographs nothing is written: the corner marks step aside */
 body.journey .brand,body.journey .hud{opacity:0!important;transition:opacity .8s}
 #m3{text-shadow:0 2px 30px rgba(10,16,34,.45)}
+#ph,#pt{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
