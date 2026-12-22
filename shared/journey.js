@@ -33,7 +33,6 @@ WB.makeJourney=function(cv){
     c=mix(c,vec3(.96,.95,.92),BLOOM);                                                                  /* daylight through the doors */
     c*=1.-DIM*.38;                                                                                     /* the dunes darken a little under the invitation */
     c*=1.-.42*pow(length(v-.5)*1.2,2.);
-    c+=(fract(sin(dot(v*R+T,vec2(12.9898,78.233)))*43758.5)-.5)*.04;                                 /* grain */
     gl_FragColor=vec4(c,A);}`;
   const sh=(t,src)=>{const o=g.createShader(t);g.shaderSource(o,src);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))console.warn(g.getShaderInfoLog(o));return o},p=g.createProgram();
   g.attachShader(p,sh(g.VERTEX_SHADER,vs));g.attachShader(p,sh(g.FRAGMENT_SHADER,fs));g.linkProgram(p);g.useProgram(p);

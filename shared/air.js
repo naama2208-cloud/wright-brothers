@@ -44,7 +44,7 @@ void main(){vec2 p=gl_FragCoord.xy,ctr=R*.5;
   float w=sin(3.14159*t);acc+=field(pc,pc.y-dm,g0)*w;ws+=w;}
  vec3 c=acc/max(ws,1e-3);
  c=mix(C(10.,10.,110.),c,K);
- c+=(h(p+fract(T))-.5)*.02;gl_FragColor=vec4(c,1.);}`;
+ gl_FragColor=vec4(c,1.);}`;   /* no grain: no dots */
 const ga=canvas.getContext('webgl');let W=0,H=0;const U={};
 if(ga){const sh=(t,src)=>{const s=ga.createShader(t);ga.shaderSource(s,src);ga.compileShader(s);return s},pr=ga.createProgram();
  ga.attachShader(pr,sh(ga.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));ga.attachShader(pr,sh(ga.FRAGMENT_SHADER,FS));ga.linkProgram(pr);ga.useProgram(pr);
