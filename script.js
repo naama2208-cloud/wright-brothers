@@ -115,7 +115,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
- if(ja<1)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);   /* the air rests while you are inside the photographs */
+ if(ja<1&&!(WORLD&&P>2.48&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);   /* the air rests while you are inside the photographs */
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
  /* no dark text: everything stays white (Naama, 22.12) */

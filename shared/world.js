@@ -7,7 +7,7 @@
 window.WB=window.WB||{};
 WB.makeWorld=function(canvas,J){
   const none={size(){},draw(){return{bloom:0}}};if(!window.THREE)return none;
-  const T=THREE;let R;try{R=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})}catch(e){return none}
+  const T=THREE;let R;try{R=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'})}catch(e){return none}
   R.setClearColor(0x000000,0);
   const BLUE=0x1a1aa8,scene=new T.Scene();scene.fog=new T.Fog(BLUE,80,560);
   const cam=new T.PerspectiveCamera(58,1,.5,1200),L=new T.TextureLoader();
@@ -17,9 +17,16 @@ WB.makeWorld=function(canvas,J){
   /* ---------- where things are (z goes forward into the screen as negative) ---------- */
   const Z={door:-580,shop:-740,dunes:-905};
   /* scroll → camera: [P, z, x, y]. Stops: 0 line · 1 declaration · 2 the door · 3 deep in the workshop · 4 the dunes + invitation */
-  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,0],[2.5,-596,0,0],[3,-690,-7,13],[3.3,-718,-13,24],[3.55,-752,0,2],[4,-812,0,3]];
-  function at(P){let i=0;while(i<PATH.length-2&&P>PATH[i+1][0])i++;const a=PATH[i],b=PATH[i+1],k=ss(a[0],b[0],Math.min(b[0],Math.max(a[0],P)));
-    return[a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+(b[3]-a[3])*k]}
+  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,0],[2.5,-596,0,0],[3,-672,-7,13],[3.3,-718,-13,24],[3.55,-752,0,2],[4,-812,0,3]];
+  /* smooth through all the points (monotone cubic): the camera never slows to a stop between them, and never overshoots */
+  const TANG=[1,2,3].map(c=>{const n=PATH.length,d=[],m=[];
+    for(let i=0;i<n-1;i++)d.push((PATH[i+1][c]-PATH[i][c])/(PATH[i+1][0]-PATH[i][0]));
+    m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+    for(let i=0;i<n-1;i++){if(d[i]===0){m[i]=m[i+1]=0;continue}const a=m[i]/d[i],b=m[i+1]/d[i],h=a*a+b*b;if(h>9){const t=3/Math.sqrt(h);m[i]=t*a*d[i];m[i+1]=t*b*d[i]}}
+    return m});
+  function at(P){P=Math.min(PATH[PATH.length-1][0],Math.max(0,P));let i=0;while(i<PATH.length-2&&P>PATH[i+1][0])i++;
+    const a=PATH[i],b=PATH[i+1],h=b[0]-a[0],t=(P-a[0])/h,t2=t*t,t3=t2*t;
+    return[1,2,3].map(c=>(2*t3-3*t2+1)*a[c]+(t3-2*t2+t)*h*TANG[c-1][i]+(-2*t3+3*t2)*b[c]+(t3-t2)*h*TANG[c-1][i+1])}
 
   /* ---------- clouds: only in the open air before the door ---------- */
   const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),im=g.createImageData(256,256);
