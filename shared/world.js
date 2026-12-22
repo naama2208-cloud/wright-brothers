@@ -17,7 +17,8 @@ WB.makeWorld=function(canvas,J){
   /* ---------- where things are (z goes forward into the screen as negative) ---------- */
   const Z={door:-580,shop:-740,dunes:-905};
   /* scroll → camera: [P, z, x, y]. Stops: 0 line · 1 declaration · 2 the door · 3 deep in the workshop · 4 the dunes + invitation */
-  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,0],[2.5,-596,0,0],[3,-672,-7,13],[3.3,-718,-13,24],[3.55,-752,0,2],[4,-812,0,3]];
+  /* at the door the camera holds still while the doors swing open (2 → 2.35), then walks in through them and on down the room */
+  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,0],[2.35,-523,0,0],[2.75,-606,0,0],[3,-648,-5,9],[3.3,-718,-13,24],[3.55,-752,0,2],[4,-812,0,3]];
   /* smooth through all the points (monotone cubic): the camera never slows to a stop between them, and never overshoots */
   const TANG=[1,2,3].map(c=>{const n=PATH.length,d=[],m=[];
     for(let i=0;i<n-1;i++)d.push((PATH[i+1][c]-PATH[i][c])/(PATH[i+1][0]-PATH[i][0]));
@@ -56,30 +57,35 @@ WB.makeWorld=function(canvas,J){
   /* ---------- the photographs as deep reliefs ---------- */
   const VS=`uniform sampler2D dep;uniform float relief;varying vec2 vUv;varying float vFog;
     void main(){vUv=uv;vec3 p=position;p.z+=texture2D(dep,uv).r*relief;vec4 mv=modelViewMatrix*vec4(p,1.);vFog=smoothstep(140.,560.,-mv.z);gl_Position=projectionMatrix*mv;}`;
-  const FS=`uniform sampler2D map;uniform vec3 fogC;uniform float alpha,feather,dim;varying vec2 vUv;varying float vFog;
+  const FS=`uniform sampler2D map;uniform vec3 fogC;uniform float alpha,feather,dim,aMask;uniform vec4 aRect;varying vec2 vUv;varying float vFog;
     void main(){vec3 c=texture2D(map,vUv).rgb;float e=mix(1.,smoothstep(0.,.08,vUv.x)*smoothstep(1.,.92,vUv.x)*smoothstep(0.,.1,vUv.y)*smoothstep(1.,.9,vUv.y),feather);
       c*=1.-dim*(.55-.25*vUv.y);   /* under the invitation the scene darkens a little (more at the top, where the words are) */
-      gl_FragColor=vec4(mix(c,fogC,vFog*.9),e*alpha);}`;
+      vec2 f=gl_FragCoord.xy;float hole=step(aRect.x,f.x)*step(f.x,aRect.z)*step(aRect.y,f.y)*step(f.y,aRect.w);   /* until you step through, the room is seen only inside the doorway */
+      gl_FragColor=vec4(mix(c,fogC,vFog*.9),e*alpha*mix(1.,hole,aMask));}`;
   function sheet(st,w,relief,zBase,feather){const mat=new T.ShaderMaterial({uniforms:{map:{value:L.load(st.src)},dep:{value:L.load(st.depth||st.src.replace('.jpg','-depth.png'))},
-      relief:{value:relief},fogC:{value:new T.Color(BLUE)},alpha:{value:0},feather:{value:feather},dim:{value:0}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:true});
-    const m=new T.Mesh(new T.PlaneGeometry(w,w*756/1344,240,135),mat);m.position.set(0,0,zBase);m.renderOrder=-1;scene.add(m);return m}
+      relief:{value:relief},fogC:{value:new T.Color(BLUE)},alpha:{value:0},feather:{value:feather},dim:{value:0},aMask:{value:0},aRect:{value:new T.Vector4(0,0,0,0)}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:true});
+    const m=new T.Mesh(new T.PlaneGeometry(w,w*756/1344,160,90),mat);m.position.set(0,0,zBase);m.renderOrder=-1;scene.add(m);return m}
   const shop=sheet(find('workshop'),330,78,Z.shop,.6),dunes=sheet(find('dunes'),260,30,Z.dunes,.15);
 
-  const size=(w,h)=>{R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  const size=(w,h)=>{R.setPixelRatio(Math.min(devicePixelRatio,1.25));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
   function draw(P,speed,bank,mx,my,t){
-    const [z,x,y]=at(P),inside=ss(2.35,2.6,P)*(1-ss(3.4,3.6,P));
-    const look=1-inside*.55;   /* inside the room the mouse looks around a little less, so the photo's edges never show */
-    cam.position.set(x+mx*10*look+Math.sin(t*.4)*1.2*(1-inside),y+my*6*look+Math.sin(t*.53)*1.*(1-inside),z);
-    cam.rotation.set(my*.03+speed*.04,-mx*.05*look,bank*.06*(1-inside*.6));
-    cam.fov=58+speed*12;cam.updateProjectionMatrix();
+    const [z,x,y]=at(P),calm=1-ss(1.7,1.95,P)*(1-ss(3.5,3.75,P));   /* from the door to the dunes: a steady camera, no sway, no tilt */
+    const look=.35+.65*calm;
+    cam.position.set(x+mx*10*look+Math.sin(t*.4)*1.2*calm,y+my*6*look+Math.sin(t*.53)*calm,z);
+    cam.rotation.set((my*.03+speed*.04)*calm,-mx*.05*look,bank*.06*calm);
+    const fov=58+speed*12*calm;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
     /* the door: closed with a line of light, swings open as you come up to it */
-    const open=ss(2.04,2.42,P);leftLeaf.rotation.y=open*1.75;rightLeaf.rotation.y=-open*1.75;
-    glow.material.opacity=1-ss(2.1,2.35,P);door.visible=P<2.75;
+    const open=ss(2.02,2.35,P);leftLeaf.rotation.y=open*1.75;rightLeaf.rotation.y=-open*1.75;
+    glow.material.opacity=1-ss(2.05,2.3,P);door.visible=P<2.8;
+    /* the doorway's rectangle on screen (device pixels), so the room shows only through it until you pass */
+    const buf=R.getDrawingBufferSize(new T.Vector2()),pts=[[-DW/2,-DH/2],[DW/2,DH/2]].map(([dx,dy])=>{const v=new T.Vector3(dx,dy-2,Z.door).project(cam);return[(v.x*.5+.5)*buf.x,(v.y*.5+.5)*buf.y]});
+    shop.material.uniforms.aRect.value.set(Math.min(pts[0][0],pts[1][0]),Math.min(pts[0][1],pts[1][1]),Math.max(pts[0][0],pts[1][0]),Math.max(pts[0][1],pts[1][1]));
+    shop.material.uniforms.aMask.value=cam.position.z>Z.door+1?1:0;
     /* the workshop appears through the opening door, and lets go into daylight at its back door */
-    shop.material.uniforms.alpha.value=ss(2.08,2.38,P)*(1-ss(3.32,3.46,P));
+    shop.material.uniforms.alpha.value=ss(2.05,2.33,P)*(1-ss(3.32,3.46,P));
     dunes.material.uniforms.alpha.value=ss(3.38,3.6,P);dunes.material.uniforms.dim.value=ss(3.7,4,P)*.6;
     for(const c of clouds){const dz=c.position.z-cam.position.z,near=Math.min(1,Math.abs(dz)/40);c.material.opacity=c.userData.o*(.35+.65*near)*(dz>8?0:1)*(1-ss(2.2,2.5,P))}
     R.render(scene,cam);
-    return{bloom:ss(3.14,3.36,P)*(1-ss(3.4,3.66,P))}}   /* the light of the open back door */
+    return{bloom:ss(3.14,3.36,P)*(1-ss(3.4,3.66,P)),calm}}   /* the light of the open back door */
   return{size,draw};
 };

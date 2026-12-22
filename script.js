@@ -90,18 +90,18 @@ function sampleInk(){
 
 
 /* ===== the loop ===== */
-let bank=0,zf=0,pxs=0,pys=0,ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;
+let WCALM=1,bank=0,zf=0,pxs=0,pys=0,ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!ready){ready=true;document.body.classList.add('ready','at0')}
  PT=scrollY/innerHeight;const P0=P;P+=(PT-P)*(1-Math.exp(-dt*CFG.scroll.smoothing));if(Math.abs(PT-P)<1e-4)P=PT;   /* time-independent smoothing of native scroll */
  PV=(P-P0)/Math.max(dt,1e-3);const speed=Math.abs(PV);boost=Math.max(boost*(1-Math.min(1,dt*2)),Math.min(1,speed*.8));place();
  bank+=(PV*5-bank)*Math.min(1,dt*3);const sp=Math.min(1,Math.abs(PV)*.9);
- $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7).toFixed(2)}deg) rotate(${cl(-bank*.5,-5,5).toFixed(2)}deg)`;
- air.style.transform=`rotate(${cl(-bank*.7,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
- $('rush').style.opacity=sp.toFixed(3);
+ $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7*WCALM).toFixed(2)}deg) rotate(${cl(-bank*.5*WCALM,-5,5).toFixed(2)}deg)`;
+ air.style.transform=`rotate(${cl(-bank*.7*WCALM,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22*WCALM).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
+ $('rush').style.opacity=(sp*WCALM).toFixed(3);
  const ja=JON?cl((P-1.25)/.75,0,1):0;document.body.classList.toggle('journey',(JON||WORLD)&&P>1.55&&P<LAST-.45);
- $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1){const r=SKY.draw(P,sp,bank,pxs,pys,now/1000);if(r)$('bloom').style.opacity=(r.bloom||0).toFixed(3)}   /* the 3D sky you fly through */
+ $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1){const r=SKY.draw(P,sp,bank,pxs,pys,now/1000);if(r){$('bloom').style.opacity=(r.bloom||0).toFixed(3);WCALM=r.calm??1}}   /* the 3D sky you fly through */
  const js=cl((P-J0)/(J1-J0),0,1);   /* 0…1 through the journey */
  rail.style.setProperty('--p',(P/LAST).toFixed(4));let near=0;TICKS.forEach((t,i)=>{if(Math.abs(P-t)<Math.abs(P-TICKS[near]))near=i});ticks.forEach((b,i)=>b.classList.toggle('here',i===near));
  if(SND.on&&WORLD){const ss=(a,b)=>cl((P-a)/(b-a),0,1);SND.set({air:1-ss(2.1,2.5),room:ss(2.1,2.5)*(1-ss(3.3,3.6)),hum:0,coast:ss(3.3,3.6)})}
@@ -115,7 +115,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
- if(ja<1&&!(WORLD&&P>2.48&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);   /* the air rests while you are inside the photographs */
+ if(ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);   /* the air rests while you are inside the photographs */
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
  /* no dark text: everything stays white (Naama, 22.12) */
