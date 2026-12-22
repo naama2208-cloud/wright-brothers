@@ -15,10 +15,10 @@ WB.makeWorld=function(canvas,J){
   const find=c=>J.stills.find(s=>s.chapter===c);
 
   /* ---------- where things are (z goes forward into the screen as negative) ---------- */
-  const Z={door:-580,shop:-740,dunes:-870};
+  const Z={door:-610,shop:-740,dunes:-870};
   /* scroll → camera: [P, z, x, y]. Stops: 0 line · 1 declaration · 2 the door · 3 deep in the workshop · 4 the dunes + invitation */
   /* at the door the camera holds still while the doors swing open (2 → 2.35), then walks in through them and on down the room */
-  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,0],[2.35,-523,0,0],[2.75,-606,0,0],[3,-648,-5,9],[3.3,-718,-13,24],[3.45,-738,-13,24],[3.6,-752,-13,24],[4,-790,-13,24]];
+  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,-4],[2.35,-523,0,-5],[2.75,-606,0,-10],[3,-648,-5,9],[3.3,-718,-13,24],[3.45,-738,-13,24],[3.6,-752,-13,24],[4,-790,-13,24]];
   /* smooth through all the points (monotone cubic): the camera never slows to a stop between them, and never overshoots */
   const TANG=[1,2,3].map(c=>{const n=PATH.length,d=[],m=[];
     for(let i=0;i<n-1;i++)d.push((PATH[i+1][c]-PATH[i][c])/(PATH[i+1][0]-PATH[i][0]));
@@ -39,32 +39,32 @@ WB.makeWorld=function(canvas,J){
   const tints=[0x9cc0f4,0x7aa6ee,0x4f86e6,0xe9dcc6,0xbcd0ee],clouds=[];
   function cloud(x,y,z,s,o){const m=new T.SpriteMaterial({map:ctex,color:tints[(Math.abs(x*7+z)|0)%tints.length],transparent:true,depthWrite:false,opacity:o,fog:true});
     const sp=new T.Sprite(m);sp.position.set(x,y,z);sp.scale.set(s*1.7,s,1);sp.userData={o,ph:rnd()*6.28};scene.add(sp);clouds.push(sp)}
-  for(let z=60;z>Z.door+40;z-=16){const side=rnd()<.5?-1:1;cloud(side*(48+rnd()*150),-40+rnd()*90,z,40+rnd()*80,.18+rnd()*.2)}
+  for(let z=60;z>Z.door+70;z-=16){const side=rnd()<.5?-1:1;cloud(side*(48+rnd()*150),-40+rnd()*90,z,40+rnd()*80,.18+rnd()*.2)}
   for(let z=Z.door-10;z>Z.door-400;z-=22){const side=rnd()<.5?-1:1;cloud(side*(60+rnd()*160),-30+rnd()*80,z,60+rnd()*90,.2)}   /* the air around the door, seen past its edges */
   for(let i=0;i<2;i++)for(let k=0;k<3;k++)cloud((rnd()-.5)*70,(rnd()-.5)*30,-(i+.5)*260+(k-1)*14,70+rnd()*50,.32);   /* banks between the line, the declaration and the door */
 
-  /* ---------- the door in the air ---------- */
-  const DW=30,DH=42,door=new T.Group();door.position.set(0,-2,Z.door);scene.add(door);
-  const dtex=L.load('assets/journey/door.jpg'),dtexM=L.load('assets/journey/door.jpg');dtexM.wrapS=T.RepeatWrapping;dtexM.repeat.x=-1;
-  const edge=new T.MeshBasicMaterial({color:0x2a2016,fog:true});
-  const glow=new T.Mesh(new T.PlaneGeometry(DW,DH),new T.MeshBasicMaterial({color:0xffe6bb,transparent:true,fog:false}));glow.position.z=-.8;door.add(glow);   /* daylight behind the closed door */
-  function leaf(side){const p=new T.Group();p.position.x=side*DW/2;door.add(p);
-    const mats=[edge,edge,edge,edge,new T.MeshBasicMaterial({map:side<0?dtex:dtexM,fog:true}),new T.MeshBasicMaterial({map:side<0?dtex:dtexM,fog:true,color:0x9a8a78})];
-    const m=new T.Mesh(new T.BoxGeometry(DW/2-.15,DH,.9),mats);m.position.x=-side*(DW/4);p.add(m);return p}
-  const leftLeaf=leaf(-1),rightLeaf=leaf(1);
-  [[0,DH/2+1,DW+4,2],[-DW/2-1,0,2,DH+4],[DW/2+1,0,2,DH+4]].forEach(([x,y,w,h])=>{const f=new T.Mesh(new T.BoxGeometry(w,h,2.2),edge);f.position.set(x,y,0);door.add(f)});   /* frame */
+  /* ---------- the workshop seen from outside, standing in the air; its real doors open ---------- */
+  const FW=170,FH=FW*756/1344,DOOR={u0:490/1344,u1:860/1344,v0:286/756,v1:656/756};   /* the doors' place in the facade photo */
+  const DW=(DOOR.u1-DOOR.u0)*FW,DH=(DOOR.v1-DOOR.v0)*FH,DX=((DOOR.u0+DOOR.u1)/2-.5)*FW,DY=(.5-(DOOR.v0+DOOR.v1)/2)*FH;
+  const doorGroup=new T.Group();doorGroup.position.set(DX,DY,Z.door+.6);scene.add(doorGroup);
+  function leaf(src,side){const p=new T.Group();p.position.x=side*DW/2;doorGroup.add(p);
+    const tex=L.load(src);tex.minFilter=T.LinearMipmapLinearFilter;
+    const m=new T.Mesh(new T.PlaneGeometry(DW/2,DH),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.x=-side*DW/4;p.add(m);return p}
+  const leftLeaf=leaf('assets/journey/door-left.jpg',-1),rightLeaf=leaf('assets/journey/door-right.jpg',1);
 
   /* ---------- the photographs as deep reliefs ---------- */
   const VS=`uniform sampler2D dep;uniform float relief;varying vec2 vUv;varying float vFog;
     void main(){vUv=uv;vec3 p=position;p.z+=texture2D(dep,uv).r*relief;vec4 mv=modelViewMatrix*vec4(p,1.);vFog=smoothstep(140.,560.,-mv.z);gl_Position=projectionMatrix*mv;}`;
-  const FS=`uniform sampler2D map;uniform vec3 fogC;uniform float alpha,feather,dim,aMask;uniform vec4 aRect;varying vec2 vUv;varying float vFog;
-    void main(){vec3 c=texture2D(map,vUv).rgb;float e=mix(1.,smoothstep(0.,.08,vUv.x)*smoothstep(1.,.92,vUv.x)*smoothstep(0.,.1,vUv.y)*smoothstep(1.,.9,vUv.y),feather);
+  const FS=`uniform sampler2D map;uniform vec3 fogC;uniform float alpha,feather,dim,aMask,hole;uniform vec4 aRect,cut;varying vec2 vUv;varying float vFog;
+    void main(){if(hole>.5&&vUv.x>cut.x&&vUv.x<cut.z&&1.-vUv.y>cut.y&&1.-vUv.y<cut.w)discard;   /* the doorway: the real doors are drawn there instead */
+      vec3 c=texture2D(map,vUv).rgb;float fw=.08*max(1.,feather),e=mix(1.,smoothstep(0.,fw,vUv.x)*smoothstep(1.,1.-fw,vUv.x)*smoothstep(0.,fw*1.3,vUv.y)*smoothstep(1.,1.-fw*1.3,vUv.y),min(1.,feather));
       c*=1.-dim*(.55-.25*vUv.y);   /* under the invitation the scene darkens a little (more at the top, where the words are) */
       vec2 f=gl_FragCoord.xy;float hole=step(aRect.x,f.x)*step(f.x,aRect.z)*step(aRect.y,f.y)*step(f.y,aRect.w);   /* until you step through, the room is seen only inside the doorway */
       gl_FragColor=vec4(mix(c,fogC,vFog*.9),e*alpha*mix(1.,hole,aMask));}`;
   function sheet(st,w,relief,zBase,feather){const mat=new T.ShaderMaterial({uniforms:{map:{value:L.load(st.src)},dep:{value:L.load(st.depth||st.src.replace('.jpg','-depth.png'))},
-      relief:{value:relief},fogC:{value:new T.Color(BLUE)},alpha:{value:0},feather:{value:feather},dim:{value:0},aMask:{value:0},aRect:{value:new T.Vector4(0,0,0,0)}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:true});
+      relief:{value:relief},fogC:{value:new T.Color(BLUE)},alpha:{value:0},feather:{value:feather},dim:{value:0},aMask:{value:0},aRect:{value:new T.Vector4(0,0,0,0)},hole:{value:0},cut:{value:new T.Vector4(0,0,0,0)}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:true});
     const m=new T.Mesh(new T.PlaneGeometry(w,w*756/1344,160,90),mat);m.position.set(0,0,zBase);m.renderOrder=-1;scene.add(m);return m}
+  const facade=sheet({src:'assets/journey/facade.jpg'},FW,6,Z.door,1.6);facade.material.uniforms.hole.value=1;facade.material.uniforms.cut.value.set(DOOR.u0,DOOR.v0,DOOR.u1,DOOR.v1);
   const shop=sheet(find('workshop'),330,78,Z.shop,.6),dunes=sheet(find('dunes'),400,30,Z.dunes,.12);   /* big and close: it fills the view from the moment you step out */
 
   const size=(w,h)=>{R.setPixelRatio(Math.min(devicePixelRatio,1.25));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
@@ -74,15 +74,15 @@ WB.makeWorld=function(canvas,J){
     cam.position.set(x+mx*10*look+Math.sin(t*.4)*1.2*calm,y+my*6*look+Math.sin(t*.53)*calm,z);
     cam.rotation.set((my*.03+speed*.04)*calm,-mx*.05*look,bank*.06*calm);
     const fov=58+speed*12*calm;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
-    /* the door: closed with a line of light, swings open as you come up to it */
-    const open=ss(2.02,2.35,P);leftLeaf.rotation.y=open*1.75;rightLeaf.rotation.y=-open*1.75;
-    glow.material.opacity=1-ss(2.05,2.3,P);door.visible=P<2.8;
+    /* the facade: hold still while its doors swing open inward, then walk through */
+    const open=ss(2.02,2.35,P);leftLeaf.rotation.y=open*1.55;rightLeaf.rotation.y=-open*1.55;
+    facade.material.uniforms.alpha.value=ss(.9,1.6,P)*(1-ss(2.62,2.72,P));doorGroup.visible=P<2.72;
     /* the doorway's rectangle on screen (device pixels), so the room shows only through it until you pass */
-    const buf=R.getDrawingBufferSize(new T.Vector2()),pts=[[-DW/2,-DH/2],[DW/2,DH/2]].map(([dx,dy])=>{const v=new T.Vector3(dx,dy-2,Z.door).project(cam);return[(v.x*.5+.5)*buf.x,(v.y*.5+.5)*buf.y]});
+    const buf=R.getDrawingBufferSize(new T.Vector2()),pts=[[-DW/2,-DH/2],[DW/2,DH/2]].map(([dx,dy])=>{const v=new T.Vector3(DX+dx,DY+dy,Z.door).project(cam);return[(v.x*.5+.5)*buf.x,(v.y*.5+.5)*buf.y]});
     shop.material.uniforms.aRect.value.set(Math.min(pts[0][0],pts[1][0]),Math.min(pts[0][1],pts[1][1]),Math.max(pts[0][0],pts[1][0]),Math.max(pts[0][1],pts[1][1]));
     shop.material.uniforms.aMask.value=cam.position.z>Z.door+1?1:0;
     /* the workshop appears through the opening door, and lets go into daylight at its back door */
-    shop.material.uniforms.alpha.value=ss(2.05,2.33,P)*(1-ss(3.32,3.46,P));
+    shop.material.uniforms.alpha.value=ss(1.9,2.1,P)*(1-ss(3.32,3.46,P));   /* already there behind the doors before they open */
     dunes.material.uniforms.alpha.value=ss(3.38,3.6,P);dunes.material.uniforms.dim.value=ss(3.7,4,P)*.6;
     for(const c of clouds){const dz=c.position.z-cam.position.z,near=Math.min(1,Math.abs(dz)/40);c.material.opacity=c.userData.o*(.35+.65*near)*(dz>8?0:1)*(1-ss(2.2,2.5,P))}
     R.render(scene,cam);
