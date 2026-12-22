@@ -25,7 +25,7 @@ window.WB_CONFIG={
       {chapter:'workshop', src:'assets/journey/workshop.jpg', focus:[.6,.6],  from:1.04, to:1.55, grade:'warm', air:'none'},
       {chapter:'windbox',  src:'assets/journey/windbox.jpg',  focus:[.31,.66],from:1.04, to:1.6,  grade:'cool', air:'airflow'},   /* the camera moves into the mouth of the funnel */
       {chapter:'departure',world:false,src:'assets/journey/workshop.jpg', focus:[.46,.36],from:1.3,  to:3.2,  grade:'warm', air:'none', bloomOut:true},
-      {chapter:'dunes',    src:'assets/journey/kittyhawk.jpg',focus:[.62,.42],from:1.06, to:1.3,  grade:'warm', air:'sand', curve:.06, horizon:.36}
+      {chapter:'dunes',    src:'assets/journey/dunes.jpg',    focus:[.55,.45],from:1.06, to:1.3,  grade:'warm', air:'sand', curve:.06, horizon:.42}
     ],
     crossfade:.22,                 /* share of each photo's stretch spent crossfading into the next */
     bloom:true,                    /* the crossfade goes through daylight (leaving through the doors) */

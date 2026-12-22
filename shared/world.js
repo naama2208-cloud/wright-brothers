@@ -56,11 +56,12 @@ WB.makeWorld=function(canvas,J){
   /* ---------- the photographs as deep reliefs ---------- */
   const VS=`uniform sampler2D dep;uniform float relief;varying vec2 vUv;varying float vFog;
     void main(){vUv=uv;vec3 p=position;p.z+=texture2D(dep,uv).r*relief;vec4 mv=modelViewMatrix*vec4(p,1.);vFog=smoothstep(140.,560.,-mv.z);gl_Position=projectionMatrix*mv;}`;
-  const FS=`uniform sampler2D map;uniform vec3 fogC;uniform float alpha,feather;varying vec2 vUv;varying float vFog;
+  const FS=`uniform sampler2D map;uniform vec3 fogC;uniform float alpha,feather,dim;varying vec2 vUv;varying float vFog;
     void main(){vec3 c=texture2D(map,vUv).rgb;float e=mix(1.,smoothstep(0.,.08,vUv.x)*smoothstep(1.,.92,vUv.x)*smoothstep(0.,.1,vUv.y)*smoothstep(1.,.9,vUv.y),feather);
+      c*=1.-dim*(.55-.25*vUv.y);   /* under the invitation the scene darkens a little (more at the top, where the words are) */
       gl_FragColor=vec4(mix(c,fogC,vFog*.9),e*alpha);}`;
   function sheet(st,w,relief,zBase,feather){const mat=new T.ShaderMaterial({uniforms:{map:{value:L.load(st.src)},dep:{value:L.load(st.depth||st.src.replace('.jpg','-depth.png'))},
-      relief:{value:relief},fogC:{value:new T.Color(BLUE)},alpha:{value:0},feather:{value:feather}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:true});
+      relief:{value:relief},fogC:{value:new T.Color(BLUE)},alpha:{value:0},feather:{value:feather},dim:{value:0}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:true});
     const m=new T.Mesh(new T.PlaneGeometry(w,w*756/1344,240,135),mat);m.position.set(0,0,zBase);m.renderOrder=-1;scene.add(m);return m}
   const shop=sheet(find('workshop'),330,78,Z.shop,.6),dunes=sheet(find('dunes'),260,30,Z.dunes,.15);
 
@@ -76,7 +77,7 @@ WB.makeWorld=function(canvas,J){
     glow.material.opacity=1-ss(2.1,2.35,P);door.visible=P<2.75;
     /* the workshop appears through the opening door, and lets go into daylight at its back door */
     shop.material.uniforms.alpha.value=ss(2.08,2.38,P)*(1-ss(3.32,3.46,P));
-    dunes.material.uniforms.alpha.value=ss(3.38,3.6,P);
+    dunes.material.uniforms.alpha.value=ss(3.38,3.6,P);dunes.material.uniforms.dim.value=ss(3.7,4,P)*.6;
     for(const c of clouds){const dz=c.position.z-cam.position.z,near=Math.min(1,Math.abs(dz)/40);c.material.opacity=c.userData.o*(.35+.65*near)*(dz>8?0:1)*(1-ss(2.2,2.5,P))}
     R.render(scene,cam);
     return{bloom:ss(3.14,3.36,P)*(1-ss(3.4,3.66,P))}}   /* the light of the open back door */
