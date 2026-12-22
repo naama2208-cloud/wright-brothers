@@ -14,7 +14,7 @@ const guest=decodeURIComponent(location.hash.slice(1)).replace(/[-_]/g,' ').trim
 if(guest)$('who').textContent=guest.replace(/\b\w/g,c=>c.toUpperCase())+', you are';
 
 /* ===== the line, word by word (each word reads the air under it) ===== */
-const q=$('quote');q.innerHTML=q.textContent.split(' ').map((w,i)=>`<span class="w" style="--i:${i}">${w}</span>`).join(' ');
+const q=$('quote');q.innerHTML=q.textContent.split(' ').map((w,i)=>`<span class="w" style="--i:${i}">${w}</span>`+(i===1?'<br>':'')).join(' ');   /* Everything is / possible if you try — as in the Figma */
 
 /* ===== the flight: scroll flies the camera forward; the three moments wait along the way =====
    Continuous like a camera move, but when you stop it settles softly on the nearest moment (no seasickness). */

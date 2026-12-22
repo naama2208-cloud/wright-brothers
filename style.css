@@ -131,7 +131,7 @@ body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
 .brand{top:var(--m);left:var(--m)}
 .brand svg{width:clamp(40px,3.4vw,54px);height:auto;margin:0;display:block}   /* the arrow lies down: a wing seen from the front; on the same margins as the corner readouts */
 #m1,#m2,#m3{align-items:center;text-align:center}
-#m1 .quote{max-width:8.6em;margin:0 auto;text-align:center;color:var(--fg)}
+#m1 .quote{max-width:none;margin:0 auto;text-align:center;color:var(--fg)}
 #m1 .quote .w{color:var(--fg)!important}
 .decl{display:flex;flex-direction:column;align-items:center;max-width:min(663px,90vw)}
 .decl .kick{margin-bottom:clamp(40px,6vh,70px)}

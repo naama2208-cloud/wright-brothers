@@ -12,12 +12,15 @@ WB.makeSky=function(canvas,STOPS){
   const cam=new T.PerspectiveCamera(58,1,1,900);
 
   /* one soft cloud, painted once: many overlapping blurred puffs */
-  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');
+  /* computed pixel by pixel (canvas gradients are dithered by the browser, and that dither turned into coloured specks when a cloud was enlarged) */
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),im=g.createImageData(256,256);
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(let i=0;i<46;i++){const x=128+(rnd()-.5)*150,y=128+(rnd()-.5)*70,r=26+rnd()*58;
-    const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.22)');gr.addColorStop(1,'rgba(255,255,255,0)');
-    g.fillStyle=gr;g.fillRect(0,0,256,256)}
-  const tex=new T.CanvasTexture(cv);
+  const puffs=[...Array(46)].map(()=>({x:128+(rnd()-.5)*150,y:128+(rnd()-.5)*70,r:26+rnd()*58}));
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){let a=0;
+    for(const p of puffs){const d=Math.hypot(x-p.x,y-p.y)/p.r;if(d<1){const k=1-d;a+=.22*k*k*(3-2*k)}}
+    const o=(y*256+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=255;im.data[o+3]=Math.min(255,a*255)}
+  g.putImageData(im,0,0);
+  const tex=new T.CanvasTexture(cv);tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;
   const tints=[0x9cc0f4,0x7aa6ee,0x4f86e6,0xe9dcc6,0xbcd0ee];   /* taken from the air itself, not white clouds */
 
   /* clouds along the path: most at the sides (they rush past), a few in the corridor between moments (you fly through) */
