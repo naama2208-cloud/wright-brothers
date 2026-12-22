@@ -99,9 +99,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  K=Math.min(1,K+dt*.8);   /* the air simply fades in */
  const gust=.5+.28*Math.sin(now/1000*.37)+.16*Math.sin(now/1000*.91+1.3);
  $('vel').textContent='v '+(7+gust*9+boost*40).toFixed(1).padStart(4,'0')+' m/s';
- airT+=dt*(still?.2:(.45+gust*.9)+boost*3);   /* between moments the wind rushes */
+ airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
- zf+=dt*.05+(P-P0)*2.6;   /* always flying in; scrolling flies further (or back) */
+ zf+=dt*.022+(P-P0)*1.8;   /* always flying in; scrolling flies further (or back) */
  A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}

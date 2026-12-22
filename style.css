@@ -125,8 +125,8 @@ body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
 
 /* ===== Naama's Figma layout (v15, 22.12) ===== */
 .brand span,#step{display:none}
-.brand{top:41px;left:27px}
-.brand svg{height:54px;margin:-18px 0;transform:rotate(-90deg)}   /* the arrow lies down: a wing seen from the front */
+.brand{top:var(--m);left:var(--m)}
+.brand svg{width:clamp(30px,2.6vw,40px);height:auto;margin:0;display:block}   /* the arrow lies down: a wing seen from the front; on the same margins as the corner readouts */
 #m1,#m2,#m3{align-items:center;text-align:center}
 #m1 .quote{max-width:8.2em;margin:0 auto;text-align:center;color:var(--fg)}
 #m1 .quote .w{color:var(--fg)!important}
