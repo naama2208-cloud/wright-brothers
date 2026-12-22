@@ -2,8 +2,8 @@
    One gesture = one moment. Between moments the wind rushes: the visitor is already flying. */
 const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
-const SKY=WB.makeSky($('sky'),document.querySelectorAll('.m').length);
-function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H)}addEventListener('resize',size);size();
+const SKY=WB.makeSky($('sky'),2),JR=WB.makeJourney($('jr')),J0=2;   /* the photographs start at stop 2 */
+function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H)}addEventListener('resize',size);size();
 
 /* ===== who is invited: naamaschwarz.com/#eden ===== */
 const guest=decodeURIComponent(location.hash.slice(1)).replace(/[-_]/g,' ').trim();
@@ -14,7 +14,7 @@ const q=$('quote');q.innerHTML=q.textContent.split(' ').map((w,i)=>`<span class=
 
 /* ===== the flight: scroll flies the camera forward; the three moments wait along the way =====
    Continuous like a camera move, but when you stop it settles softly on the nearest moment (no seasickness). */
-const M=[...document.querySelectorAll('.m')],LAST=M.length-1;let P=0,PV=0,PT=0,B=0,lastIn=0,boost=0,S=0;
+const M=[...document.querySelectorAll('.m')],LAST=J0+WB.BEATS.length-1;let P=0,PV=0,PT=0,B=0,lastIn=0,boost=0,S=0;
 const nudge=d=>{PT=cl(cl(PT+d,B-1,B+1),0,LAST);lastIn=performance.now()};   /* one gesture travels at most one moment */
 function go(n){PT=B=cl(Math.round(n),0,LAST);lastIn=0}
 addEventListener('wheel',e=>{e.preventDefault();if(!ready)return;const v=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
@@ -32,7 +32,7 @@ addEventListener('keydown',e=>{if(!ready||tz.classList.contains('on'))return;
  if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(B+1)}
  if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(B-1)}});
 /* each moment comes from far away, holds, then flies past you */
-function place(){M.forEach((el,i)=>{const r=P-i,a=Math.abs(r);
+function place(){M.forEach(el=>{const r=P-(+el.dataset.at),a=Math.abs(r);
  if(a>=1){el.style.visibility='hidden';el.style.opacity=0;el.classList.remove('on');return}
  const sc=r<0?Math.pow(2,r*2.6):1+r*r*5+r*1.5,op=r<0?cl(1+r*1.35,0,1):cl(1-r*1.6,0,1),bl=r<0?-r*6:r*18;   /* from deep in the air, then past you */
  el.style.visibility='visible';el.style.opacity=op;el.style.filter=bl>.2?`blur(${bl.toFixed(1)}px)`:'none';
@@ -100,14 +100,16 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7).toFixed(2)}deg) rotate(${cl(-bank*.5,-5,5).toFixed(2)}deg)`;
  air.style.transform=`rotate(${cl(-bank*.7,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
  $('rush').style.opacity=sp.toFixed(3);
- SKY.draw(P,sp,bank,pxs,pys,now/1000);   /* the 3D sky you fly through */
+ const ja=cl((P-1.25)/.75,0,1);document.body.classList.toggle('journey',P>1.55&&P<LAST-.45);
+ $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1)SKY.draw(P,sp,bank,pxs,pys,now/1000);   /* the 3D sky you fly through */
+ JR.draw(Math.max(0,P-J0)-(1-ja)*.6,pxs,pys,now/1000,ja);   /* then into the photographs */
  K=Math.min(1,K+dt*.8);   /* the air simply fades in */
  const gust=.5+.28*Math.sin(now/1000*.37)+.16*Math.sin(now/1000*.91+1.3);
  $('vel').textContent='v '+(7+gust*9+boost*40).toFixed(1).padStart(4,'0')+' m/s';
  airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
- A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);
+ if(ja<1)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);   /* the air rests while you are inside the photographs */
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
  /* no dark text: everything stays white (Naama, 22.12) */

@@ -142,3 +142,7 @@ body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
 /* in flight: the edges darken and stretch, like speed */
 #rush{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse 60% 55% at 50% 50%,transparent 40%,rgba(6,12,34,.55) 100%)}
 #sky{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
+#jr{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
+/* inside the photographs nothing is written: the corner marks step aside */
+body.journey .brand,body.journey .hud{opacity:0!important;transition:opacity .8s}
+#m3{text-shadow:0 2px 30px rgba(10,16,34,.45)}
