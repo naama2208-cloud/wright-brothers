@@ -7,7 +7,7 @@
 window.WB=window.WB||{};
 WB.makeWorld=function(canvas,J){
   const none={size(){},draw(){return{bloom:0}}};if(!window.THREE)return none;
-  const T=THREE;let R;try{R=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'})}catch(e){return none}
+  const T=THREE;let R;try{R=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})}catch(e){return none}
   R.setClearColor(0x000000,0);
   const BLUE=0x1a1aa8,MISTC=new T.Color(0xdcdde0),scene=new T.Scene();scene.fog=new T.Fog(BLUE,80,560);
   const cam=new T.PerspectiveCamera(58,1,.5,1200),L=new T.TextureLoader();
@@ -48,7 +48,7 @@ WB.makeWorld=function(canvas,J){
   const DW=(DOOR.u1-DOOR.u0)*FW,DH=(DOOR.v1-DOOR.v0)*FH,DX=((DOOR.u0+DOOR.u1)/2-.5)*FW,DY=(.5-(DOOR.v0+DOOR.v1)/2)*FH;
   const doorGroup=new T.Group();doorGroup.position.set(DX,DY,Z.door+.6);scene.add(doorGroup);
   function leaf(src,side){const p=new T.Group();p.position.x=side*DW/2;doorGroup.add(p);
-    const tex=L.load(src);tex.minFilter=T.LinearMipmapLinearFilter;
+    const tex=L.load(src);tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=R.capabilities.getMaxAnisotropy();
     const m=new T.Mesh(new T.PlaneGeometry(DW/2,DH),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.x=-side*DW/4;p.add(m);return p}
   const leftLeaf=leaf('assets/journey/door-left.jpg',-1),rightLeaf=leaf('assets/journey/door-right.jpg',1);
 
@@ -61,13 +61,13 @@ WB.makeWorld=function(canvas,J){
       c*=1.-dim*(.55-.25*vUv.y);   /* under the invitation the scene darkens a little (more at the top, where the words are) */
       vec2 f=gl_FragCoord.xy;float hole=step(aRect.x,f.x)*step(f.x,aRect.z)*step(aRect.y,f.y)*step(f.y,aRect.w);   /* until you step through, the room is seen only inside the doorway */
       gl_FragColor=vec4(mix(c,fogC,vFog*.9),e*alpha*mix(1.,hole,aMask));}`;
-  function sheet(st,w,relief,zBase,feather){const mat=new T.ShaderMaterial({uniforms:{map:{value:L.load(st.src)},dep:{value:L.load(st.depth||st.src.replace('.jpg','-depth.png'))},
+  function sheet(st,w,relief,zBase,feather){const mat=new T.ShaderMaterial({uniforms:{map:{value:(t=>{t.anisotropy=R.capabilities.getMaxAnisotropy();t.minFilter=T.LinearMipmapLinearFilter;return t})(L.load(st.src))},dep:{value:L.load(st.depth||st.src.replace('.jpg','-depth.png'))},
       relief:{value:relief},fogC:{value:new T.Color(BLUE)},alpha:{value:0},feather:{value:feather},dim:{value:0},aMask:{value:0},aRect:{value:new T.Vector4(0,0,0,0)},hole:{value:0},cut:{value:new T.Vector4(0,0,0,0)}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:true});
     const m=new T.Mesh(new T.PlaneGeometry(w,w*756/1344,160,90),mat);m.position.set(0,0,zBase);m.renderOrder=-1;scene.add(m);return m}
   const facade=sheet({src:'assets/journey/facade.jpg'},FW,6,Z.door,2.6);facade.material.uniforms.hole.value=1;facade.material.uniforms.cut.value.set(DOOR.u0,DOOR.v0,DOOR.u1,DOOR.v1);
-  const shop=sheet(find('workshop'),330,78,Z.shop,.6),dunes=sheet(find('dunes'),400,30,Z.dunes,.12);   /* big and close: it fills the view from the moment you step out */
+  const shop=sheet(find('workshop'),330,58,Z.shop,.6),dunes=sheet(find('dunes'),400,30,Z.dunes,.12);   /* big and close: it fills the view from the moment you step out */
 
-  const size=(w,h)=>{R.setPixelRatio(Math.min(devicePixelRatio,1.25));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  const size=(w,h)=>{R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
   function draw(P,speed,bank,mx,my,t){
     const [z,x0,y0]=at(P),out=P>3.4,x=out?0:x0,y=out?2:y0,calm=1-ss(1.7,1.95,P)*(1-ss(3.5,3.75,P));   /* from the door to the dunes: a steady camera, no sway, no tilt */
     const look=.35+.65*calm;
