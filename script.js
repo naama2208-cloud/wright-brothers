@@ -13,7 +13,7 @@ const q=$('quote');q.innerHTML=q.textContent.split(' ').map((w,i)=>`<span class=
 
 /* ===== the flight: scroll flies the camera forward; the three moments wait along the way =====
    Continuous like a camera move, but when you stop it settles softly on the nearest moment (no seasickness). */
-const M=[...document.querySelectorAll('.m')],LAST=M.length-1;let P=0,PT=0,B=0,lastIn=0,boost=0,S=0;
+const M=[...document.querySelectorAll('.m')],LAST=M.length-1;let P=0,PV=0,PT=0,B=0,lastIn=0,boost=0,S=0;
 const nudge=d=>{PT=cl(cl(PT+d,B-1,B+1),0,LAST);lastIn=performance.now()};   /* one gesture travels at most one moment */
 function go(n){PT=B=cl(Math.round(n),0,LAST);lastIn=0}
 addEventListener('wheel',e=>{e.preventDefault();if(!ready)return;const v=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
@@ -94,14 +94,17 @@ let bank=0,zf=0,pxs=0,pys=0,ready=false,t0=performance.now(),last=t0,airT=0,K=0,
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!ready){ready=true;document.body.classList.add('ready','at0')}
  if(lastIn&&now-lastIn>220){const d=PT-B;B=cl(Math.abs(d)>.06?B+Math.sign(d):B,0,LAST);PT=B;lastIn=0}   /* when the gesture ends, carry on to the next moment (or fall back) */
- const P0=P;P+=(PT-P)*Math.min(1,dt*3.4);if(Math.abs(PT-P)<1e-4)P=PT;const speed=Math.abs(P-P0)/Math.max(dt,1e-3);boost=Math.max(boost*(1-Math.min(1,dt*2)),Math.min(1,speed*.8));place();
- bank+=((PT-P)*7-bank)*Math.min(1,dt*2.2);$('stage').style.transform=`rotate(${cl(-bank,-6,6).toFixed(2)}deg)`;air.style.transform=`rotate(${cl(-bank*.6,-4,4).toFixed(2)}deg) scale(1.08)`;   /* the whole view banks into the turn, like a glider */
+ const P0=P;{const k=48,c=2*Math.sqrt(k);PV+=((PT-P)*k-PV*c)*dt;P+=PV*dt;if(Math.abs(PT-P)<1e-4&&Math.abs(PV)<1e-3){P=PT;PV=0}}   /* a spring: lifts off slowly, glides, lands softly */const speed=Math.abs(P-P0)/Math.max(dt,1e-3);boost=Math.max(boost*(1-Math.min(1,dt*2)),Math.min(1,speed*.8));place();
+ bank+=(PV*5-bank)*Math.min(1,dt*3);const sp=Math.min(1,Math.abs(PV)*.9);
+ $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7).toFixed(2)}deg) rotate(${cl(-bank,-9,9).toFixed(2)}deg)`;
+ air.style.transform=`rotate(${cl(-bank*.7,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
+ $('rush').style.opacity=sp.toFixed(3);
  K=Math.min(1,K+dt*.8);   /* the air simply fades in */
  const gust=.5+.28*Math.sin(now/1000*.37)+.16*Math.sin(now/1000*.91+1.3);
  $('vel').textContent='v '+(7+gust*9+boost*40).toFixed(1).padStart(4,'0')+' m/s';
  airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
- zf+=dt*.022+(P-P0)*1.8;   /* always flying in; scrolling flies further (or back) */
+ zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
  A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
