@@ -2,7 +2,8 @@
    One gesture = one moment. Between moments the wind rushes: the visitor is already flying. */
 const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
-function size(){W=innerWidth;H=innerHeight;A.size(W,H)}addEventListener('resize',size);size();
+const SKY=WB.makeSky($('sky'),document.querySelectorAll('.m').length);
+function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H)}addEventListener('resize',size);size();
 
 /* ===== who is invited: naamaschwarz.com/#eden ===== */
 const guest=decodeURIComponent(location.hash.slice(1)).replace(/[-_]/g,' ').trim();
@@ -96,9 +97,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(lastIn&&now-lastIn>220){const d=PT-B;B=cl(Math.abs(d)>.06?B+Math.sign(d):B,0,LAST);PT=B;lastIn=0}   /* when the gesture ends, carry on to the next moment (or fall back) */
  const P0=P;{const k=48,c=2*Math.sqrt(k);PV+=((PT-P)*k-PV*c)*dt;P+=PV*dt;if(Math.abs(PT-P)<1e-4&&Math.abs(PV)<1e-3){P=PT;PV=0}}   /* a spring: lifts off slowly, glides, lands softly */const speed=Math.abs(P-P0)/Math.max(dt,1e-3);boost=Math.max(boost*(1-Math.min(1,dt*2)),Math.min(1,speed*.8));place();
  bank+=(PV*5-bank)*Math.min(1,dt*3);const sp=Math.min(1,Math.abs(PV)*.9);
- $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7).toFixed(2)}deg) rotate(${cl(-bank,-9,9).toFixed(2)}deg)`;
+ $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7).toFixed(2)}deg) rotate(${cl(-bank*.5,-5,5).toFixed(2)}deg)`;
  air.style.transform=`rotate(${cl(-bank*.7,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
  $('rush').style.opacity=sp.toFixed(3);
+ SKY.draw(P,sp,bank,pxs,pys,now/1000);   /* the 3D sky you fly through */
  K=Math.min(1,K+dt*.8);   /* the air simply fades in */
  const gust=.5+.28*Math.sin(now/1000*.37)+.16*Math.sin(now/1000*.91+1.3);
  $('vel').textContent='v '+(7+gust*9+boost*40).toFixed(1).padStart(4,'0')+' m/s';
