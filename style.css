@@ -32,7 +32,8 @@ body.ready .brand,body.ready #step,body.ready .hud{opacity:1}
 @media (max-width:700px){#hudR{display:none}}
 
 
-/* the three moments */
+/* the three moments (positions are driven by the flight in script.js) */
+.m{transition:none!important;will-change:transform,opacity,filter}
 #stage{position:fixed;inset:0;z-index:2}
 .m{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--m)*2.2) var(--m) var(--m);
  opacity:0;visibility:hidden;transform:translate3d(60vw,0,0) scale(.92);filter:blur(14px);
