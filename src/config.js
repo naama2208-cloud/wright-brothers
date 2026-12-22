@@ -22,7 +22,7 @@ window.WB_CONFIG={
          grade: 'warm' | 'cool' (slate blue-grey) · air: 'none' | 'airflow' | 'sand' · bloomOut: leave through daylight
          curve: gentle concave panorama (0 = flat) · horizon: where the horizon sits (0–1), kept straight by the curve */
       {chapter:'workshop', src:'assets/journey/workshop.jpg', focus:[.6,.6],  from:1.04, to:1.55, grade:'warm', air:'none'},
-      {chapter:'windbox',  src:'assets/journey/windbox.jpg',  focus:[.5,.5],  from:1.04, to:1.35, grade:'cool', air:'airflow'},   /* ← put the wind box photo here (or a sequence) */
+      {chapter:'windbox',  src:'assets/journey/windbox.jpg',  focus:[.31,.66],from:1.04, to:1.6,  grade:'cool', air:'airflow'},   /* the camera moves into the mouth of the funnel */
       {chapter:'departure',src:'assets/journey/workshop.jpg', focus:[.46,.36],from:1.3,  to:3.2,  grade:'warm', air:'none', bloomOut:true},
       {chapter:'dunes',    src:'assets/journey/kittyhawk.jpg',focus:[.62,.42],from:1.06, to:1.3,  grade:'warm', air:'sand', curve:.06, horizon:.36}
     ],
