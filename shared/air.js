@@ -4,7 +4,7 @@ window.WB=window.WB||{};
 WB.makeAir=function(canvas,AS=.5){
 const FS=`precision highp float;
 uniform vec2 R,PX;uniform float T,K,Z;uniform vec4 Wg;uniform vec3 M;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float h(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}   /* sin-free hash: stays clean on Mac GPUs (the old one broke into speckles) */
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.45;}return s/.85;}
 float th(float v){float e=exp(2.*clamp(v,-9.,9.));return (e-1.)/(e+1.);}
