@@ -15,8 +15,8 @@ window.WB_CONFIG={
   scroll:{smoothing:5.5},          /* higher = follows the scroll faster; lower = softer, floatier */
 
   journey:{
-    on:false,                      /* false = no photo journey: the line → the declaration → the invitation, all in the air */
-    mode:'stills',
+    on:true,                       /* false = no photo journey: the line → the declaration → the invitation, all in the air */
+    mode:'world',                  /* 'world': the photos hang in the 3D air and you fly into each (one stop per photo) */
 
     stills:[
       /* each chapter = one slot. focus = where the camera moves toward (0–1 from top-left); zoom from → to.
@@ -24,7 +24,7 @@ window.WB_CONFIG={
          curve: gentle concave panorama (0 = flat) · horizon: where the horizon sits (0–1), kept straight by the curve */
       {chapter:'workshop', src:'assets/journey/workshop.jpg', focus:[.6,.6],  from:1.04, to:1.55, grade:'warm', air:'none'},
       {chapter:'windbox',  src:'assets/journey/windbox.jpg',  focus:[.31,.66],from:1.04, to:1.6,  grade:'cool', air:'airflow'},   /* the camera moves into the mouth of the funnel */
-      {chapter:'departure',src:'assets/journey/workshop.jpg', focus:[.46,.36],from:1.3,  to:3.2,  grade:'warm', air:'none', bloomOut:true},
+      {chapter:'departure',world:false,src:'assets/journey/workshop.jpg', focus:[.46,.36],from:1.3,  to:3.2,  grade:'warm', air:'none', bloomOut:true},
       {chapter:'dunes',    src:'assets/journey/kittyhawk.jpg',focus:[.62,.42],from:1.06, to:1.3,  grade:'warm', air:'sand', curve:.06, horizon:.36}
     ],
     crossfade:.22,                 /* share of each photo's stretch spent crossfading into the next */
