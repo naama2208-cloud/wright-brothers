@@ -33,7 +33,7 @@ addEventListener('keydown',e=>{if(!ready||tz.classList.contains('on'))return;
 /* each moment comes from far away, holds, then flies past you */
 function place(){M.forEach((el,i)=>{const r=P-i,a=Math.abs(r);
  if(a>=1){el.style.visibility='hidden';el.style.opacity=0;el.classList.remove('on');return}
- const sc=r<0?1+r*.6:1+r*2.2,op=r<0?cl(1+r*1.5,0,1):cl(1-r*1.8,0,1),bl=r<0?-r*9:r*14;
+ const sc=r<0?Math.pow(2,r*2.6):1+r*r*5+r*1.5,op=r<0?cl(1+r*1.35,0,1):cl(1-r*1.6,0,1),bl=r<0?-r*6:r*18;   /* from deep in the air, then past you */
  el.style.visibility='visible';el.style.opacity=op;el.style.filter=bl>.2?`blur(${bl.toFixed(1)}px)`:'none';
  el.style.transform=`translate3d(0,${(r*-3).toFixed(2)}vh,0) scale(${sc.toFixed(4)})`;
  if(a<.35&&!el.classList.contains('on')){el.classList.add('on');if(el.id==='m2')typeDecl()}else if(a>.6)el.classList.remove('on')});
@@ -81,7 +81,7 @@ function inkOf(x,y,el){const g=A.gl;if(!g)return;g.readPixels(cl(x*A.AS|0,0,air.
  const lum=(.2126*px[0]+.7152*px[1]+.0722*px[2])/255,k=lum>(el.dataset.ink==='dark'?.5:.62)?'dark':'light';
  if(el.dataset.ink!==k){el.dataset.ink=k;return k}}
 function sampleInk(){
- document.querySelectorAll('.ink,.quote .w,.type .w').forEach(el=>{const r=el.getBoundingClientRect();if(!r.width)return;
+ document.querySelectorAll('.ink').forEach(el=>{const r=el.getBoundingClientRect();if(!r.width)return;
   const k=inkOf(r.left+r.width/2,r.top+r.height/2,el);if(k)el.style.color=INK[k]});
  const r=rsvp.getBoundingClientRect();if(r.width){const k=inkOf(r.left+r.width/2,r.top+r.height/2,rsvp);if(k){rsvp.style.background=INK[k];rsvp.style.color=INK[k==='dark'?'light':'dark']}}
  const k=inkOf(cx,cy,cur);if(k)cur.style.color=INK[k];
@@ -89,18 +89,19 @@ function sampleInk(){
 
 
 /* ===== the loop ===== */
-let zf=0,pxs=0,pys=0,ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;
+let bank=0,zf=0,pxs=0,pys=0,ready=false,t0=performance.now(),last=t0,airT=0,K=0,tick=0;
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!ready){ready=true;document.body.classList.add('ready','at0')}
  if(lastIn&&now-lastIn>220){const d=PT-B;B=cl(Math.abs(d)>.06?B+Math.sign(d):B,0,LAST);PT=B;lastIn=0}   /* when the gesture ends, carry on to the next moment (or fall back) */
  const P0=P;P+=(PT-P)*Math.min(1,dt*3.4);if(Math.abs(PT-P)<1e-4)P=PT;const speed=Math.abs(P-P0)/Math.max(dt,1e-3);boost=Math.max(boost*(1-Math.min(1,dt*2)),Math.min(1,speed*.8));place();
+ bank+=((PT-P)*7-bank)*Math.min(1,dt*2.2);$('stage').style.transform=`rotate(${cl(-bank,-6,6).toFixed(2)}deg)`;air.style.transform=`rotate(${cl(-bank*.6,-4,4).toFixed(2)}deg) scale(1.08)`;   /* the whole view banks into the turn, like a glider */
  K=Math.min(1,K+dt*.8);   /* the air simply fades in */
  const gust=.5+.28*Math.sin(now/1000*.37)+.16*Math.sin(now/1000*.91+1.3);
  $('vel').textContent='v '+(7+gust*9+boost*40).toFixed(1).padStart(4,'0')+' m/s';
  airT+=dt*(still?.2:(.45+gust*.9)+boost*3);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
- zf+=dt*.05+(P-P0)*1.2;   /* always flying in; scrolling flies further (or back) */
+ zf+=dt*.05+(P-P0)*2.6;   /* always flying in; scrolling flies further (or back) */
  A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys);
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
