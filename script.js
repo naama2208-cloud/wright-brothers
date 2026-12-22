@@ -34,6 +34,10 @@ const ticks=[...rail.querySelectorAll('button')];
 $('snd').onclick=e=>{e.stopPropagation();const on=SND.toggle();$('snd').textContent=on?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',on)};
 /* each moment comes from far away, holds, then flies past you */
 function place(){M.forEach(el=>{const r=P-(+el.dataset.at),a=Math.abs(r);
+ if(WORLD&&el.id==='m3'){   /* the ending: once the dunes have settled, the invitation rises gently into place (no flying in) */
+  const k=cl((P-(LAST-.38))/.33,0,1),e=k*k*(3-2*k);
+  el.style.visibility=e>0?'visible':'hidden';el.style.opacity=e.toFixed(3);el.style.filter=e<.98?`blur(${((1-e)*5).toFixed(1)}px)`:'none';
+  el.style.transform=`translate3d(0,${((1-e)*26).toFixed(1)}px,0)`;el.classList.toggle('on',e>.5);return}
  if(a>=1){el.style.visibility='hidden';el.style.opacity=0;el.classList.remove('on');return}
  const sc=r<0?Math.pow(2,r*2.6):1+r*r*5+r*1.5,op=r<0?cl(1+r*1.35,0,1):cl(1-r*1.6,0,1),bl=r<0?-r*6:r*18;   /* from deep in the air, then past you */
  el.style.visibility='visible';el.style.opacity=op;el.style.filter=bl>.2?`blur(${bl.toFixed(1)}px)`:'none';

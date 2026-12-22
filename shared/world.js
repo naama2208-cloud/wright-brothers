@@ -15,10 +15,10 @@ WB.makeWorld=function(canvas,J){
   const find=c=>J.stills.find(s=>s.chapter===c);
 
   /* ---------- where things are (z goes forward into the screen as negative) ---------- */
-  const Z={door:-580,shop:-740,dunes:-905};
+  const Z={door:-580,shop:-740,dunes:-870};
   /* scroll → camera: [P, z, x, y]. Stops: 0 line · 1 declaration · 2 the door · 3 deep in the workshop · 4 the dunes + invitation */
   /* at the door the camera holds still while the doors swing open (2 → 2.35), then walks in through them and on down the room */
-  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,0],[2.35,-523,0,0],[2.75,-606,0,0],[3,-648,-5,9],[3.3,-718,-13,24],[3.55,-752,0,2],[4,-812,0,3]];
+  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,0],[2.35,-523,0,0],[2.75,-606,0,0],[3,-648,-5,9],[3.3,-718,-13,24],[3.45,-738,-4,8],[3.6,-752,0,2],[4,-790,0,3]];
   /* smooth through all the points (monotone cubic): the camera never slows to a stop between them, and never overshoots */
   const TANG=[1,2,3].map(c=>{const n=PATH.length,d=[],m=[];
     for(let i=0;i<n-1;i++)d.push((PATH[i+1][c]-PATH[i][c])/(PATH[i+1][0]-PATH[i][0]));
@@ -65,7 +65,7 @@ WB.makeWorld=function(canvas,J){
   function sheet(st,w,relief,zBase,feather){const mat=new T.ShaderMaterial({uniforms:{map:{value:L.load(st.src)},dep:{value:L.load(st.depth||st.src.replace('.jpg','-depth.png'))},
       relief:{value:relief},fogC:{value:new T.Color(BLUE)},alpha:{value:0},feather:{value:feather},dim:{value:0},aMask:{value:0},aRect:{value:new T.Vector4(0,0,0,0)}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:true});
     const m=new T.Mesh(new T.PlaneGeometry(w,w*756/1344,160,90),mat);m.position.set(0,0,zBase);m.renderOrder=-1;scene.add(m);return m}
-  const shop=sheet(find('workshop'),330,78,Z.shop,.6),dunes=sheet(find('dunes'),260,30,Z.dunes,.15);
+  const shop=sheet(find('workshop'),330,78,Z.shop,.6),dunes=sheet(find('dunes'),400,30,Z.dunes,.12);   /* big and close: it fills the view from the moment you step out */
 
   const size=(w,h)=>{R.setPixelRatio(Math.min(devicePixelRatio,1.25));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
   function draw(P,speed,bank,mx,my,t){
