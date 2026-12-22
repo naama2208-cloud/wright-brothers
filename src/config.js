@@ -15,6 +15,7 @@ window.WB_CONFIG={
   scroll:{smoothing:5.5},          /* higher = follows the scroll faster; lower = softer, floatier */
 
   journey:{
+    on:false,                      /* false = no photo journey: the line → the declaration → the invitation, all in the air */
     mode:'stills',
 
     stills:[

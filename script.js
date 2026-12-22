@@ -3,10 +3,10 @@
    Everything you can tune lives in src/config.js. */
 const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
-const CFG=WB_CONFIG,ST=CFG.stops,J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
+const CFG=WB_CONFIG,JON=CFG.journey.on!==false,ST=JON?CFG.stops:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
 /* depth mode reuses the WebGL photo walk, with a straight-ahead path built from the stills */
 if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
-const SKY=WB.makeSky($('sky'),2),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
+const SKY=WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
 function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H);SC.size(W,H)}addEventListener('resize',size);size();
 
 /* ===== who is invited: naamaschwarz.com/#eden ===== */
@@ -18,14 +18,14 @@ const q=$('quote');q.innerHTML=q.textContent.split(' ').map((w,i)=>`<span class=
 
 /* ===== the flight: scroll flies the camera forward; the three moments wait along the way =====
    Continuous like a camera move, but when you stop it settles softly on the nearest moment (no seasickness). */
-const M=[...document.querySelectorAll('.m')],LAST=ST.invitation;let P=0,PV=0,PT=0,boost=0,S=0;
+const M=[...document.querySelectorAll('.m')],LAST=ST.invitation;$('m3').dataset.at=LAST;let P=0,PV=0,PT=0,boost=0,S=0;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 $('scroll').style.height=`${(LAST+1)*100}vh`;   /* one screen of scroll per stop */
 const stopY=n=>cl(n,0,LAST)*innerHeight;
 function go(n){scrollTo({top:stopY(Math.round(n)),behavior:'smooth'})}
 /* chapter ticks: the line, the declaration, each journey chapter, the invitation */
-const NCH=SC.chapters.length,TICKS=[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation];
-const rail=$('rail'),labels=['The line','The declaration',...SC.chapters,'The invitation'];
+const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:[ST.quote,ST.declaration,ST.invitation];
+const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:['The line','The declaration','The invitation'];
 TICKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.style.top=`${t/LAST*100}%`;b.setAttribute('aria-label',labels[i]);
  b.onclick=e=>{e.stopPropagation();scrollTo({top:t*innerHeight,behavior:'smooth'})};rail.appendChild(b)});
 const ticks=[...rail.querySelectorAll('button')];
@@ -98,7 +98,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7).toFixed(2)}deg) rotate(${cl(-bank*.5,-5,5).toFixed(2)}deg)`;
  air.style.transform=`rotate(${cl(-bank*.7,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
  $('rush').style.opacity=sp.toFixed(3);
- const ja=cl((P-1.25)/.75,0,1);document.body.classList.toggle('journey',P>1.55&&P<LAST-.45);
+ const ja=JON?cl((P-1.25)/.75,0,1):0;document.body.classList.toggle('journey',P>1.55&&P<LAST-.45);
  $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1)SKY.draw(P,sp,bank,pxs,pys,now/1000);   /* the 3D sky you fly through */
  const js=cl((P-J0)/(J1-J0),0,1);   /* 0…1 through the journey */
  rail.style.setProperty('--p',(P/LAST).toFixed(4));let near=0;TICKS.forEach((t,i)=>{if(Math.abs(P-t)<Math.abs(P-TICKS[near]))near=i});ticks.forEach((b,i)=>b.classList.toggle('here',i===near));
