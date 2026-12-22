@@ -18,7 +18,7 @@ WB.makeWorld=function(canvas,J){
   const Z={door:-580,shop:-740,dunes:-870};
   /* scroll → camera: [P, z, x, y]. Stops: 0 line · 1 declaration · 2 the door · 3 deep in the workshop · 4 the dunes + invitation */
   /* at the door the camera holds still while the doors swing open (2 → 2.35), then walks in through them and on down the room */
-  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,0],[2.35,-523,0,0],[2.75,-606,0,0],[3,-648,-5,9],[3.3,-718,-13,24],[3.45,-738,-4,8],[3.6,-752,0,2],[4,-790,0,3]];
+  const PATH=[[0,0,0,0],[1,-260,0,0],[2,-520,0,0],[2.35,-523,0,0],[2.75,-606,0,0],[3,-648,-5,9],[3.3,-718,-13,24],[3.45,-738,-13,24],[3.6,-752,-13,24],[4,-790,-13,24]];
   /* smooth through all the points (monotone cubic): the camera never slows to a stop between them, and never overshoots */
   const TANG=[1,2,3].map(c=>{const n=PATH.length,d=[],m=[];
     for(let i=0;i<n-1;i++)d.push((PATH[i+1][c]-PATH[i][c])/(PATH[i+1][0]-PATH[i][0]));
@@ -32,7 +32,7 @@ WB.makeWorld=function(canvas,J){
   /* ---------- clouds: only in the open air before the door ---------- */
   const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),im=g.createImageData(256,256);
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const puffs=[...Array(46)].map(()=>({x:128+(rnd()-.5)*150,y:128+(rnd()-.5)*70,r:26+rnd()*58}));
+  const puffs=[...Array(46)].map(()=>({x:128+(rnd()-.5)*110,y:128+(rnd()-.5)*50,r:22+rnd()*44}));   /* every puff stays inside the texture: no hard cut edges */
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){let a=0;for(const p of puffs){const d=Math.hypot(x-p.x,y-p.y)/p.r;if(d<1){const k=1-d;a+=.22*k*k*(3-2*k)}}
     const o=(y*256+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=255;im.data[o+3]=Math.min(255,a*255)}
   g.putImageData(im,0,0);const ctex=new T.CanvasTexture(cv);ctex.minFilter=T.LinearMipmapLinearFilter;
@@ -69,7 +69,7 @@ WB.makeWorld=function(canvas,J){
 
   const size=(w,h)=>{R.setPixelRatio(Math.min(devicePixelRatio,1.25));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
   function draw(P,speed,bank,mx,my,t){
-    const [z,x,y]=at(P),calm=1-ss(1.7,1.95,P)*(1-ss(3.5,3.75,P));   /* from the door to the dunes: a steady camera, no sway, no tilt */
+    const [z,x0,y0]=at(P),out=P>3.4,x=out?0:x0,y=out?2:y0,calm=1-ss(1.7,1.95,P)*(1-ss(3.5,3.75,P));   /* from the door to the dunes: a steady camera, no sway, no tilt */
     const look=.35+.65*calm;
     cam.position.set(x+mx*10*look+Math.sin(t*.4)*1.2*calm,y+my*6*look+Math.sin(t*.53)*calm,z);
     cam.rotation.set((my*.03+speed*.04)*calm,-mx*.05*look,bank*.06*calm);

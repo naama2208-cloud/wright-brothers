@@ -19,7 +19,7 @@ WB.makeSky=function(canvas,STOPS,PHOTOS=[]){
   /* computed pixel by pixel (canvas gradients are dithered by the browser, and that dither turned into coloured specks when a cloud was enlarged) */
   const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),im=g.createImageData(256,256);
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const puffs=[...Array(46)].map(()=>({x:128+(rnd()-.5)*150,y:128+(rnd()-.5)*70,r:26+rnd()*58}));
+  const puffs=[...Array(46)].map(()=>({x:128+(rnd()-.5)*110,y:128+(rnd()-.5)*50,r:22+rnd()*44}));   /* every puff stays inside the texture: no hard cut edges */
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){let a=0;
     for(const p of puffs){const d=Math.hypot(x-p.x,y-p.y)/p.r;if(d<1){const k=1-d;a+=.22*k*k*(3-2*k)}}
     const o=(y*256+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=255;im.data[o+3]=Math.min(255,a*255)}
