@@ -21,13 +21,19 @@ vec3 field(vec2 p,float y,vec2 g0){
  vec2 b=vec2(fbm(q+3.5*a+vec2(1.7,9.2)+T*.05),fbm(q+3.5*a+vec2(8.3,2.8)-T*.04));
  vec2 qb=q+3.*b;float f=fbm(qb);
  /* light it like a sculpted surface: the folds catch the light */
- float e=.012;vec3 nn=normalize(vec3(-(fbm(qb+vec2(e,0.))-f)/e*.15,-(fbm(qb+vec2(0.,e))-f)/e*.15,1.)); /* smooth normals from the field itself */
+ float e=.012;vec3 nn=normalize(vec3(-(fbm(qb+vec2(e,0.))-f)/e*.2,-(fbm(qb+vec2(0.,e))-f)/e*.2,1.)); /* smooth normals from the field itself */
  vec3 L=normalize(vec3(-.4,.6,.7));float dif=max(dot(nn,L),0.);float spec=pow(max(dot(reflect(-L,nn),vec3(0,0,1)),0.),14.);
  float g=pow(clamp((g0.x-.15)/.85,0.,1.),1.05);
  float v=clamp(f*.9+.8*g-.42+.12*(b.x-.5),0.,1.);
  vec3 c=pal(v)*(.7+.46*dif)+spec*.3*vec3(1.,.97,.92);
  /* fine flow lines inside the fluid, like data */
- float rid=1.-abs(2.*fract(f*5.+b.y*1.5)-1.);c+=smoothstep(.965,1.,rid)*.045*vec3(.85,.9,1.);
+ float rid=1.-abs(2.*fract(f*5.+b.y*1.5)-1.);c+=smoothstep(.96,1.,rid)*.08*vec3(.75,.8,1.);
+ /* AIR TEXTURE: filaments combed along the flow, finer streamlines, and a smoky grain — so the air is felt, not just seen */
+ float fil=fbm(qb*vec2(7.,1.6)+b*5.+vec2(0.,T*.04));                        /* long fibres, stretched by the same warp */
+ float lum=dot(c,vec3(.3,.59,.11));
+ c*=.88+.26*fil;c+=smoothstep(.5,.88,fil)*mix(.11,.05,lum)*vec3(.55,.6,1.);   /* fibres show in the deep blue too */
+ float rid2=1.-abs(2.*fract(f*13.+b.x*3.+fil*.8)-1.);c+=smoothstep(.97,1.,rid2)*mix(.09,.05,lum)*vec3(.7,.75,1.);  /* thin streamlines */
+ c*=.96+.08*n(qb*38.+T*.2);                                              /* smoke grain */
  return c;}
 /* FLIGHT: the camera flies forward into the air (Z). Two copies of the field, one twice the size of the other,
    endlessly zoom toward you and cross-fade: an infinite flight through the same air. Near layers follow the mouse more. */
