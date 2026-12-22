@@ -3,7 +3,7 @@
 window.WB=window.WB||{};
 WB.makeAir=function(canvas,AS=.5){
 const FS=`precision highp float;
-uniform vec2 R,PX;uniform float T,K,Z;uniform vec4 Wg;uniform vec3 M;
+uniform vec2 R,PX;uniform float T,K,Z,MIST;uniform vec4 Wg;uniform vec3 M;
 float h(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}   /* sin-free hash: stays clean on Mac GPUs (the old one broke into speckles) */
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.45;}return s/.85;}
@@ -43,15 +43,16 @@ void main(){vec2 p=gl_FragCoord.xy,ctr=R*.5;
   vec2 pc=(p-ctr-PX*R.y*.06*t)/sc+ctr+vec2(sin(id*1.7),cos(id*2.3))*R.y*.9;
   float w=sin(3.14159*t);acc+=field(pc,pc.y-dm,g0)*w;ws+=w;}
  vec3 c=acc/max(ws,1e-3);
+ float lm=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(.86,.87,.89)+(lm-.5)*.12,MIST);   /* the blue air turns into the morning mist around the workshop */
  c=mix(C(10.,10.,110.),c,K);
  gl_FragColor=vec4(c,1.);}`;   /* no grain: no dots */
 const ga=canvas.getContext('webgl');let W=0,H=0;const U={};
 if(ga){const sh=(t,src)=>{const s=ga.createShader(t);ga.shaderSource(s,src);ga.compileShader(s);return s},pr=ga.createProgram();
  ga.attachShader(pr,sh(ga.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));ga.attachShader(pr,sh(ga.FRAGMENT_SHADER,FS));ga.linkProgram(pr);ga.useProgram(pr);
  ga.bindBuffer(ga.ARRAY_BUFFER,ga.createBuffer());ga.bufferData(ga.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),ga.STATIC_DRAW);ga.enableVertexAttribArray(0);ga.vertexAttribPointer(0,2,ga.FLOAT,false,0,0);
- ['R','T','K','Wg','M','Z','PX'].forEach(k=>U[k]=ga.getUniformLocation(pr,k))}
+ ['R','T','K','Wg','M','Z','PX','MIST'].forEach(k=>U[k]=ga.getUniformLocation(pr,k))}
 return {gl:ga,AS,
  size(w,h){W=w;H=h;canvas.width=W*AS|0;canvas.height=H*AS|0;if(ga)ga.viewport(0,0,canvas.width,canvas.height)},
- draw(T,K,wing,m,z=0,px=0,py=0){if(!ga)return;ga.uniform1f(U.Z,z);ga.uniform2f(U.PX,px,py);ga.uniform2f(U.R,canvas.width,canvas.height);ga.uniform1f(U.T,T);ga.uniform1f(U.K,K);
+ draw(T,K,wing,m,z=0,px=0,py=0,mist=0){if(!ga)return;ga.uniform1f(U.Z,z);ga.uniform1f(U.MIST,mist);ga.uniform2f(U.PX,px,py);ga.uniform2f(U.R,canvas.width,canvas.height);ga.uniform1f(U.T,T);ga.uniform1f(U.K,K);
   ga.uniform4f(U.Wg,wing.x*AS,(H-wing.y)*AS,wing.rx*AS,wing.ry*AS);ga.uniform3f(U.M,m.x*AS,(H-m.y)*AS,m.on?1:0);ga.drawArrays(ga.TRIANGLES,0,3)}};
 };

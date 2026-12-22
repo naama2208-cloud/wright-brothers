@@ -9,7 +9,7 @@ WB.makeWorld=function(canvas,J){
   const none={size(){},draw(){return{bloom:0}}};if(!window.THREE)return none;
   const T=THREE;let R;try{R=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'})}catch(e){return none}
   R.setClearColor(0x000000,0);
-  const BLUE=0x1a1aa8,scene=new T.Scene();scene.fog=new T.Fog(BLUE,80,560);
+  const BLUE=0x1a1aa8,MISTC=new T.Color(0xdcdde0),scene=new T.Scene();scene.fog=new T.Fog(BLUE,80,560);
   const cam=new T.PerspectiveCamera(58,1,.5,1200),L=new T.TextureLoader();
   const ss=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k)};
   const find=c=>J.stills.find(s=>s.chapter===c);
@@ -38,7 +38,7 @@ WB.makeWorld=function(canvas,J){
   g.putImageData(im,0,0);const ctex=new T.CanvasTexture(cv);ctex.minFilter=T.LinearMipmapLinearFilter;
   const tints=[0x9cc0f4,0x7aa6ee,0x4f86e6,0xe9dcc6,0xbcd0ee],clouds=[];
   function cloud(x,y,z,s,o){const m=new T.SpriteMaterial({map:ctex,color:tints[(Math.abs(x*7+z)|0)%tints.length],transparent:true,depthWrite:false,opacity:o,fog:true});
-    const sp=new T.Sprite(m);sp.position.set(x,y,z);sp.scale.set(s*1.7,s,1);sp.userData={o,ph:rnd()*6.28};scene.add(sp);clouds.push(sp)}
+    const sp=new T.Sprite(m);sp.position.set(x,y,z);sp.scale.set(s*1.7,s,1);sp.userData={o,ph:rnd()*6.28,base:m.color.clone()};scene.add(sp);clouds.push(sp)}
   for(let z=60;z>Z.door+70;z-=16){const side=rnd()<.5?-1:1;cloud(side*(48+rnd()*150),-40+rnd()*90,z,40+rnd()*80,.18+rnd()*.2)}
   for(let z=Z.door-10;z>Z.door-400;z-=22){const side=rnd()<.5?-1:1;cloud(side*(60+rnd()*160),-30+rnd()*80,z,60+rnd()*90,.2)}   /* the air around the door, seen past its edges */
   for(let i=0;i<2;i++)for(let k=0;k<3;k++)cloud((rnd()-.5)*70,(rnd()-.5)*30,-(i+.5)*260+(k-1)*14,70+rnd()*50,.32);   /* banks between the line, the declaration and the door */
@@ -64,7 +64,7 @@ WB.makeWorld=function(canvas,J){
   function sheet(st,w,relief,zBase,feather){const mat=new T.ShaderMaterial({uniforms:{map:{value:L.load(st.src)},dep:{value:L.load(st.depth||st.src.replace('.jpg','-depth.png'))},
       relief:{value:relief},fogC:{value:new T.Color(BLUE)},alpha:{value:0},feather:{value:feather},dim:{value:0},aMask:{value:0},aRect:{value:new T.Vector4(0,0,0,0)},hole:{value:0},cut:{value:new T.Vector4(0,0,0,0)}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:true});
     const m=new T.Mesh(new T.PlaneGeometry(w,w*756/1344,160,90),mat);m.position.set(0,0,zBase);m.renderOrder=-1;scene.add(m);return m}
-  const facade=sheet({src:'assets/journey/facade.jpg'},FW,6,Z.door,1.6);facade.material.uniforms.hole.value=1;facade.material.uniforms.cut.value.set(DOOR.u0,DOOR.v0,DOOR.u1,DOOR.v1);
+  const facade=sheet({src:'assets/journey/facade.jpg'},FW,6,Z.door,2.6);facade.material.uniforms.hole.value=1;facade.material.uniforms.cut.value.set(DOOR.u0,DOOR.v0,DOOR.u1,DOOR.v1);
   const shop=sheet(find('workshop'),330,78,Z.shop,.6),dunes=sheet(find('dunes'),400,30,Z.dunes,.12);   /* big and close: it fills the view from the moment you step out */
 
   const size=(w,h)=>{R.setPixelRatio(Math.min(devicePixelRatio,1.25));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
@@ -85,7 +85,10 @@ WB.makeWorld=function(canvas,J){
     shop.material.uniforms.alpha.value=ss(1.9,2.1,P)*(1-ss(3.32,3.46,P));   /* already there behind the doors before they open */
     dunes.material.uniforms.alpha.value=ss(3.38,3.6,P);dunes.material.uniforms.dim.value=ss(3.7,4,P)*.6;
     for(const c of clouds){const dz=c.position.z-cam.position.z,near=Math.min(1,Math.abs(dz)/40);c.material.opacity=c.userData.o*(.35+.65*near)*(dz>8?0:1)*(1-ss(2.2,2.5,P))}
+    /* mist: the world around the workshop turns from blue air to pale morning fog, so the building stands in its own weather */
+    const mist=ss(1.35,1.95,P);scene.fog.color.setHex(BLUE).lerp(MISTC,mist);facade.material.uniforms.fogC.value.copy(scene.fog.color);
+    for(const c of clouds)c.material.color.copy(c.userData.base).lerp(MISTC,mist*.85);
     R.render(scene,cam);
-    return{bloom:ss(3.14,3.36,P)*(1-ss(3.4,3.66,P)),calm}}   /* the light of the open back door */
+    return{bloom:ss(3.14,3.36,P)*(1-ss(3.4,3.66,P)),calm,mist:ss(1.35,1.95,P)}}   /* the light of the open back door */
   return{size,draw};
 };
