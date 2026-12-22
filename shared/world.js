@@ -49,8 +49,8 @@ WB.makeWorld=function(canvas,J){
   const doorGroup=new T.Group();doorGroup.position.set(DX,DY,Z.door+.6);scene.add(doorGroup);
   function leaf(src,side){const p=new T.Group();p.position.x=side*DW/2;doorGroup.add(p);
     const tex=L.load(src);tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=R.capabilities.getMaxAnisotropy();
-    const m=new T.Mesh(new T.PlaneGeometry(DW/2,DH),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.x=-side*DW/4;p.add(m);return p}
-  const leftLeaf=leaf('assets/journey/door-left.jpg',-1),rightLeaf=leaf('assets/journey/door-right.jpg',1);
+    const m=new T.Mesh(new T.PlaneGeometry(DW/2,DH),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false}));m.position.x=-side*DW/4;p.add(m);leaves.push(m);return p}
+  const leaves=[];const leftLeaf=leaf('assets/journey/door-left.jpg',-1),rightLeaf=leaf('assets/journey/door-right.jpg',1);
 
   /* ---------- the photographs as deep reliefs ---------- */
   const VS=`uniform sampler2D dep;uniform float relief;varying vec2 vUv;varying float vFog;
@@ -58,6 +58,7 @@ WB.makeWorld=function(canvas,J){
   const FS=`uniform sampler2D map;uniform vec3 fogC;uniform float alpha,feather,dim,aMask,hole;uniform vec4 aRect,cut;varying vec2 vUv;varying float vFog;
     void main(){if(hole>.5&&vUv.x>cut.x&&vUv.x<cut.z&&1.-vUv.y>cut.y&&1.-vUv.y<cut.w)discard;   /* the doorway: the real doors are drawn there instead */
       vec3 c=texture2D(map,vUv).rgb;float fw=.08*max(1.,feather),e=mix(1.,smoothstep(0.,fw,vUv.x)*smoothstep(1.,1.-fw,vUv.x)*smoothstep(0.,fw*1.3,vUv.y)*smoothstep(1.,1.-fw*1.3,vUv.y),min(1.,feather));
+      if(feather>1.){vec2 q=vUv*vec2(6.,4.);vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c2=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);float n=mix(mix(a,b,f.x),mix(c2,d,f.x),f.y);e=smoothstep(.05,1.,e*1.3-(n-.35)*.9*(1.-e));}   /* mist eats the edges unevenly: no straight sides */
       c*=1.-dim*(.55-.25*vUv.y);   /* under the invitation the scene darkens a little (more at the top, where the words are) */
       vec2 f=gl_FragCoord.xy;float hole=step(aRect.x,f.x)*step(f.x,aRect.z)*step(aRect.y,f.y)*step(f.y,aRect.w);   /* until you step through, the room is seen only inside the doorway */
       gl_FragColor=vec4(mix(c,fogC,vFog*.9),e*alpha*mix(1.,hole,aMask));}`;
@@ -76,7 +77,7 @@ WB.makeWorld=function(canvas,J){
     const fov=58+speed*12*calm;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
     /* the facade: hold still while its doors swing open inward, then walk through */
     const open=ss(2.02,2.35,P);leftLeaf.rotation.y=open*1.55;rightLeaf.rotation.y=-open*1.55;
-    facade.material.uniforms.alpha.value=ss(.9,1.6,P)*(1-ss(2.62,2.72,P));doorGroup.visible=P<2.72;
+    const fa=ss(1.55,1.98,P)*(1-ss(2.62,2.72,P));facade.material.uniforms.alpha.value=fa;for(const l of leaves)l.material.opacity=ss(1.55,1.98,P);   /* the house only comes out of the mist once the letter has gone */doorGroup.visible=P<2.72;
     /* the doorway's rectangle on screen (device pixels), so the room shows only through it until you pass */
     const buf=R.getDrawingBufferSize(new T.Vector2()),pts=[[-DW/2,-DH/2],[DW/2,DH/2]].map(([dx,dy])=>{const v=new T.Vector3(DX+dx,DY+dy,Z.door).project(cam);return[(v.x*.5+.5)*buf.x,(v.y*.5+.5)*buf.y]});
     shop.material.uniforms.aRect.value.set(Math.min(pts[0][0],pts[1][0]),Math.min(pts[0][1],pts[1][1]),Math.max(pts[0][0],pts[1][0]),Math.max(pts[0][1],pts[1][1]));

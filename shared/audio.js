@@ -2,7 +2,7 @@
    air    : the open air of the first screens (soft moving wind)
    room   : a quiet wooden room (low room tone, now and then a faint creak)
    hum    : the wind box (a muffled, steady air hum)
-   coast  : the dunes (gusting coastal wind and distant surf)
+   coast  : the dunes (gusting open wind, no surf)
    Any of them can be replaced by a looping mp3: set its path in src/config.js → audio.
    WB.makeAudio(cfg) → { toggle() → on?, set(weights {air,room,hum,coast}) } — nothing plays until the visitor turns it on. */
 window.WB=window.WB||{};
@@ -21,9 +21,18 @@ WB.makeAudio=function(cfg){
     ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
     const pink=noiseBuffer('pink'),brown=noiseBuffer('brown');
     for(const k of ['air','room','hum','coast']){bus[k]=ac.createGain();bus[k].gain.value=0;bus[k].connect(master)}
-    if(A.air)mp3(A.air,bus.air);else{   /* soft moving wind */
-      const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=500;f.Q.value=.6;src(pink).connect(f);
-      const g=ac.createGain();g.gain.value=.35;f.connect(g).connect(bus.air);lfo(.07,220,f.frequency);lfo(.11,.15,g.gain)}
+    /* wind: noise through two moving bands plus a faint whistle, driven by random gusts (never a regular swell, which reads as sea) */
+    const gusts=(params,lo,hi,tmin,tmax)=>{const step=()=>{if(!ac)return;const t=ac.currentTime,d=tmin+Math.random()*(tmax-tmin),v=lo+Math.random()*(hi-lo);
+      for(const [p,k,b] of params)p.setTargetAtTime(b+v*k,t,d*.45);setTimeout(step,d*1000)};step()};
+    function wind(out,level,bright){
+      const b1=ac.createBiquadFilter();b1.type='bandpass';b1.Q.value=.9;b1.frequency.value=380*bright;src(pink).connect(b1);
+      const b2=ac.createBiquadFilter();b2.type='bandpass';b2.Q.value=1.6;b2.frequency.value=900*bright;src(pink).connect(b2);
+      const wh=ac.createBiquadFilter();wh.type='bandpass';wh.Q.value=18;wh.frequency.value=1100*bright;src(pink).connect(wh);
+      const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=140;
+      const g1=ac.createGain(),g2=ac.createGain(),gw=ac.createGain();g1.gain.value=.5*level;g2.gain.value=.25*level;gw.gain.value=0;
+      b1.connect(g1).connect(hp);b2.connect(g2).connect(hp);wh.connect(gw).connect(hp);hp.connect(out);
+      gusts([[g1.gain,.55*level,.15*level],[g2.gain,.4*level,.05*level],[gw.gain,.35*level,0],[b1.frequency,260*bright,300*bright],[b2.frequency,700*bright,650*bright],[wh.frequency,500*bright,950*bright]],0,1,1.2,4.5)}
+    if(A.air)mp3(A.air,bus.air);else wind(bus.air,1,1);
     if(A.room)mp3(A.room,bus.room);else{   /* room tone + creaks */
       const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=220;src(brown).connect(f);const g=ac.createGain();g.gain.value=.5;f.connect(g).connect(bus.room);
       const creak=()=>{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),cg=ac.createGain(),bp=ac.createBiquadFilter();
@@ -33,10 +42,7 @@ WB.makeAudio=function(cfg){
     if(A.hum)mp3(A.hum,bus.hum);else{   /* muffled air hum */
       const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=380;src(pink).connect(f);const g=ac.createGain();g.gain.value=.55;f.connect(g).connect(bus.hum);
       const o=ac.createOscillator();o.frequency.value=58;const og=ac.createGain();og.gain.value=.05;o.connect(og).connect(bus.hum);o.start();lfo(.3,.02,og.gain)}
-    if(A.coast)mp3(A.coast,bus.coast);else{   /* gusting wind + distant surf */
-      const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=800;f.Q.value=.5;src(pink).connect(f);const g=ac.createGain();g.gain.value=.3;f.connect(g).connect(bus.coast);
-      lfo(.05,500,f.frequency);lfo(.13,.18,g.gain);
-      const s=ac.createBiquadFilter();s.type='lowpass';s.frequency.value=420;src(brown).connect(s);const sg=ac.createGain();sg.gain.value=.25;s.connect(sg).connect(bus.coast);lfo(.09,.2,sg.gain)}
+    if(A.coast)mp3(A.coast,bus.coast);else wind(bus.coast,1.1,.85);   /* open dunes: the same wind, a little lower and fuller — no surf */
   }
   return{
     get on(){return on},
