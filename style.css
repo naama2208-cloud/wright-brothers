@@ -128,7 +128,7 @@ body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
 .brand{top:var(--m);left:var(--m)}
 .brand svg{width:clamp(30px,2.6vw,40px);height:auto;margin:0;display:block}   /* the arrow lies down: a wing seen from the front; on the same margins as the corner readouts */
 #m1,#m2,#m3{align-items:center;text-align:center}
-#m1 .quote{max-width:10.6em;margin:0 auto;text-align:center;color:var(--fg)}
+#m1 .quote{max-width:8.6em;margin:0 auto;text-align:center;color:var(--fg)}
 #m1 .quote .w{color:var(--fg)!important}
 .decl{display:flex;flex-direction:column;align-items:center;max-width:min(663px,90vw)}
 .decl .kick{margin-bottom:clamp(40px,6vh,70px)}
@@ -137,7 +137,5 @@ body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
 .decl .sign{flex-direction:column;align-items:flex-end;gap:0;align-self:flex-end;font-size:clamp(30px,3.05vw,52px);line-height:1.2;color:var(--fg)}
 #stage{transform-origin:50% 50%;will-change:transform}
 
-/* La Mericana (Adobe Fonts, kit ijk5znf) for the big lines — 22.12 */
-:root{--display:'la-mericana','Cormorant Garamond',Georgia,serif}
-.quote{font-family:var(--display);font-weight:400;letter-spacing:-.02em;line-height:.95;font-size:clamp(54px,9vw,172px)}
-.title{font-family:var(--display);font-weight:400;letter-spacing:-.01em;line-height:1;font-size:clamp(42px,5.8vw,108px)}
+/* the big lines in Cormorant italic (Naama, 22.12) */
+.quote,.title{font-style:italic;font-weight:300}
