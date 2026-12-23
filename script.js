@@ -5,11 +5,11 @@ const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),st
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
 const CFG=WB_CONFIG,ROOMS=CFG.journey.mode==='rooms',WORLD=CFG.journey.on!==false&&(CFG.journey.mode==='world'||ROOMS),JON=CFG.journey.on!==false&&!WORLD,
  WPH=WORLD&&!ROOMS?CFG.journey.stills.filter(s=>s.world!==false).map((s,i)=>({stop:2+i,src:s.src,depth:s.depth||s.src.replace('.jpg','-depth.png'),relief:s.relief,chapter:s.chapter})):[],
- ST=JON?CFG.stops:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
+ ST=JON?CFG.stops:ROOMS?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:6}:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
 /* depth mode reuses the WebGL photo walk, with a straight-ahead path built from the stills */
 if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
 const SKY=ROOMS?WB.makeRooms($('sky'),CFG.journey):WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
-if(ROOMS){document.body.classList.add('rooms');air.style.display='none'}
+if(ROOMS)document.body.classList.add('rooms');
 function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H);SC.size(W,H)}addEventListener('resize',size);size();
 
 /* ===== who is invited: naamaschwarz.com/#eden ===== */
@@ -27,8 +27,8 @@ $('scroll').style.height=`${(LAST+1)*100}vh`;   /* one screen of scroll per stop
 const stopY=n=>cl(n,0,LAST)*innerHeight;
 function go(n){scrollTo({top:stopY(Math.round(n)),behavior:'smooth'})}
 /* chapter ticks: the line, the declaration, each journey chapter, the invitation */
-const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:WORLD?[0,1,2,3,4]:[ST.quote,ST.declaration,ST.invitation];
-const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:ROOMS?['The shop','The declaration','The door','The workshop','The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
+const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:ROOMS?[0,1,2,3,4,5,6]:WORLD?[0,1,2,3,4]:[ST.quote,ST.declaration,ST.invitation];
+const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:ROOMS?['The line','The declaration','The street','The shop','The back door','The workshop','The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
 TICKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.style.top=`${t/LAST*100}%`;b.setAttribute('aria-label',labels[i]);
  b.onclick=e=>{e.stopPropagation();scrollTo({top:t*innerHeight,behavior:'smooth'})};rail.appendChild(b)});
 const ticks=[...rail.querySelectorAll('button')];
@@ -122,7 +122,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
- if(!ROOMS&&ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,WMIST);   /* the air rests while you are inside the photographs */
+ if(ROOMS){air.style.opacity=WMIST.toFixed(3);if(WMIST>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,1)}   /* the morning mist the street comes out of */
+ else if(ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,WMIST);   /* the air rests while you are inside the photographs */
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
  /* no dark text: everything stays white (Naama, 22.12) */

@@ -13,8 +13,8 @@ WB.makeRooms=function(canvas,cfg){
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,16/9,.05,60);
   const L=new T.TextureLoader(),tex=src=>{const t=L.load(src);t.anisotropy=R.capabilities.getMaxAnisotropy();t.minFilter=T.LinearMipmapLinearFilter;return t};
   const F=726,W0=1344,H0=756,VFOV=2*Math.atan(H0/2/F)*180/Math.PI;   /* the photos' lens */
-  function photoCam(z){const c=new T.PerspectiveCamera(VFOV,W0/H0,.05,60);c.position.set(0,0,z);c.updateMatrixWorld();c.updateProjectionMatrix();
-    return new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
+  function photoCam(z,cy=H0/2,y=0){const c=new T.PerspectiveCamera(VFOV,W0/H0,.05,60);c.position.set(0,y,z);c.updateMatrixWorld();c.updateProjectionMatrix();
+    const m=new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);if(cy!==H0/2)m.premultiply(new T.Matrix4().set(1,0,0,0,0,1,0,(H0/2-cy)/(H0/2),0,0,1,0,0,0,0,1));return m}
   const px=(x,D)=>(x-W0/2)/F*D,py=(y,D)=>(H0/2-y)/F*D;   /* photo pixel at depth D → metres */
 
   /* projective material: every pixel looks itself up in the photo, as seen from where the photo was taken */
@@ -33,12 +33,38 @@ WB.makeRooms=function(canvas,cfg){
     quad(mat,[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]);quad(mat,[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]]);
     quad(mat,[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]);quad(mat,[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]])}
 
+  /* ---------- ink on cloth and paper ---------- */
+  const fabricT=tex('assets/journey/fabric.jpg');fabricT.wrapS=fabricT.wrapT=T.MirroredRepeatWrapping;
+  const GRAIN=(()=>{const g=document.createElement('canvas');g.width=g.height=256;const x=g.getContext('2d'),d=x.createImageData(256,256);
+    for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=150+Math.random()*105}x.putImageData(d,0,0);return g})();
+  const SERIF='"Cormorant Garamond",Georgia,serif',MONO='"IBM Plex Mono","Courier New",monospace',TYPE='"Courier Prime","Courier New",monospace';
+  function spaced(x,s,px,cx,y,track,font=MONO,weight=500){x.font=`${weight} ${px}px ${font}`;const cs=[...s.toUpperCase()],w=cs.reduce((a,c)=>a+x.measureText(c).width+track,-track);
+    let p=cx-w/2;const al=x.textAlign;x.textAlign='left';for(const c of cs){x.fillText(c,p,y);p+=x.measureText(c).width+track}x.textAlign=al;return w}
+  function wrap(x,s,cx,y,maxW,lh){const words=s.split(' ');let line='';for(const w of words){const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){x.fillText(line,cx,y);y+=lh;line=w}else line=t}if(line){x.fillText(line,cx,y);y+=lh}return y}
+  function inked(W,H,draw){const c=document.createElement('canvas');c.width=W;c.height=H;const t=new T.CanvasTexture(c);t.anisotropy=R.capabilities.getMaxAnisotropy();
+    const redo=()=>{const x=c.getContext('2d');x.clearRect(0,0,W,H);x.fillStyle='#1414B4';x.textAlign='center';draw(x,W,H);
+      x.globalCompositeOperation='destination-in';x.fillStyle=x.createPattern(GRAIN,'repeat');x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';t.needsUpdate=true};
+    redo();if(document.fonts)document.fonts.ready.then(redo);t.redo=redo;return t}
+
+  /* ---------- the street: the storefront of 1127 West Third Street ---------- */
+  const FZ=.3,ED=7.2,EY=-1.29+1.6,ECY=472,EZ=FZ+ED,frontPM=photoCam(EZ,ECY,EY),frontT=tex('assets/journey/front.jpg');
+  const fx=x=>(x-W0/2)/F*ED,fy=y=>EY+(ECY-y)/F*ED;   /* street photo (taken 1.6 m up) pixel → metres on the shop front */
+  const FDX0=fx(622),FDX1=fx(720),FDY1=fy(405),G=-1.29;
+  const frontWall=proj(frontT,frontPM,{hole:true,holeR:new T.Vector4(FDX0,-9,FDX1,FDY1)});
+  const fw0=fx(0)-6,fw1=fx(W0)+6,fwTop=fy(0)+4;
+  quad(frontWall,[[fw0,G,FZ],[fw1,G,FZ],[fw1,fwTop,FZ],[fw0,fwTop,FZ]]);
+  quad(proj(frontT,frontPM),[[fw0,G,EZ+2],[fw1,G,EZ+2],[fw1,G,FZ],[fw0,G,FZ]]);   /* the sidewalk and street */
+  const FW=FDX1-FDX0,FH=FDY1-G,fg=new T.PlaneGeometry(FW,FH,10,20),fuv=fg.attributes.uv,fpp=fg.attributes.position,fpm=frontPM,v4=new T.Vector4();
+  for(let i=0;i<fpp.count;i++){v4.set(FDX0+FW/2+fpp.getX(i),G+FH/2+fpp.getY(i),FZ+.01,1).applyMatrix4(fpm);fuv.setXY(i,v4.x/v4.w*.5+.5,v4.y/v4.w*.5+.5)}
+  const fHinge=new T.Group();fHinge.position.set(FDX0,G+FH/2,FZ+.01);scene.add(fHinge);
+  const fLeaf=new T.Mesh(fg,new T.MeshBasicMaterial({map:frontT,side:T.DoubleSide}));fLeaf.position.x=FW/2;fHinge.add(fLeaf);
+
   /* ---------- the shop ---------- */
   const SD=5.6,shopPM=photoCam(0),shopT=tex('assets/journey/shop.jpg'),EYE=1.29;
   const sx0=px(352,SD),sx1=px(1000,SD),sy0=-EYE,sy1=py(185,SD);
   const DX0=px(615,SD),DX1=px(728,SD),DY1=py(252,SD);   /* the back door */
-  const shopM=proj(shopT,shopPM),backM=proj(shopT,shopPM,{hole:true,holeR:new T.Vector4(DX0,0,DX1,DY1)});
-  box(shopM,sx0,sx1,sy0,sy1,1.2,-SD);
+  const shopM=proj(shopT,shopPM),shopBoxM=proj(shopT,shopPM,{nearZ:-2.7}),backM=proj(shopT,shopPM,{hole:true,holeR:new T.Vector4(DX0,0,DX1,DY1)});
+  box(shopBoxM,sx0,sx1,sy0,sy1,FZ,-SD);
   const back=quad(backM,[[sx0,sy0,-SD],[sx1,sy0,-SD],[sx1,sy1,-SD],[sx0,sy1,-SD]]);
   /* the counter on the right, so it stands up as you pass it (measured from its corners) */
   const cH=-.34,cz0=-1.68,cz1=-3.21,cx0=.72,cx1=1.15;
@@ -83,15 +109,16 @@ WB.makeRooms=function(canvas,cfg){
   RSVPZ={u0:.36,u1:.64,v0:.15,v1:.25};   /* where the answer is printed, in cloth coordinates (v from the bottom) */
   printIt();setInterval(printIt,1000);if(document.fonts)document.fonts.ready.then(printIt);
   const cloth=new T.Mesh(cg,new T.ShaderMaterial({side:T.DoubleSide,extensions:{derivatives:true},
-    uniforms:{map:{value:roomT},print:{value:print},ink:{value:1},t:{value:0},wind:{value:.3},H:{value:CH}},
+    uniforms:{map:{value:roomT},fab:{value:fabricT},fabK:{value:0},print:{value:print},ink:{value:1},t:{value:0},wind:{value:.3},H:{value:CH}},
     vertexShader:`attribute vec2 puv;uniform float t,wind,H;varying vec2 vUv,vP;varying vec3 vw;
       void main(){vUv=puv;vP=uv;vec3 p=position;float k=1.-(p.y/H+.5);k=k*k;   /* fixed at the top rail, freest at the hem */
         float w=sin(p.x*1.7+t*1.3)*.5+sin(p.x*3.1-t*.9+1.7)*.3+sin(p.x*.8+t*.55)*.6;
         p.z+=(w*.09+.05)*wind*(.25+k)-k*k*wind*.08;p.y+=k*k*wind*.05*(.5+.5*sin(p.x*2.3+t*1.1));
         vec4 wp=modelMatrix*vec4(p,1.);vw=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
-    fragmentShader:`uniform sampler2D map,print;uniform float ink;varying vec2 vUv,vP;varying vec3 vw;
+    fragmentShader:`uniform sampler2D map,print,fab;uniform float ink,fabK;varying vec2 vUv,vP;varying vec3 vw;
       void main(){vec3 n=normalize(cross(dFdx(vw),dFdy(vw)));float s=mix(.78,1.04,pow(abs(n.z),3.));   /* folds turned from the light go darker */
-        vec3 c=texture2D(map,clamp(vUv,.001,.999)).rgb;vec4 p=texture2D(print,vP);
+        vec3 c=texture2D(map,clamp(vUv,.001,.999)).rgb;vec3 f=texture2D(fab,(vP-vec2(.127,.074))/vec2(.746,.852)).rgb;c=mix(c,f,fabK);   /* up close it is the real muslin */
+        vec4 p=texture2D(print,vP);
         c=mix(c,p.rgb*(.7+.3*dot(c,vec3(.33))),p.a*.96*ink);   /* the ink sits in the fabric: it takes the cloth's light and shade */
         gl_FragColor=vec4(c*s,1.);}`}));
   cloth.position.set((wx0+wx1)/2,sy0+CH/2,CZ);scene.add(cloth);
@@ -100,8 +127,8 @@ WB.makeRooms=function(canvas,cfg){
   function onCloth(cx,cy){const b=canvas.getBoundingClientRect();mv.set((cx-b.left)/b.width*2-1,-(cy-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);
     const h=ray.intersectObject(cloth)[0];if(!h||!h.uv)return false;const u=h.uv;return u.x>RSVPZ.u0&&u.x<RSVPZ.u1&&u.y>RSVPZ.v0&&u.y<RSVPZ.v1}
   /* ---------- the walk: one continuous camera, no cuts ---------- */
-  const PATH=[[0,0],[1,-1.3],[1.9,-4.2],[2.4,-4.3],[3,-5.75],[4,-7.62]];   /* ends close enough that the curtain fills the whole screen: only the cloth */   /* [P, z] — holds at the door while it opens */
-  function zAt(P){P=Math.max(0,Math.min(4,P));let i=0;while(i<PATH.length-2&&P>PATH[i+1][0])i++;const [a,za]=PATH[i],[b,zb]=PATH[i+1];
+  const PATH=[[0,EZ],[1.2,EZ-.1],[2.4,FZ+1.7],[2.85,FZ+1.55],[3.4,0],[4,-4.6],[4.5,-4.75],[5,-5.75],[6,-7.62]];   /* street → front door → shop → back door → curtain */   /* ends close enough that the curtain fills the whole screen: only the cloth */   /* [P, z] — holds at the door while it opens */
+  function zAt(P){P=Math.max(0,Math.min(6,P));let i=0;while(i<PATH.length-2&&P>PATH[i+1][0])i++;const [a,za]=PATH[i],[b,zb]=PATH[i+1];
     const u=(P-a)/(b-a),e=u*u*(3-2*u);return za+(zb-za)*(.35*u+.65*e)}
   let w=1,h=1;
   return{
@@ -109,12 +136,13 @@ WB.makeRooms=function(canvas,cfg){
     size(W,H){w=W;h=H;R.setSize(W,H,false);cam.aspect=W/H;
       cam.fov=VFOV*Math.max(1,(16/9)/(W/H))*.98;cam.updateProjectionMatrix()},   /* keep the photos' framing on any screen */
     draw(P,sp,bank,pxs,pys,t){
-      const z=zAt(P),inside=ss(2.5,3.1,P);
-      const side=-.38*ss(.3,1.1,P)*(1-ss(1.6,2.1,P));   /* step a little left of the counter as you pass it */
-      const still=1-ss(3.45,3.95,P);   /* at the invitation the view holds square on the cloth, no edges showing */
+      const z=zAt(P),inside=ss(4.5,5.1,P);
+      const side=-.38*ss(3.5,3.66,P)*(1-ss(3.82,3.97,P));   /* step a little left of the counter as you pass it */
+      const still=1-ss(5.45,5.95,P);   /* at the invitation the view holds square on the cloth, no edges showing */
       cam.position.set((side+pxs*.12*(1-inside*.4))*still,pys*.05*still,z);
       cam.rotation.set(pys*.025*still,-pxs*.09*still,0);   /* a little look to the left and right with the mouse */
-      const open=ss(1.95,2.45,P);hinge.rotation.y=open*1.65;back.material.uniforms.hole.value=open>.002?1:0;leaf.visible=P<3.2;
-      cloth.material.uniforms.t.value=t;cloth.material.uniforms.wind.value=.25+ss(2.6,4,P)*.75+sp*.5;
-      R.render(scene,cam);return{bloom:0,calm:0}}};
+      const fo=ss(2.35,2.85,P);fHinge.rotation.y=fo*1.6;frontWall.uniforms.hole.value=fo>.002?1:0;fLeaf.visible=P<3.6;
+      const open=ss(4.0,4.45,P);hinge.rotation.y=open*1.65;back.material.uniforms.hole.value=open>.002?1:0;leaf.visible=P<5.2;
+      cloth.material.uniforms.t.value=t;cloth.material.uniforms.fabK.value=ss(5.35,5.9,P);cloth.material.uniforms.wind.value=.25+ss(4.6,6,P)*.75+sp*.5;
+      R.render(scene,cam);return{bloom:0,calm:0,mist:1-ss(1.15,2.05,P)}}};
 };
