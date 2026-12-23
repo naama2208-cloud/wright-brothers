@@ -3,12 +3,13 @@
    Everything you can tune lives in src/config.js. */
 const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
-const CFG=WB_CONFIG,WORLD=CFG.journey.on!==false&&CFG.journey.mode==='world',JON=CFG.journey.on!==false&&!WORLD,
- WPH=WORLD?CFG.journey.stills.filter(s=>s.world!==false).map((s,i)=>({stop:2+i,src:s.src,depth:s.depth||s.src.replace('.jpg','-depth.png'),relief:s.relief,chapter:s.chapter})):[],
+const CFG=WB_CONFIG,ROOMS=CFG.journey.mode==='rooms',WORLD=CFG.journey.on!==false&&(CFG.journey.mode==='world'||ROOMS),JON=CFG.journey.on!==false&&!WORLD,
+ WPH=WORLD&&!ROOMS?CFG.journey.stills.filter(s=>s.world!==false).map((s,i)=>({stop:2+i,src:s.src,depth:s.depth||s.src.replace('.jpg','-depth.png'),relief:s.relief,chapter:s.chapter})):[],
  ST=JON?CFG.stops:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
 /* depth mode reuses the WebGL photo walk, with a straight-ahead path built from the stills */
 if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
-const SKY=WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
+const SKY=ROOMS?WB.makeRooms($('sky'),CFG.journey):WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
+if(ROOMS){document.body.classList.add('rooms');air.style.display='none'}
 function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H);SC.size(W,H)}addEventListener('resize',size);size();
 
 /* ===== who is invited: naamaschwarz.com/#eden ===== */
@@ -27,7 +28,7 @@ const stopY=n=>cl(n,0,LAST)*innerHeight;
 function go(n){scrollTo({top:stopY(Math.round(n)),behavior:'smooth'})}
 /* chapter ticks: the line, the declaration, each journey chapter, the invitation */
 const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:WORLD?[0,1,2,3,4]:[ST.quote,ST.declaration,ST.invitation];
-const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
+const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:ROOMS?['The shop','The declaration','The door','The workshop','The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
 TICKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.style.top=`${t/LAST*100}%`;b.setAttribute('aria-label',labels[i]);
  b.onclick=e=>{e.stopPropagation();scrollTo({top:t*innerHeight,behavior:'smooth'})};rail.appendChild(b)});
 const ticks=[...rail.querySelectorAll('button')];
@@ -104,11 +105,13 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7*WCALM).toFixed(2)}deg) rotate(${cl(-bank*.5*WCALM,-5,5).toFixed(2)}deg)`;
  air.style.transform=`rotate(${cl(-bank*.7*WCALM,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22*WCALM).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
  $('rush').style.opacity=(sp*WCALM).toFixed(3);
- const ja=JON?cl((P-1.25)/.75,0,1):0;document.body.classList.toggle('journey',(JON||WORLD)&&P>1.55&&P<LAST-.45);
+ const ja=JON?cl((P-1.25)/.75,0,1):0;
+ if(ROOMS){const f=Math.max(1-Math.abs(P)*2.2,1-Math.abs(P-1)*2.2,cl((P-(LAST-.45))/.35,0,1),0);   /* while words are up, the room softens behind them like a focus pull */
+  $('sky').style.filter=f>.01?`blur(${(f*5).toFixed(1)}px) brightness(${(1+f*.12).toFixed(3)}) saturate(${(1-f*.35).toFixed(3)})`:'none'}document.body.classList.toggle('journey',!ROOMS&&(JON||WORLD)&&P>1.55&&P<LAST-.45);
  $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1){const r=SKY.draw(P,sp,bank,pxs,pys,now/1000);if(r){$('bloom').style.opacity=(r.bloom||0).toFixed(3);WCALM=r.calm??1;WMIST=r.mist||0}}   /* the 3D sky you fly through */
  const js=cl((P-J0)/(J1-J0),0,1);   /* 0…1 through the journey */
  rail.style.setProperty('--p',(P/LAST).toFixed(4));let near=0;TICKS.forEach((t,i)=>{if(Math.abs(P-t)<Math.abs(P-TICKS[near]))near=i});ticks.forEach((b,i)=>b.classList.toggle('here',i===near));
- if(SND.on&&WORLD){const ss=(a,b)=>cl((P-a)/(b-a),0,1);SND.set({air:1-ss(2.1,2.5),room:ss(2.1,2.5)*(1-ss(3.3,3.6)),hum:0,coast:ss(3.3,3.6)})}
+ if(SND.on&&ROOMS)SND.set({air:.35,room:1,hum:0,coast:0});else if(SND.on&&WORLD){const ss=(a,b)=>cl((P-a)/(b-a),0,1);SND.set({air:1-ss(2.1,2.5),room:ss(2.1,2.5)*(1-ss(3.3,3.6)),hum:0,coast:ss(3.3,3.6)})}
  else if(SND.on){const ch=SC.chapterAt(js);SND.set({air:1-ja,room:ja*((ch.workshop||0)+(ch.departure||0)),hum:ja*(ch.windbox||0),coast:ja*(ch.dunes||0)})}   /* the sound follows the picture */
  if(MODE==='depth')JR.draw(js*(WB.BEATS.length-1)-(1-ja)*.6,pxs,pys,now/1000,ja);
  SC.draw(js,MODE==='depth'?0:sp,pxs,pys,now/1000,MODE==='depth'?0:ja);
@@ -119,7 +122,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
- if(ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,WMIST);   /* the air rests while you are inside the photographs */
+ if(!ROOMS&&ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,WMIST);   /* the air rests while you are inside the photographs */
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}
  /* no dark text: everything stays white (Naama, 22.12) */

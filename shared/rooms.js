@@ -1,0 +1,90 @@
+/* ROOMS — the Wright Cycle Co., Dayton, as a real 3D space built around two photographs.
+   Each photo is projected from the camera that "took" it onto simple geometry (floor, walls, ceiling, the counter),
+   so walking forward gives true parallax instead of a stretched picture.
+   shop  (assets/journey/shop.jpg)    : the bicycle shop; its back door is a real door that swings open.
+   room  (assets/journey/curtain.jpg) : the back workshop; the muslin curtain is real cloth moving in the draft.
+   WB.makeRooms(canvas,cfg) → { size(w,h), draw(P,sp,bank,pxs,pys,t) → {bloom,calm} }
+   Measurements come from the photos (focal 726px at 1344×756, eye height 1.29 m). */
+window.WB=window.WB||{};
+WB.makeRooms=function(canvas,cfg){
+  const T=THREE,ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+  const R=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  R.setPixelRatio(Math.min(devicePixelRatio,2));R.setClearColor(0x2a2018);
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,16/9,.05,60);
+  const L=new T.TextureLoader(),tex=src=>{const t=L.load(src);t.anisotropy=R.capabilities.getMaxAnisotropy();t.minFilter=T.LinearMipmapLinearFilter;return t};
+  const F=726,W0=1344,H0=756,VFOV=2*Math.atan(H0/2/F)*180/Math.PI;   /* the photos' lens */
+  function photoCam(z){const c=new T.PerspectiveCamera(VFOV,W0/H0,.05,60);c.position.set(0,0,z);c.updateMatrixWorld();c.updateProjectionMatrix();
+    return new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
+  const px=(x,D)=>(x-W0/2)/F*D,py=(y,D)=>(H0/2-y)/F*D;   /* photo pixel at depth D → metres */
+
+  /* projective material: every pixel looks itself up in the photo, as seen from where the photo was taken */
+  const VS=`uniform mat4 pm;varying vec4 vp;varying vec3 vw;void main(){vec4 w=modelMatrix*vec4(position,1.);vw=w.xyz;vp=pm*w;gl_Position=projectionMatrix*viewMatrix*w;}`;
+  const FS=`uniform sampler2D map;uniform mat4 pm;uniform float hole,lit,nearZ;uniform vec4 holeR;varying vec4 vp;varying vec3 vw;
+    void main(){if(hole>.5&&vw.x>holeR.x&&vw.x<holeR.z&&vw.y<holeR.w)discard;
+      vec3 q=vw;if(q.z>nearZ)q.z=nearZ-(q.z-nearZ)*.45;   /* the strip right in front of where the photo was taken is not in it: borrow the boards just beyond */
+      vec4 vp=pm*vec4(q,1.);if(vp.w<=0.)discard;vec2 uv=vp.xy/vp.w*.5+.5;uv=clamp(uv,.001,.999);
+      gl_FragColor=vec4(texture2D(map,uv).rgb*lit,1.);}`;
+  const proj=(map,pm,o={})=>new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,side:T.DoubleSide,
+    uniforms:{map:{value:map},pm:{value:pm},hole:{value:o.hole?1:0},holeR:{value:o.holeR||new T.Vector4()},lit:{value:1},nearZ:{value:o.nearZ??99}}});
+  function quad(mat,pts){   /* a flat face through 4 corners (counter-clockwise) */
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));g.setIndex([0,1,2,0,2,3]);
+    const m=new T.Mesh(g,mat);scene.add(m);return m}
+  function box(mat,x0,x1,y0,y1,z0,z1){   /* the faces of a room seen from inside: floor, ceiling, walls, back */
+    quad(mat,[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]);quad(mat,[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]]);
+    quad(mat,[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]);quad(mat,[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]])}
+
+  /* ---------- the shop ---------- */
+  const SD=5.6,shopPM=photoCam(0),shopT=tex('assets/journey/shop.jpg'),EYE=1.29;
+  const sx0=px(352,SD),sx1=px(1000,SD),sy0=-EYE,sy1=py(185,SD);
+  const DX0=px(615,SD),DX1=px(728,SD),DY1=py(252,SD);   /* the back door */
+  const shopM=proj(shopT,shopPM),backM=proj(shopT,shopPM,{hole:true,holeR:new T.Vector4(DX0,0,DX1,DY1)});
+  box(shopM,sx0,sx1,sy0,sy1,1.2,-SD);
+  const back=quad(backM,[[sx0,sy0,-SD],[sx1,sy0,-SD],[sx1,sy1,-SD],[sx0,sy1,-SD]]);
+  /* the counter on the right, so it stands up as you pass it (measured from its corners) */
+  const cH=-.34,cz0=-1.68,cz1=-3.21,cx0=.72,cx1=1.15;
+  quad(shopM,[[cx0,sy0,cz0],[cx0,sy0,cz1],[cx0,cH,cz1],[cx0,cH,cz0]]);
+  quad(shopM,[[cx0,sy0,cz0],[cx1,sy0,cz0],[cx1,cH,cz0],[cx0,cH,cz0]]);
+  quad(shopM,[[cx0,cH,cz0],[cx0,cH,cz1],[sx1,cH,cz1],[sx1,cH,cz0]]);
+  /* the door leaf: the photo baked onto it, hinged on the left, it swings away into the workshop */
+  const DW=DX1-DX0,DH=DY1-sy0,dg=new T.PlaneGeometry(DW,DH,12,24),uv=dg.attributes.uv,pp=dg.attributes.position,v=new T.Vector4();
+  for(let i=0;i<pp.count;i++){v.set(DX0+DW/2+pp.getX(i),sy0+DH/2+pp.getY(i),-SD+.01,1).applyMatrix4(shopPM);uv.setXY(i,v.x/v.w*.5+.5,v.y/v.w*.5+.5)}
+  const hinge=new T.Group();hinge.position.set(DX0,sy0+DH/2,-SD+.01);scene.add(hinge);
+  const leaf=new T.Mesh(dg,new T.MeshBasicMaterial({map:shopT,side:T.DoubleSide}));leaf.position.x=DW/2;hinge.add(leaf);
+
+  /* ---------- the workshop behind it ---------- */
+  const WC=-5.62,WD=4.0,roomPM=photoCam(WC),roomT=tex('assets/journey/curtain.jpg');
+  const wx0=px(222,WD),wx1=px(1122,WD),wy1=py(170,WD),CZ=WC-WD;
+  box(proj(roomT,roomPM,{nearZ:WC-2.7}),wx0,wx1,sy0,wy1,-SD,CZ-.6);
+  const glow=quad(new T.MeshBasicMaterial({color:0xf3d9a8}),[[wx0,sy0,CZ-.5],[wx1,sy0,CZ-.5],[wx1,wy1,CZ-.5],[wx0,wy1,CZ-.5]]);   /* the light behind the curtain */
+  /* the curtain: real cloth, the photo baked onto it at rest, moving in the draft */
+  const CW=wx1-wx0,CH=wy1-sy0,cg=new T.PlaneGeometry(CW,CH,96,56),cu=cg.attributes.uv,cp=cg.attributes.position;
+  for(let i=0;i<cp.count;i++){v.set(cp.getX(i),sy0+CH/2+cp.getY(i),CZ,1).applyMatrix4(roomPM);cu.setXY(i,v.x/v.w*.5+.5,v.y/v.w*.5+.5)}
+  const cloth=new T.Mesh(cg,new T.ShaderMaterial({side:T.DoubleSide,extensions:{derivatives:true},
+    uniforms:{map:{value:roomT},t:{value:0},wind:{value:.3},H:{value:CH}},
+    vertexShader:`uniform float t,wind,H;varying vec2 vUv;varying vec3 vw;
+      void main(){vUv=uv;vec3 p=position;float k=1.-(p.y/H+.5);k=k*k;   /* fixed at the top rail, freest at the hem */
+        float w=sin(p.x*1.7+t*1.3)*.5+sin(p.x*3.1-t*.9+1.7)*.3+sin(p.x*.8+t*.55)*.6;
+        p.z+=(w*.09+.05)*wind*(.25+k)-k*k*wind*.08;p.y+=k*k*wind*.05*(.5+.5*sin(p.x*2.3+t*1.1));
+        vec4 wp=modelMatrix*vec4(p,1.);vw=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
+    fragmentShader:`uniform sampler2D map;varying vec2 vUv;varying vec3 vw;
+      void main(){vec3 n=normalize(cross(dFdx(vw),dFdy(vw)));float s=mix(.78,1.04,pow(abs(n.z),3.));   /* folds turned from the light go darker */
+        vec3 c=texture2D(map,clamp(vUv,.001,.999)).rgb;gl_FragColor=vec4(c*s,1.);}`}));
+  cloth.position.set((wx0+wx1)/2,sy0+CH/2,CZ);scene.add(cloth);
+
+  /* ---------- the walk: one continuous camera, no cuts ---------- */
+  const PATH=[[0,0],[1,-1.3],[1.9,-4.2],[2.4,-4.3],[3,-5.75],[4,-6.55]];   /* [P, z] — holds at the door while it opens */
+  function zAt(P){P=Math.max(0,Math.min(4,P));let i=0;while(i<PATH.length-2&&P>PATH[i+1][0])i++;const [a,za]=PATH[i],[b,zb]=PATH[i+1];
+    const u=(P-a)/(b-a),e=u*u*(3-2*u);return za+(zb-za)*(.35*u+.65*e)}
+  let w=1,h=1;
+  return{
+    size(W,H){w=W;h=H;R.setSize(W,H,false);cam.aspect=W/H;
+      cam.fov=VFOV*Math.max(1,(16/9)/(W/H))*.98;cam.updateProjectionMatrix()},   /* keep the photos' framing on any screen */
+    draw(P,sp,bank,pxs,pys,t){
+      const z=zAt(P),inside=ss(2.5,3.1,P);
+      const side=-.38*ss(.3,1.1,P)*(1-ss(1.6,2.1,P));   /* step a little left of the counter as you pass it */
+      cam.position.set(side+pxs*.12*(1-inside*.4),pys*.05,z);
+      cam.rotation.set(pys*.025,-pxs*.09,0);   /* a little look to the left and right with the mouse */
+      const open=ss(1.95,2.45,P);hinge.rotation.y=open*1.65;back.material.uniforms.hole.value=open>.002?1:0;leaf.visible=P<3.2;
+      cloth.material.uniforms.t.value=t;cloth.material.uniforms.wind.value=.25+ss(2.6,4,P)*.75+sp*.5;
+      R.render(scene,cam);return{bloom:0,calm:0}}};
+};

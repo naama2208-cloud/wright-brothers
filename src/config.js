@@ -16,7 +16,7 @@ window.WB_CONFIG={
 
   journey:{
     on:true,                       /* false = no photo journey: the line → the declaration → the invitation, all in the air */
-    mode:'world',                  /* 'world': the photos hang in the 3D air and you fly into each (one stop per photo) */
+    mode:'rooms',                  /* 'world': the photos hang in the 3D air and you fly into each (one stop per photo) */
 
     stills:[
       /* each chapter = one slot. focus = where the camera moves toward (0–1 from top-left); zoom from → to.

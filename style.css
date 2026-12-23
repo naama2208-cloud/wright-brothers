@@ -162,3 +162,8 @@ body.journey .brand,body.journey .hud{opacity:0!important;transition:opacity .8s
 #rail button::after{content:"";position:absolute;left:3px;top:6.5px;width:8px;height:1px;background:rgba(244,244,246,.5);transition:width .3s,left .3s,background .3s}
 #rail button:hover::after,#rail button.here::after{left:1px;width:12px;background:#F4F4F6}
 #bloom{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:#f6f3ec}
+
+/* ROOMS (23.12): the site is inside the Dayton shop, so the ink is the brand blue on the warm photographs */
+body.rooms{--fg:#1414B4;--mute:rgba(20,20,180,.72);--on:#F4F4F6;background:#2a2018}
+body.rooms #m1 .quote,body.rooms .decl,body.rooms #m3{text-shadow:0 0 18px rgba(244,236,220,.85),0 0 4px rgba(244,236,220,.6)}
+body.rooms .hud{display:none}
