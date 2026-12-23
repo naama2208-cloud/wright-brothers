@@ -106,8 +106,6 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  air.style.transform=`rotate(${cl(-bank*.7*WCALM,-6,6).toFixed(2)}deg) scale(${(1.08+sp*.22*WCALM).toFixed(3)})`;   /* in flight: the view banks into the turn, pitches, and the field of view opens up */
  $('rush').style.opacity=(sp*WCALM).toFixed(3);
  const ja=JON?cl((P-1.25)/.75,0,1):0;
- if(ROOMS){const f=Math.max(1-Math.abs(P)*2.2,1-Math.abs(P-1)*2.2,cl((P-(LAST-.45))/.35,0,1),0);   /* while words are up, the room softens behind them like a focus pull */
-  $('sky').style.filter=f>.01?`blur(${(f*5).toFixed(1)}px) brightness(${(1+f*.12).toFixed(3)}) saturate(${(1-f*.35).toFixed(3)})`:'none'}document.body.classList.toggle('journey',!ROOMS&&(JON||WORLD)&&P>1.55&&P<LAST-.45);
  $('sky').style.opacity=(1-ja).toFixed(3);if(ja<1){const r=SKY.draw(P,sp,bank,pxs,pys,now/1000);if(r){$('bloom').style.opacity=(r.bloom||0).toFixed(3);WCALM=r.calm??1;WMIST=r.mist||0}}   /* the 3D sky you fly through */
  const js=cl((P-J0)/(J1-J0),0,1);   /* 0…1 through the journey */
  rail.style.setProperty('--p',(P/LAST).toFixed(4));let near=0;TICKS.forEach((t,i)=>{if(Math.abs(P-t)<Math.abs(P-TICKS[near]))near=i});ticks.forEach((b,i)=>b.classList.toggle('here',i===near));

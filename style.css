@@ -167,3 +167,5 @@ body.journey .brand,body.journey .hud{opacity:0!important;transition:opacity .8s
 body.rooms{--fg:#1414B4;--mute:rgba(20,20,180,.72);--on:#F4F4F6;background:#2a2018}
 body.rooms #m1 .quote,body.rooms .decl,body.rooms #m3{text-shadow:0 0 18px rgba(244,236,220,.85),0 0 4px rgba(244,236,220,.6)}
 body.rooms .hud{display:none}
+body.rooms #m3 .kick,body.rooms #m3 .title,body.rooms #m3 .when,body.rooms #m3 .cd{visibility:hidden}   /* the invitation is printed on the curtain itself; only the button stays */
+body.rooms #m3{justify-content:flex-end;padding-bottom:6vh}

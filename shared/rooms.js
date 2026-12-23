@@ -57,18 +57,39 @@ WB.makeRooms=function(canvas,cfg){
   box(proj(roomT,roomPM,{nearZ:WC-2.7}),wx0,wx1,sy0,wy1,-SD,CZ-.6);
   const glow=quad(new T.MeshBasicMaterial({color:0xf3d9a8}),[[wx0,sy0,CZ-.5],[wx1,sy0,CZ-.5],[wx1,wy1,CZ-.5],[wx0,wy1,CZ-.5]]);   /* the light behind the curtain */
   /* the curtain: real cloth, the photo baked onto it at rest, moving in the draft */
-  const CW=wx1-wx0,CH=wy1-sy0,cg=new T.PlaneGeometry(CW,CH,96,56),cu=cg.attributes.uv,cp=cg.attributes.position;
+  const CW=wx1-wx0,CH=wy1-sy0,cg=new T.PlaneGeometry(CW,CH,96,56),cp=cg.attributes.position,cu=new T.Float32BufferAttribute(cp.count*2,2);
   for(let i=0;i<cp.count;i++){v.set(cp.getX(i),sy0+CH/2+cp.getY(i),CZ,1).applyMatrix4(roomPM);cu.setXY(i,v.x/v.w*.5+.5,v.y/v.w*.5+.5)}
+  cg.setAttribute('puv',cu);
+  /* the invitation, screen-printed in brand blue straight onto the curtain: it folds and moves with the cloth, never blurred */
+  const PC=document.createElement('canvas');PC.width=2048;PC.height=Math.round(2048*CH/CW);const pctx=PC.getContext('2d'),print=new T.CanvasTexture(PC);
+  print.anisotropy=R.capabilities.getMaxAnisotropy();
+  const grain=(()=>{const g=document.createElement('canvas');g.width=g.height=256;const x=g.getContext('2d'),d=x.createImageData(256,256);
+    for(let i=0;i<d.data.length;i+=4){const n=150+Math.random()*105;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=n}x.putImageData(d,0,0);return g})();
+  const LAUNCH=new Date((cfg&&cfg.launch)||(window.WB_CONFIG&&WB_CONFIG.launch)||'2027-01-25T12:00:00+02:00');
+  function printIt(){const W=PC.width,H=PC.height,x=pctx,F='"Cormorant Garamond",Georgia,serif',M='"IBM Plex Mono","Courier New",monospace';
+    x.clearRect(0,0,W,H);x.fillStyle='#1414B4';x.textAlign='center';x.textBaseline='alphabetic';
+    const who=(document.getElementById('who')||{}).textContent||'You are';
+    const sp=(s,px,y,track)=>{x.font=`500 ${px}px ${M}`;const cs=[...s.toUpperCase()],w=cs.reduce((a,c)=>a+x.measureText(c).width+track,-track);let cx=W/2-w/2;x.textAlign='left';for(const c of cs){x.fillText(c,cx,y);cx+=x.measureText(c).width+track}x.textAlign='center'};
+    sp('Kitty Hawk',30,H*.17,9);sp(who+' invited',30,H*.17+46,9);
+    x.font=`italic 300 ${Math.round(H*.13)}px ${F}`;x.fillText('The launch of',W/2,H*.38);x.fillText('the first Flying Machine',W/2,H*.38+H*.135);
+    sp('Monday 25.01.2027',30,H*.64,9);
+    const s=Math.max(0,(LAUNCH-Date.now())/1e3|0),d=s/86400|0,hh=String(s%86400/3600|0).padStart(2,'0'),mm=String(s%3600/60|0).padStart(2,'0'),se=String(s%60).padStart(2,'0');
+    x.font=`italic 300 ${Math.round(H*.05)}px ${F}`;x.fillText(`${d} days · ${hh}:${mm}:${se}`,W/2,H*.72);
+    x.globalCompositeOperation='destination-in';x.fillStyle=x.createPattern(grain,'repeat');x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';   /* ink broken by the weave */
+    print.needsUpdate=true}
+  printIt();setInterval(printIt,1000);if(document.fonts)document.fonts.ready.then(printIt);
   const cloth=new T.Mesh(cg,new T.ShaderMaterial({side:T.DoubleSide,extensions:{derivatives:true},
-    uniforms:{map:{value:roomT},t:{value:0},wind:{value:.3},H:{value:CH}},
-    vertexShader:`uniform float t,wind,H;varying vec2 vUv;varying vec3 vw;
-      void main(){vUv=uv;vec3 p=position;float k=1.-(p.y/H+.5);k=k*k;   /* fixed at the top rail, freest at the hem */
+    uniforms:{map:{value:roomT},print:{value:print},ink:{value:1},t:{value:0},wind:{value:.3},H:{value:CH}},
+    vertexShader:`attribute vec2 puv;uniform float t,wind,H;varying vec2 vUv,vP;varying vec3 vw;
+      void main(){vUv=puv;vP=uv;vec3 p=position;float k=1.-(p.y/H+.5);k=k*k;   /* fixed at the top rail, freest at the hem */
         float w=sin(p.x*1.7+t*1.3)*.5+sin(p.x*3.1-t*.9+1.7)*.3+sin(p.x*.8+t*.55)*.6;
         p.z+=(w*.09+.05)*wind*(.25+k)-k*k*wind*.08;p.y+=k*k*wind*.05*(.5+.5*sin(p.x*2.3+t*1.1));
         vec4 wp=modelMatrix*vec4(p,1.);vw=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
-    fragmentShader:`uniform sampler2D map;varying vec2 vUv;varying vec3 vw;
+    fragmentShader:`uniform sampler2D map,print;uniform float ink;varying vec2 vUv,vP;varying vec3 vw;
       void main(){vec3 n=normalize(cross(dFdx(vw),dFdy(vw)));float s=mix(.78,1.04,pow(abs(n.z),3.));   /* folds turned from the light go darker */
-        vec3 c=texture2D(map,clamp(vUv,.001,.999)).rgb;gl_FragColor=vec4(c*s,1.);}`}));
+        vec3 c=texture2D(map,clamp(vUv,.001,.999)).rgb;vec4 p=texture2D(print,vP);
+        c=mix(c,p.rgb*(.7+.3*dot(c,vec3(.33))),p.a*.96*ink);   /* the ink sits in the fabric: it takes the cloth's light and shade */
+        gl_FragColor=vec4(c*s,1.);}`}));
   cloth.position.set((wx0+wx1)/2,sy0+CH/2,CZ);scene.add(cloth);
 
   /* ---------- the walk: one continuous camera, no cuts ---------- */
