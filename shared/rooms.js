@@ -61,7 +61,7 @@ WB.makeRooms=function(canvas,cfg){
   for(let i=0;i<cp.count;i++){v.set(cp.getX(i),sy0+CH/2+cp.getY(i),CZ,1).applyMatrix4(roomPM);cu.setXY(i,v.x/v.w*.5+.5,v.y/v.w*.5+.5)}
   cg.setAttribute('puv',cu);
   /* the invitation, screen-printed in brand blue straight onto the curtain: it folds and moves with the cloth, never blurred */
-  const PC=document.createElement('canvas');PC.width=2048;PC.height=Math.round(2048*CH/CW);const pctx=PC.getContext('2d'),print=new T.CanvasTexture(PC);
+  let RSVPZ;const PC=document.createElement('canvas');PC.width=2048;PC.height=Math.round(2048*CH/CW);const pctx=PC.getContext('2d'),print=new T.CanvasTexture(PC);
   print.anisotropy=R.capabilities.getMaxAnisotropy();
   const grain=(()=>{const g=document.createElement('canvas');g.width=g.height=256;const x=g.getContext('2d'),d=x.createImageData(256,256);
     for(let i=0;i<d.data.length;i+=4){const n=150+Math.random()*105;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=n}x.putImageData(d,0,0);return g})();
@@ -69,14 +69,18 @@ WB.makeRooms=function(canvas,cfg){
   function printIt(){const W=PC.width,H=PC.height,x=pctx,F='"Cormorant Garamond",Georgia,serif',M='"IBM Plex Mono","Courier New",monospace';
     x.clearRect(0,0,W,H);x.fillStyle='#1414B4';x.textAlign='center';x.textBaseline='alphabetic';
     const who=(document.getElementById('who')||{}).textContent||'You are';
-    const sp=(s,px,y,track)=>{x.font=`500 ${px}px ${M}`;const cs=[...s.toUpperCase()],w=cs.reduce((a,c)=>a+x.measureText(c).width+track,-track);let cx=W/2-w/2;x.textAlign='left';for(const c of cs){x.fillText(c,cx,y);cx+=x.measureText(c).width+track}x.textAlign='center'};
-    sp('Kitty Hawk',30,H*.17,9);sp(who+' invited',30,H*.17+46,9);
-    x.font=`italic 300 ${Math.round(H*.13)}px ${F}`;x.fillText('The launch of',W/2,H*.38);x.fillText('the first Flying Machine',W/2,H*.38+H*.135);
-    sp('Monday 25.01.2027',30,H*.64,9);
+    const sp=(s,px,y,track)=>{x.font=`500 ${px}px ${M}`;const cs=[...s.toUpperCase()],w=cs.reduce((a,c)=>a+x.measureText(c).width+track,-track);let cx=W/2-w/2;x.textAlign='left';for(const c of cs){x.fillText(c,cx,y);cx+=x.measureText(c).width+track}x.textAlign='center';return w};
+    sp('Kitty Hawk',26,H*.2,9);sp(who+' invited',26,H*.2+40,9);
+    x.font=`italic 300 ${Math.round(H*.105)}px ${F}`;x.fillText('The launch of',W/2,H*.39);x.fillText('the first Flying Machine',W/2,H*.39+H*.115);
+    sp('Monday 25.01.2027',26,H*.62,9);
     const s=Math.max(0,(LAUNCH-Date.now())/1e3|0),d=s/86400|0,hh=String(s%86400/3600|0).padStart(2,'0'),mm=String(s%3600/60|0).padStart(2,'0'),se=String(s%60).padStart(2,'0');
-    x.font=`italic 300 ${Math.round(H*.05)}px ${F}`;x.fillText(`${d} days · ${hh}:${mm}:${se}`,W/2,H*.72);
+    x.font=`italic 300 ${Math.round(H*.045)}px ${F}`;x.fillText(`${d} days · ${hh}:${mm}:${se}`,W/2,H*.69);
+    const btn=document.querySelector('#rsvp span'),said=document.getElementById('rsvp')&&document.getElementById('rsvp').classList.contains('done');
+    const bw=sp(said?"You're in · see you on the 25th":"I'll be there \u2192",32,H*.8,10);
+    if(!said)x.fillRect(W/2-bw/2,H*.8+16,bw,3);   /* underlined: the one thing to touch */
     x.globalCompositeOperation='destination-in';x.fillStyle=x.createPattern(grain,'repeat');x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';   /* ink broken by the weave */
     print.needsUpdate=true}
+  RSVPZ={u0:.36,u1:.64,v0:.15,v1:.25};   /* where the answer is printed, in cloth coordinates (v from the bottom) */
   printIt();setInterval(printIt,1000);if(document.fonts)document.fonts.ready.then(printIt);
   const cloth=new T.Mesh(cg,new T.ShaderMaterial({side:T.DoubleSide,extensions:{derivatives:true},
     uniforms:{map:{value:roomT},print:{value:print},ink:{value:1},t:{value:0},wind:{value:.3},H:{value:CH}},
@@ -92,19 +96,24 @@ WB.makeRooms=function(canvas,cfg){
         gl_FragColor=vec4(c*s,1.);}`}));
   cloth.position.set((wx0+wx1)/2,sy0+CH/2,CZ);scene.add(cloth);
 
+  const ray=new T.Raycaster(),mv=new T.Vector2();
+  function onCloth(cx,cy){const b=canvas.getBoundingClientRect();mv.set((cx-b.left)/b.width*2-1,-(cy-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);
+    const h=ray.intersectObject(cloth)[0];if(!h||!h.uv)return false;const u=h.uv;return u.x>RSVPZ.u0&&u.x<RSVPZ.u1&&u.y>RSVPZ.v0&&u.y<RSVPZ.v1}
   /* ---------- the walk: one continuous camera, no cuts ---------- */
-  const PATH=[[0,0],[1,-1.3],[1.9,-4.2],[2.4,-4.3],[3,-5.75],[4,-6.55]];   /* [P, z] — holds at the door while it opens */
+  const PATH=[[0,0],[1,-1.3],[1.9,-4.2],[2.4,-4.3],[3,-5.75],[4,-7.62]];   /* ends close enough that the curtain fills the whole screen: only the cloth */   /* [P, z] — holds at the door while it opens */
   function zAt(P){P=Math.max(0,Math.min(4,P));let i=0;while(i<PATH.length-2&&P>PATH[i+1][0])i++;const [a,za]=PATH[i],[b,zb]=PATH[i+1];
     const u=(P-a)/(b-a),e=u*u*(3-2*u);return za+(zb-za)*(.35*u+.65*e)}
   let w=1,h=1;
   return{
+    onCloth,refresh:printIt,
     size(W,H){w=W;h=H;R.setSize(W,H,false);cam.aspect=W/H;
       cam.fov=VFOV*Math.max(1,(16/9)/(W/H))*.98;cam.updateProjectionMatrix()},   /* keep the photos' framing on any screen */
     draw(P,sp,bank,pxs,pys,t){
       const z=zAt(P),inside=ss(2.5,3.1,P);
       const side=-.38*ss(.3,1.1,P)*(1-ss(1.6,2.1,P));   /* step a little left of the counter as you pass it */
-      cam.position.set(side+pxs*.12*(1-inside*.4),pys*.05,z);
-      cam.rotation.set(pys*.025,-pxs*.09,0);   /* a little look to the left and right with the mouse */
+      const still=1-ss(3.45,3.95,P);   /* at the invitation the view holds square on the cloth, no edges showing */
+      cam.position.set((side+pxs*.12*(1-inside*.4))*still,pys*.05*still,z);
+      cam.rotation.set(pys*.025*still,-pxs*.09*still,0);   /* a little look to the left and right with the mouse */
       const open=ss(1.95,2.45,P);hinge.rotation.y=open*1.65;back.material.uniforms.hole.value=open>.002?1:0;leaf.visible=P<3.2;
       cloth.material.uniforms.t.value=t;cloth.material.uniforms.wind.value=.25+ss(2.6,4,P)*.75+sp*.5;
       R.render(scene,cam);return{bloom:0,calm:0}}};

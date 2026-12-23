@@ -73,7 +73,9 @@ countdown();setInterval(countdown,1000);
 const rsvp=$('rsvp'),KEY='wb-rsvp';
 function accepted(){rsvp.classList.add('done');rsvp.querySelector('span').textContent="You're in · see you on the 25th"}
 try{if(localStorage.getItem(KEY))accepted()}catch(e){}
-rsvp.onclick=()=>{accepted();boost=.6;try{localStorage.setItem(KEY,'1')}catch(e){}};
+rsvp.onclick=()=>{accepted();boost=.6;try{localStorage.setItem(KEY,'1')}catch(e){};SKY.refresh&&SKY.refresh()};
+if(ROOMS){addEventListener('click',e=>{if(P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))rsvp.click()});
+ addEventListener('mousemove',e=>{document.body.classList.toggle('hand',P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))})}
 
 /* ===== teaser: the logo plays the film ===== */
 const tz=$('teaser'),tv=tz.querySelector('video');
