@@ -114,13 +114,15 @@ WB.makeRooms=function(canvas,cfg){
   RSVPZ={u0:.36,u1:.64,v0:.15,v1:.25};   /* where the answer is printed, in cloth coordinates (v from the bottom) */
   printIt();setInterval(printIt,1000);if(document.fonts)document.fonts.ready.then(printIt);
   const cloth=new T.Mesh(cg,new T.ShaderMaterial({side:T.DoubleSide,extensions:{derivatives:true},
-    uniforms:{drop:{value:0},fade:{value:1},map:{value:roomT},fab:{value:fabricT},fabK:{value:0},print:{value:print},ink:{value:1},t:{value:0},wind:{value:.3},H:{value:CH}},
-    vertexShader:`attribute vec2 puv;uniform float t,wind,H,drop;varying vec2 vUv,vP;varying vec3 vw;
+    uniforms:{drop:{value:0},fall:{value:0},fade:{value:1},map:{value:roomT},fab:{value:fabricT},fabK:{value:0},print:{value:print},ink:{value:1},t:{value:0},wind:{value:.3},H:{value:CH}},
+    vertexShader:`attribute vec2 puv;uniform float t,wind,H,drop,fall;varying vec2 vUv,vP;varying vec3 vw;
       void main(){vUv=puv;vP=uv;vec3 p=position;float k=1.-(p.y/H+.5);k=k*k;   /* fixed at the top rail, freest at the hem */
         float w=sin(p.x*1.7+t*1.3)*.5+sin(p.x*3.1-t*.9+1.7)*.3+sin(p.x*.8+t*.55)*.6;
         p.z+=(w*.09+.05)*wind*(.25+k)-k*k*wind*.08;p.y+=k*k*wind*.05*(.5+.5*sin(p.x*2.3+t*1.1));
-        if(drop>0.){float y=p.y-drop*H*1.15,b=-H*.5+.02;   /* the rail lets go: the cloth slides down and heaps on the floor toward you */
-          if(y<b){float e=b-y;y=b+abs(sin(e*9.+p.x*2.))*.05*min(e,1.);p.z+=e*.55+sin(p.x*3.+e*6.)*.06;}p.y=y;}
+        if(drop>0.){float top=1.-k;   /* the rail lets go: it drops under its own weight, the top edge folding over toward you, air catching the cloth */
+          p.z+=fall*(.55*top*top+.18*sin(p.x*2.6+p.y*3.4+t*7.)+.12*sin(p.x*5.3-t*9.));
+          float y=p.y-drop*H*1.2,b=-H*.5+.03;
+          if(y<b){float e=b-y;y=b+abs(sin(e*7.+p.x*2.3))*.09*min(e,1.)+e*.04;p.z+=e*.7+sin(p.x*3.1+e*5.)*.12;}p.y=y;}
         vec4 wp=modelMatrix*vec4(p,1.);vw=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
     fragmentShader:`uniform sampler2D map,print,fab;uniform float ink,fabK,fade;varying vec2 vUv,vP;varying vec3 vw;
       void main(){vec3 n=normalize(cross(dFdx(vw),dFdy(vw)));float s=mix(.78,1.04,pow(abs(n.z),3.));   /* folds turned from the light go darker */
@@ -134,10 +136,10 @@ WB.makeRooms=function(canvas,cfg){
   function onCloth(cx,cy){const b=canvas.getBoundingClientRect();mv.set((cx-b.left)/b.width*2-1,-(cy-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);
     const h=ray.intersectObject(cloth)[0];if(!h||!h.uv)return false;const u=h.uv;return u.x>RSVPZ.u0&&u.x<RSVPZ.u1&&u.y>RSVPZ.v0&&u.y<RSVPZ.v1}
   /* ---------- the walk: one continuous camera, no cuts ---------- */
-  const PATH=[[0,EZ],[1.2,EZ-.1],[2.4,FZ+1.7],[2.85,FZ+1.55],[3.4,0],[4,-4.6],[4.5,-4.75],[5,-5.75],[5.5,-7.62],[6,-7.62]];   /* holds square on the curtain for the last stretch */   /* street → front door → shop → back door → curtain */   /* ends close enough that the curtain fills the whole screen: only the cloth */   /* [P, z] — holds at the door while it opens */
+  const PATH=[[0,EZ],[1.2,EZ-.1],[2.4,FZ+1.7],[2.85,FZ+1.55],[3.4,0],[4,-4.6],[4.5,-4.75],[5,-5.75],[5.45,-7.62],[6,-7.62]];   /* holds square on the curtain for the last stretch */   /* street → front door → shop → back door → curtain */   /* ends close enough that the curtain fills the whole screen: only the cloth */   /* [P, z] — holds at the door while it opens */
   function zAt(P){P=Math.max(0,Math.min(6,P));let i=0;while(i<PATH.length-2&&P>PATH[i+1][0])i++;const [a,za]=PATH[i],[b,zb]=PATH[i+1];
     const u=(P-a)/(b-a),e=u*u*(3-2*u);return za+(zb-za)*(.35*u+.65*e)}
-  let w=1,h=1;
+  let w=1,h=1,dropT=0,lastT=0;
   return{
     onCloth:(x,y)=>!LAUNCHED&&onCloth(x,y),refresh:printIt,launched:LAUNCHED,
     size(W,H){w=W;h=H;R.setSize(W,H,false);cam.aspect=W/H;
@@ -150,6 +152,9 @@ WB.makeRooms=function(canvas,cfg){
       cam.rotation.set(pys*.025*still,-pxs*.09*still,0);   /* a little look to the left and right with the mouse */
       const fo=ss(2.35,2.85,P);fHinge.rotation.y=fo*1.6;frontWall.uniforms.hole.value=fo>.002?1:0;fLeaf.visible=P<3.6;
       const open=ss(4.0,4.45,P);hinge.rotation.y=open*1.65;back.material.uniforms.hole.value=open>.002?1:0;leaf.visible=P<5.2;
-      cloth.material.uniforms.t.value=t;cloth.material.uniforms.fabK.value=ss(5.35,5.9,P);if(LAUNCHED){const dr=ss(5.55,5.95,P);cloth.material.uniforms.drop.value=dr;for(const m of roomBox)m.visible=dr<.002;cloth.material.uniforms.fade.value=1-ss(5.9,6,P)}cloth.material.uniforms.wind.value=.25+ss(4.6,6,P)*.75+sp*.5;
-      R.render(scene,cam);return{bloom:0,calm:0,mist:1-ss(1.15,2.05,P)}}};
+      cloth.material.uniforms.t.value=t;cloth.material.uniforms.fabK.value=ss(5.35,5.9,P);if(LAUNCHED){   /* once you reach it, the curtain falls on its own, in real time, with gravity: no slow slide under the scroll */
+        const dt=window.__fixedDT??Math.min(.05,Math.max(0,t-(lastT||t)));lastT=t;window.__fixedDT=window.__hold?0:window.__fixedDT;dropT=P>5.62?Math.min(1,dropT+dt/1.05):Math.max(0,dropT-dt/.6);
+        const dr=dropT*dropT,u=cloth.material.uniforms;u.drop.value=dr;u.fall.value=Math.sin(Math.PI*Math.min(1,dropT*1.15));
+        for(const m of roomBox)m.visible=dr<.002;u.fade.value=1-ss(.82,1,dropT)}cloth.material.uniforms.wind.value=.25+ss(4.6,6,P)*.75+sp*.5;
+      R.render(scene,cam);return{bloom:0,calm:0,mist:1-ss(1.15,2.05,P),reveal:dropT}}};
 };
