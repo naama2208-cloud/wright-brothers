@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* same type as the invitation site: Cormorant Garamond italic for the words, IBM Plex Mono for small lines and buttons, brand-blue ink */
-:root{--ink:#1414B4;--fog:#dfe2e3;--serif:"Cormorant Garamond",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+:root{--ink:#141414;--fog:#dfe2e3;--serif:"Cormorant Garamond",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--fog);color:var(--ink);font:400 18px/1.45 var(--serif)}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity 1.6s}
 [data-state=load] #view{opacity:0}
@@ -19,9 +19,9 @@
 .row{display:none;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px;pointer-events:auto;align-items:center}
 [data-state=intro] #start,[data-state=calib] #wait,[data-state=done] #end{display:flex}
 button{font:500 13px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink);background:none;border:1.5px solid var(--ink);border-radius:999px;min-height:48px;padding:0 24px;cursor:pointer;transition:background .2s,color .2s}
-button:hover,button.main{background:var(--ink);color:#fff}button.main:hover{background:#0d0d8a}button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.5}
+button:hover,button.main{background:var(--ink);color:#fff}button.main:hover{background:#3a3a3a}button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.5}
 #againTip{font:italic 300 clamp(18px,1.4vw,22px)/1.3 var(--serif)}
-.line{width:min(260px,60vw);height:2px;background:#1414b433;overflow:hidden}.line i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:0 0}
+.line{width:min(260px,60vw);height:2px;background:#14141433;overflow:hidden}.line i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:0 0}
 #loading{position:fixed;left:50%;bottom:14vh;translate:-50%;transition:opacity .6s}body:not([data-state=load]) #loading{opacity:0}
 #wait{flex-direction:column}
 #hint{position:fixed;inset:auto 20px 7vh;text-align:center;color:#fff;font:italic 300 clamp(22px,2vw,30px)/1.25 var(--serif);text-shadow:0 1px 14px #0009,0 0 3px #0006;opacity:0;transition:opacity 1s;pointer-events:none}
@@ -39,7 +39,7 @@ button:hover,button.main{background:var(--ink);color:#fff}button.main:hover{back
 <body data-state="load">
 <script>/* the flight opens to everyone only after the launch (25.01.2027). Naama, and the screen in class, use ?preview */
 if(Date.now()<Date.parse('2027-01-25T12:00:00+02:00')&&!/[?&]preview/.test(location.search)){
- document.write('<style>body>*:not(#lock){display:none!important}#lock{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#dfe2e3;color:#1414B4;font:italic 300 clamp(44px,6vw,96px)/1 "Cormorant Garamond",Georgia,serif}#lock .mono{font:500 12px/1.9 "IBM Plex Mono",monospace;font-style:normal;letter-spacing:.18em;text-transform:uppercase;margin-top:26px}#lock a{color:inherit}</style><div id="lock"><div>Not yet.<div class="mono">The curtain comes down on 25.01.2027<br><a href="../">Back to the invitation</a></div></div></div>');
+ document.write('<style>body>*:not(#lock){display:none!important}#lock{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#dfe2e3;color:#141414;font:italic 300 clamp(44px,6vw,96px)/1 "Cormorant Garamond",Georgia,serif}#lock .mono{font:500 12px/1.9 "IBM Plex Mono",monospace;font-style:normal;letter-spacing:.18em;text-transform:uppercase;margin-top:26px}#lock a{color:inherit}</style><div id="lock"><div>Not yet.<div class="mono">The curtain comes down on 25.01.2027<br><a href="../">Back to the invitation</a></div></div></div>');
  window.WB_LOCKED=true}
 </script>
 <canvas id="view" aria-label="A glider over the dunes and the sea"></canvas>

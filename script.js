@@ -125,7 +125,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4)+(ROOMS?dt*.45:0);   /* the fog keeps drifting even when you stop */   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
- if(FLYQ){const k=cl((WREV-.9)/.1,0,1);FLYQ.style.opacity=k.toFixed(3);FLYQ.style.pointerEvents=k>.5?'auto':'none'}
+ if(FLYQ){const k=cl((WREV-.9)/.1,0,1);document.body.classList.toggle('revealed',WREV>.5);FLYQ.style.opacity=k.toFixed(3);FLYQ.style.pointerEvents=k>.5?'auto':'none'}
  if(ROOMS){air.style.opacity=WMIST.toFixed(3);if(WMIST>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,1)}   /* the morning mist the street comes out of */
  else if(ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,WMIST);   /* the air rests while you are inside the photographs */
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;

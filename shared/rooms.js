@@ -43,7 +43,7 @@ WB.makeRooms=function(canvas,cfg){
     let p=cx-w/2;const al=x.textAlign;x.textAlign='left';for(const c of cs){x.fillText(c,p,y);p+=x.measureText(c).width+track}x.textAlign=al;return w}
   function wrap(x,s,cx,y,maxW,lh){const words=s.split(' ');let line='';for(const w of words){const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){x.fillText(line,cx,y);y+=lh;line=w}else line=t}if(line){x.fillText(line,cx,y);y+=lh}return y}
   function inked(W,H,draw){const c=document.createElement('canvas');c.width=W;c.height=H;const t=new T.CanvasTexture(c);t.anisotropy=R.capabilities.getMaxAnisotropy();
-    const redo=()=>{const x=c.getContext('2d');x.clearRect(0,0,W,H);x.fillStyle='#1414B4';x.textAlign='center';draw(x,W,H);
+    const redo=()=>{const x=c.getContext('2d');x.clearRect(0,0,W,H);x.fillStyle='#141414';x.textAlign='center';draw(x,W,H);
       x.globalCompositeOperation='destination-in';x.fillStyle=x.createPattern(GRAIN,'repeat');x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';t.needsUpdate=true};
     redo();if(document.fonts)document.fonts.ready.then(redo);t.redo=redo;return t}
 
@@ -98,7 +98,7 @@ WB.makeRooms=function(canvas,cfg){
     for(let i=0;i<d.data.length;i+=4){const n=150+Math.random()*105;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=n}x.putImageData(d,0,0);return g})();
   const LAUNCH=new Date((cfg&&cfg.launch)||(window.WB_CONFIG&&WB_CONFIG.launch)||'2027-01-25T12:00:00+02:00');
   function printIt(){const W=PC.width,H=PC.height,x=pctx,F='"Cormorant Garamond",Georgia,serif',M='"IBM Plex Mono","Courier New",monospace';
-    x.clearRect(0,0,W,H);x.fillStyle='#1414B4';x.textAlign='center';x.textBaseline='alphabetic';
+    x.clearRect(0,0,W,H);x.fillStyle='#141414';x.textAlign='center';x.textBaseline='alphabetic';
     const who=(document.getElementById('who')||{}).textContent||'You are';
     const sp=(s,px,y,track)=>{x.font=`500 ${px}px ${M}`;const cs=[...s.toUpperCase()],w=cs.reduce((a,c)=>a+x.measureText(c).width+track,-track);let cx=W/2-w/2;x.textAlign='left';for(const c of cs){x.fillText(c,cx,y);cx+=x.measureText(c).width+track}x.textAlign='center';return w};
     sp('Kitty Hawk',26,H*.2,9);sp(who+' invited',26,H*.2+40,9);
