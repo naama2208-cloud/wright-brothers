@@ -28,7 +28,9 @@
     const out=[];for(let j=0;j<N;j++){let t=j/(N-1)*tot,i=0;while(i<seg.length-1&&t>seg[i]){t-=seg[i];i++}const u=seg[i]?t/seg[i]:0;
       out.push([pts[i][0]+(pts[i+1][0]-pts[i][0])*u,pts[i][1]+(pts[i+1][1]-pts[i][1])*u])}return out}
   const MODE=(/[?&]loader=([ab])/.exec(location.search)||[,'a'])[1];
-  const P=(d,o={})=>{const p=el('path',Object.assign({fill:'none',stroke:'currentColor','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round',d},o));svg.appendChild(p);return p};
+  const LOOK=(/[?&]bike=(line|solid)/.exec(location.search)||[,'line'])[1];   /* line: an even, icon-like line like the logo's geometry; solid: a heavy black silhouette */
+  const SW=LOOK==='solid'?9:2.6;
+  const P=(d,o={})=>{const p=el('path',Object.assign({fill:'none',stroke:'currentColor','stroke-width':String(SW),'stroke-linecap':'round','stroke-linejoin':'round',d},o));svg.appendChild(p);return p};
   const D_=pts=>pts.map((q,j)=>(j?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');
   const wing=el('path',{d:`M${A}L${B}L${C}ZM${D}L${E}L${F}Z`.replace(/,/g,' '),fill:'currentColor','fill-rule':'evenodd',opacity:'0'});
   function loopResample(pts,n){const c=[...pts,pts[0]];const seg=[];let tot=0;for(let i=1;i<c.length;i++){const d=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);seg.push(d);tot+=d}
@@ -46,12 +48,12 @@
     const parts=P(D_([[150,80],[186,80]])+D_([HB,Fh])+D_([H,[252,68],[234,72]]));   /* saddle, fork, handlebar */
     const ring=P('');
     render=(m,spin)=>{const u=ease(cl(m/.95));
-      loop.setAttribute('d',D_(fl.map((q,j)=>lerp(q,wl[j],u)))+'Z');
+      loop.setAttribute('d',D_(fl.map((q,j)=>lerp(q,wl[j],u)))+'Z');if(LOOK==='solid')loop.setAttribute('fill',`rgba(20,20,20,${(.15+.85*u).toFixed(3)})`);
       const wk=cl(1-m/.5);wheels.forEach(w=>{const rr=r*(.35+.65*wk);
         w.rim.setAttribute('d',`M${w.c[0]+rr} ${w.c[1]}A${rr} ${rr} 0 1 1 ${w.c[0]-rr} ${w.c[1]}A${rr} ${rr} 0 1 1 ${w.c[0]+rr} ${w.c[1]}`);w.rim.setAttribute('opacity',wk.toFixed(3));
-        w.lines.forEach((l,i)=>{const a=spin+i/8*Math.PI*2;l.setAttribute('x1',w.c[0]);l.setAttribute('y1',w.c[1]);l.setAttribute('x2',w.c[0]+Math.cos(a)*rr);l.setAttribute('y2',w.c[1]+Math.sin(a)*rr)});w.sp.setAttribute('opacity',(.55*wk).toFixed(3))});
+        w.lines.forEach((l,i)=>{const a=spin+i/8*Math.PI*2;l.setAttribute('x1',w.c[0]);l.setAttribute('y1',w.c[1]);l.setAttribute('x2',w.c[0]+Math.cos(a)*rr);l.setAttribute('y2',w.c[1]+Math.sin(a)*rr)});w.sp.setAttribute('opacity','0')});
       parts.setAttribute('opacity',cl(1-m/.3).toFixed(3));
-      ring.setAttribute('d',`M${BB[0]+11} ${BB[1]}A11 11 0 1 1 ${BB[0]-11} ${BB[1]}A11 11 0 1 1 ${BB[0]+11} ${BB[1]}`);ring.setAttribute('opacity',cl(1-m/.3).toFixed(3))};
+      ring.setAttribute('d',`M${BB[0]+11} ${BB[1]}A11 11 0 1 1 ${BB[0]-11} ${BB[1]}A11 11 0 1 1 ${BB[0]+11} ${BB[1]}`);if(LOOK==='solid')ring.setAttribute('fill','currentColor');ring.setAttribute('opacity',cl(1-m/.3).toFixed(3))};
     render.fadeLines=f=>[loop].forEach(p=>p.setAttribute('opacity',(1-f).toFixed(3)));
   } else {
     /* B — one line: a pen draws the bicycle without lifting, carries on into the wing, and the bicycle is erased behind it */
@@ -85,11 +87,11 @@
     drawn+=(Math.min(MODE==='b'?Math.max(loadP,cl(el_/2.2)):1,cl(el_/1.8))-drawn)*(1-Math.exp(-dt*4));   /* B: the bicycle is drawn as things load */
     const ready=ok&&el_>(MODE==='b'?2.4:1.6)&&drawn>.97;
     m=ready?Math.min(1,m+dt/(MODE==='b'?1.5:1.4)):m;   /* the change itself plays at its own pace, once */
-    spin+=dt*(2.6*(1-m));
+    spin=0;   /* the bicycle stands still */
     render(m,spin,MODE==='b'?drawn:1);
     cap.textContent=ok?'':String(Math.round(loadP*100)).padStart(2,'0');
     if(m>=1&&phase===0){phase=1;flyT=now}
-    if(phase===1){const f=cl((now-flyT)/450);wing.setAttribute('opacity',f.toFixed(3));render.fadeLines(f);if(f>=1){phase=2;fly()}}
+    if(phase===1){const f=cl((now-flyT-280)/420);   /* a beat as a line wing, then it fills */wing.setAttribute('opacity',f.toFixed(3));render.fadeLines(f);if(f>=1){phase=2;fly()}}
     if(phase<2)requestAnimationFrame(frame)}
   requestAnimationFrame(frame);
 
