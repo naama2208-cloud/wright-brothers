@@ -43,7 +43,7 @@ void main(){vec2 p=gl_FragCoord.xy,ctr=R*.5;
   vec2 pc=(p-ctr-PX*R.y*.06*t)/sc+ctr+vec2(sin(id*1.7),cos(id*2.3))*R.y*.9;
   float w=sin(3.14159*t);acc+=field(pc,pc.y-dm,g0)*w;ws+=w;}
  vec3 c=acc/max(ws,1e-3);
- float lm=dot(c,vec3(.3,.59,.11)),mm=smoothstep(.05,.42,lm);c=mix(c,mix(vec3(.62,.645,.68),vec3(.955,.96,.965),mm),MIST);   /* mist: the same currents, drawn as grey banks of fog you can see moving */   /* the blue air turns into the morning mist around the workshop */
+ float lm=dot(c,vec3(.3,.59,.11)),mm=smoothstep(.05,.42,lm);c=mix(c,mix(vec3(.8,.815,.83),vec3(.965,.968,.972),mm),MIST);   /* mist: the same currents, drawn as grey banks of fog you can see moving */   /* the blue air turns into the morning mist around the workshop */
  c=mix(C(10.,10.,110.),c,K);
  gl_FragColor=vec4(c,1.);}`;   /* no grain: no dots */
 const ga=canvas.getContext('webgl');let W=0,H=0;const U={};
