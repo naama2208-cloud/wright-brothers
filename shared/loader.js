@@ -86,7 +86,7 @@
     const loadP=total?done/total:0,ok=assetsDone&&fontsDone;
     drawn+=(Math.min(MODE==='b'?Math.max(loadP,cl(el_/2.2)):1,cl(el_/1.8))-drawn)*(1-Math.exp(-dt*4));   /* B: the bicycle is drawn as things load */
     const ready=ok&&el_>(MODE==='b'?2.4:1.6)&&drawn>.97;
-    m=ready?Math.min(1,m+dt/(MODE==='b'?1.5:1.4)):m;   /* the change itself plays at its own pace, once */
+    if(ready&&phase===0){phase=2;finish()}   /* the loader only shows the bicycle; it becomes the wing later, in the scroll (bikewing.js) */
     spin=0;   /* the bicycle stands still */
     render(m,spin,MODE==='b'?drawn:1);
     cap.textContent=ok?'':String(Math.round(loadP*100)).padStart(2,'0');

@@ -185,3 +185,5 @@ html.loading #logo,html.loading #cur{opacity:0}
 #logo{transition:opacity .3s}
 body.rooms #m1 .quote{font-size:clamp(48px,8.2vw,158px)}   /* a little smaller (26.12) */
 #loader svg{width:min(380px,48vw)}
+#bikewing{position:fixed;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none;color:#141414;visibility:hidden}
+#bikewing svg{width:min(380px,48vw);height:auto;overflow:visible;will-change:transform}

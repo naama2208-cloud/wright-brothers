@@ -3,13 +3,14 @@
    Everything you can tune lives in src/config.js. */
 const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
-const CFG=WB_CONFIG,ROOMS=CFG.journey.mode==='rooms',WORLD=CFG.journey.on!==false&&(CFG.journey.mode==='world'||ROOMS),JON=CFG.journey.on!==false&&!WORLD,
+const CFG=WB_CONFIG,HANGAR=CFG.journey.mode==='hangar',ROOMS=CFG.journey.mode==='rooms'||HANGAR,WORLD=CFG.journey.on!==false&&(CFG.journey.mode==='world'||ROOMS),JON=CFG.journey.on!==false&&!WORLD,
  WPH=WORLD&&!ROOMS?CFG.journey.stills.filter(s=>s.world!==false).map((s,i)=>({stop:2+i,src:s.src,depth:s.depth||s.src.replace('.jpg','-depth.png'),relief:s.relief,chapter:s.chapter})):[],
- ST=JON?CFG.stops:ROOMS?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:6}:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
+ ST=JON?CFG.stops:HANGAR?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:ROOMS?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:6}:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
 /* depth mode reuses the WebGL photo walk, with a straight-ahead path built from the stills */
 if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
-const SKY=ROOMS?WB.makeRooms($('sky'),CFG.journey):WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
+const SKY=HANGAR?WB.makeHangar($('sky'),CFG.journey):ROOMS?WB.makeRooms($('sky'),CFG.journey):WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
 if(ROOMS)document.body.classList.add('rooms');
+const BW=HANGAR?WB.makeBikeWing():null;
 /* launch day (or ?launch to preview): the curtain falls on the glider, and one question */
 const FLYQ=ROOMS&&SKY.launched?(()=>{const d=document.createElement('div');d.id='flyq';
   d.innerHTML=`<p>Anyone want to fly?</p><a class="mono" href="fly/${/[?&]launch\b/.test(location.search)?'?preview':''}">Fly</a>`;document.body.appendChild(d);return d})():null;
@@ -32,8 +33,8 @@ $('scroll').style.height=`${(LAST+1+HOLD)*100}vh`;   /* one screen of scroll per
 const stopY=n=>toR(cl(n,0,LAST))*innerHeight;
 function go(n){scrollTo({top:stopY(Math.round(n)),behavior:'smooth'})}
 /* chapter ticks: the line, the declaration, each journey chapter, the invitation */
-const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:ROOMS?[0,1,2,3,4,5,6]:WORLD?[0,1,2,3,4]:[ST.quote,ST.declaration,ST.invitation];
-const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:ROOMS?['The line','The declaration','The street','The shop','The back door','The workshop','The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
+const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:HANGAR?[0,1,2,3,4]:ROOMS?[0,1,2,3,4,5,6]:WORLD?[0,1,2,3,4]:[ST.quote,ST.declaration,ST.invitation];
+const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:HANGAR?['The line','The declaration','The bicycle','The hangar','The invitation']:ROOMS?['The line','The declaration','The street','The shop','The back door','The workshop','The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
 TICKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.style.top=`${t/LAST*100}%`;b.setAttribute('aria-label',labels[i]);
  b.onclick=e=>{e.stopPropagation();scrollTo({top:toR(t)*innerHeight,behavior:'smooth'})};rail.appendChild(b)});
 const ticks=[...rail.querySelectorAll('button')];
@@ -106,7 +107,7 @@ let WREV=0,WMIST=0,WCALM=1,bank=0,zf=0,pxs=0,pys=0,ready=false,t0=performance.no
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!ready){ready=true;document.body.classList.add('ready','at0')}
- PT=toP(scrollY/innerHeight);const P0=P;P+=(PT-P)*(1-Math.exp(-dt*CFG.scroll.smoothing));if(Math.abs(PT-P)<1e-4)P=PT;   /* time-independent smoothing of native scroll */
+ PT=toP(scrollY/innerHeight);if(BW)BW.set(P);const P0=P;P+=(PT-P)*(1-Math.exp(-dt*CFG.scroll.smoothing));if(Math.abs(PT-P)<1e-4)P=PT;   /* time-independent smoothing of native scroll */
  PV=(P-P0)/Math.max(dt,1e-3);const speed=Math.abs(PV);boost=Math.max(boost*(1-Math.min(1,dt*2)),Math.min(1,speed*.8));place();
  bank+=(PV*5-bank)*Math.min(1,dt*3);const sp=Math.min(1,Math.abs(PV)*.9);
  $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7*WCALM).toFixed(2)}deg) rotate(${cl(-bank*.5*WCALM,-5,5).toFixed(2)}deg)`;
