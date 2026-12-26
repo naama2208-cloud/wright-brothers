@@ -13,20 +13,34 @@ WB.makeBikeWing=function(){
   const NC=[(D[0]+E[0]+Fw[0])/3,(D[1]+E[1]+Fw[1])/3];   /* the notch: the way in */
   function loop(pts,n){const c=[...pts,pts[0]],seg=[];let tot=0;for(let i=1;i<c.length;i++){const d=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);seg.push(d);tot+=d}
     const out=[];for(let j=0;j<n;j++){let t=j/n*tot,i=0;while(i<seg.length-1&&t>seg[i]){t-=seg[i];i++}const u=seg[i]?t/seg[i]:0;out.push([c[i][0]+(c[i+1][0]-c[i][0])*u,c[i][1]+(c[i+1][1]-c[i][1])*u])}return out}
-  const fl=loop([R,S,H,HB,BB],160),wl=loop([A,B,C,Fw,E,D],160);
+  /* line morphing: every line of the bicycle flows into a line of the wing; each starts from its end nearest its target, all run the same way */
+  const N=72;
+  function res(pts){const seg=[];let tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);tot+=d}
+    if(!tot)return Array(N).fill(pts[0]);const out=[];for(let j=0;j<N;j++){let t=j/(N-1)*tot,i=0;while(i<seg.length-1&&t>seg[i]){t-=seg[i];i++}const u=seg[i]?t/seg[i]:0;out.push([pts[i][0]+(pts[i+1][0]-pts[i][0])*u,pts[i][1]+(pts[i+1][1]-pts[i][1])*u])}return out}
+  const arc=(c,rr,a0)=>Array.from({length:61},(_,i)=>{const a=a0+i/60*Math.PI*2;return[c[0]+Math.cos(a)*rr,c[1]+Math.sin(a)*rr]});
+  const pairs=[
+    [arc(R,r,Math.PI*.75),[A,B]],            /* rear wheel opens from its lower left, up into the left edge */
+    [arc(Fh,r,Math.PI*1.25),[B,C]],          /* front wheel opens from its upper left, down into the right edge */
+    [[R,S],[A,B]],                            /* seat stay rides along the left edge */
+    [[R,BB],[A,D]],                           /* chain stay → base, left */
+    [[BB,S],[D,E]],                           /* seat tube → left side of the notch */
+    [[BB,HB],[E,Fw]],                         /* down tube → right side of the notch */
+    [[HB,Fh],[Fw,C]],                         /* fork → base, right */
+    [[S,H],[B,B]],                            /* top tube, saddle and handlebar fold into the apex */
+    [[[150,80],[186,80]],[B,B]],
+    [[H,[252,68],[234,72]],[B,B]],
+    [arc(BB,11,0),[E,E]]];                    /* the chainring shrinks into the notch's peak */
   const P_=d=>{const p=el('path',{fill:'none',stroke:'currentColor','stroke-width':'2.2','stroke-linecap':'round','stroke-linejoin':'round',d});svg.appendChild(p);return p};
   const D_=pts=>pts.map((q,j)=>(j?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');
-  const g=el('g',{});svg.appendChild(g);svg.removeChild(g);
-  const frame=P_(''),rims=[R,Fh].map(()=>P_('')),parts=P_(D_([[150,80],[186,80]])+D_([HB,Fh])+D_([H,[252,68],[234,72]])),ring=P_('');
+  const lines=pairs.map(([f,t])=>({f:res(f),t:res(t),p:P_('')}));
   const wing=el('path',{d:`M${A}L${B}L${C}ZM${D}L${E}L${Fw}Z`.replace(/,/g,' '),fill:'currentColor','fill-rule':'evenodd',opacity:'0'});svg.appendChild(wing);
   const circ=(c,rr)=>`M${c[0]+rr} ${c[1]}A${rr} ${rr} 0 1 1 ${c[0]-rr} ${c[1]}A${rr} ${rr} 0 1 1 ${c[0]+rr} ${c[1]}`;
   const air=document.getElementById('air');
   return{set(P){
-    const show=ss(1.22,1.4,P),m=ss(1.45,1.95,P),f=ss(1.95,2.15,P),z=ss(2.15,2.9,P);
+    const show=ss(1.22,1.4,P),m=ss(1.42,2.0,P),f=ss(2.0,2.18,P),z=ss(2.15,2.9,P);
     box.style.opacity=(show*(1-ss(2.75,2.9,P))).toFixed(3);box.style.visibility=show>0&&P<2.9?'visible':'hidden';
-    const u=ease(m);frame.setAttribute('d',D_(fl.map((q,j)=>[q[0]+(wl[j][0]-q[0])*u,q[1]+(wl[j][1]-q[1])*u]))+'Z');frame.setAttribute('opacity',(1-f).toFixed(3));
-    const wk=cl(1-m/.5);rims.forEach((p,i)=>{p.setAttribute('d',circ(i?Fh:R,r*(.35+.65*wk)));p.setAttribute('opacity',wk.toFixed(3))});
-    parts.setAttribute('opacity',cl(1-m/.3).toFixed(3));ring.setAttribute('d',circ(BB,11));ring.setAttribute('opacity',cl(1-m/.3).toFixed(3));
+    lines.forEach((l,i)=>{const u=ease(Math.min(1,Math.max(0,(m-i*.012)/(1-.13))));
+      l.p.setAttribute('d',D_(l.f.map((q,j)=>[q[0]+(l.t[j][0]-q[0])*u,q[1]+(l.t[j][1]-q[1])*u])));l.p.setAttribute('opacity',(1-f).toFixed(3))});
     wing.setAttribute('opacity',f.toFixed(3));
     /* through the notch: the wing grows around its notch until the notch is the whole screen */
     const s=Math.exp(Math.log(90)*Math.pow(z,2.2));svg.style.transformOrigin=`${NC[0]/400*100}% ${NC[1]/240*100}%`;svg.style.transform=`scale(${s.toFixed(3)})`;
