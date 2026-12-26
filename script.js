@@ -26,14 +26,16 @@ const q=$('quote');q.innerHTML=q.textContent.split(' ').map((w,i)=>`<span class=
    Continuous like a camera move, but when you stop it settles softly on the nearest moment (no seasickness). */
 const M=[...document.querySelectorAll('.m')],LAST=ST.invitation;$('m3').dataset.at=LAST;let P=0,PV=0,PT=0,boost=0,S=0;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-$('scroll').style.height=`${(LAST+1)*100}vh`;   /* one screen of scroll per stop */
-const stopY=n=>cl(n,0,LAST)*innerHeight;
+const HOLD=ROOMS?1.4:0;   /* the letter: the screen rests on it for a stretch of scrolling before moving on */
+const toP=r=>r<1?r:r<1+HOLD?1:r-HOLD,toR=p=>p<=1?p:p+HOLD;
+$('scroll').style.height=`${(LAST+1+HOLD)*100}vh`;   /* one screen of scroll per stop */
+const stopY=n=>toR(cl(n,0,LAST))*innerHeight;
 function go(n){scrollTo({top:stopY(Math.round(n)),behavior:'smooth'})}
 /* chapter ticks: the line, the declaration, each journey chapter, the invitation */
 const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:ROOMS?[0,1,2,3,4,5,6]:WORLD?[0,1,2,3,4]:[ST.quote,ST.declaration,ST.invitation];
 const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:ROOMS?['The line','The declaration','The street','The shop','The back door','The workshop','The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
 TICKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.style.top=`${t/LAST*100}%`;b.setAttribute('aria-label',labels[i]);
- b.onclick=e=>{e.stopPropagation();scrollTo({top:t*innerHeight,behavior:'smooth'})};rail.appendChild(b)});
+ b.onclick=e=>{e.stopPropagation();scrollTo({top:toR(t)*innerHeight,behavior:'smooth'})};rail.appendChild(b)});
 const ticks=[...rail.querySelectorAll('button')];
 $('snd').onclick=e=>{e.stopPropagation();const on=SND.toggle();$('snd').textContent=on?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',on)};
 /* each moment comes from far away, holds, then flies past you */
@@ -104,7 +106,7 @@ let WREV=0,WMIST=0,WCALM=1,bank=0,zf=0,pxs=0,pys=0,ready=false,t0=performance.no
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  if(!ready){ready=true;document.body.classList.add('ready','at0')}
- PT=scrollY/innerHeight;const P0=P;P+=(PT-P)*(1-Math.exp(-dt*CFG.scroll.smoothing));if(Math.abs(PT-P)<1e-4)P=PT;   /* time-independent smoothing of native scroll */
+ PT=toP(scrollY/innerHeight);const P0=P;P+=(PT-P)*(1-Math.exp(-dt*CFG.scroll.smoothing));if(Math.abs(PT-P)<1e-4)P=PT;   /* time-independent smoothing of native scroll */
  PV=(P-P0)/Math.max(dt,1e-3);const speed=Math.abs(PV);boost=Math.max(boost*(1-Math.min(1,dt*2)),Math.min(1,speed*.8));place();
  bank+=(PV*5-bank)*Math.min(1,dt*3);const sp=Math.min(1,Math.abs(PV)*.9);
  $('stage').style.transform=`perspective(1200px) rotateX(${(sp*7*WCALM).toFixed(2)}deg) rotate(${cl(-bank*.5*WCALM,-5,5).toFixed(2)}deg)`;
