@@ -2,48 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<title>Fly the Glider</title>
+<meta name="claude:search" content="A photorealistic flight simulator of a muslin and wood biplane glider over foggy sand dunes, beach and ocean. The visitor flies it with open arms in front of a camera, or with the mouse, keyboard or touch, takes off from a dune and tries to land on the sand. Also: glider game, body-controlled flight sim, Three.js 3D flying experience.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fly it yourself · The Wright Brothers</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Saira:wght@300;400&family=Inter:wght@300;400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="base.css">
-<link rel="stylesheet" href="fly.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* same type as the invitation site: Cormorant Garamond italic for the words, IBM Plex Mono for small lines and buttons, brand-blue ink */
+:root{--ink:#1414B4;--fog:#dfe2e3;--serif:"Cormorant Garamond",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--fog);color:var(--ink);font:400 18px/1.45 var(--serif)}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity 1.6s}
+[data-state=load] #view{opacity:0}
+[data-state=fly] #view{cursor:none}
+#words{position:fixed;inset:clamp(28px,9vh,96px) 20px auto;text-align:center;pointer-events:none}
+#say{margin:0;font-family:var(--serif);font-style:italic;font-weight:300;font-size:clamp(40px,5.4vw,78px);line-height:1.02;letter-spacing:-.005em;text-wrap:balance}
+#sub{margin:.7em 0 0;font:500 clamp(12px,.95vw,14px)/1.6 var(--mono);letter-spacing:.18em;text-transform:uppercase;min-height:1.6em}
+.row{display:none;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px;pointer-events:auto;align-items:center}
+[data-state=intro] #start,[data-state=calib] #wait,[data-state=done] #end{display:flex}
+button{font:500 13px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink);background:none;border:1.5px solid var(--ink);border-radius:999px;min-height:48px;padding:0 24px;cursor:pointer;transition:background .2s,color .2s}
+button:hover,button.main{background:var(--ink);color:#fff}button.main:hover{background:#0d0d8a}button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.5}
+#againTip{font:italic 300 clamp(18px,1.4vw,22px)/1.3 var(--serif)}
+.line{width:min(260px,60vw);height:2px;background:#1414b433;overflow:hidden}.line i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:0 0}
+#loading{position:fixed;left:50%;bottom:14vh;translate:-50%;transition:opacity .6s}body:not([data-state=load]) #loading{opacity:0}
+#wait{flex-direction:column}
+#hint{position:fixed;inset:auto 20px 7vh;text-align:center;color:#fff;font:italic 300 clamp(22px,2vw,30px)/1.25 var(--serif);text-shadow:0 1px 14px #0009,0 0 3px #0006;opacity:0;transition:opacity 1s;pointer-events:none}
+#tools{position:fixed;right:16px;bottom:14px;display:flex;gap:4px;transition:opacity .5s}
+#tools button{border:0;min-height:44px;padding:0 14px;font-size:11px;color:#fff;text-shadow:0 1px 8px #000a}#tools button:hover{background:#0003}
+[data-state=load] #tools{opacity:0;pointer-events:none}[data-state=fly] #tools{opacity:.0}[data-state=fly] #tools:hover,[data-state=fly] #tools:focus-within{opacity:1}
+#camBtn{display:none}[data-cam=on] #camBtn{display:block}[data-cam=on][data-state=fly] #tools{opacity:.85}[data-cam=on][data-state=fly] #view{cursor:auto}
+#figure{position:fixed;left:20px;bottom:16px;width:min(200px,30vw);opacity:0;transition:opacity .6s;pointer-events:none;filter:drop-shadow(0 0 5px #ffffffb0)}
+#againTip:empty{display:none}
+@media(max-width:560px){#tools{left:8px;right:8px;justify-content:center}#figure{bottom:66px}}
+@media(pointer:coarse){[data-state=fly] #tools{opacity:.8}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
-<body class="fly">
-<script>/* the flight opens to everyone only after the launch (25.01.2027). Naama can test with ?preview */
+<body data-state="load">
+<script>/* the flight opens to everyone only after the launch (25.01.2027). Naama, and the screen in class, use ?preview */
 if(Date.now()<Date.parse('2027-01-25T12:00:00+02:00')&&!/[?&]preview/.test(location.search)){
- document.write('<style>body>*:not(#lock){display:none!important}#lock{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#1d3a78;color:#F4F4F6;font:300 clamp(40px,6vw,96px)/1 "Cormorant Garamond",Georgia,serif}#lock .mono{font:11px/1.8 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.75;margin-top:24px}#lock a{color:inherit}</style><div id="lock"><div>Not yet.<div class="mono">This opens after the launch · 25.01.2027<br><a href="../">Back to the invitation</a></div></div></div>');
+ document.write('<style>body>*:not(#lock){display:none!important}#lock{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#dfe2e3;color:#1414B4;font:italic 300 clamp(44px,6vw,96px)/1 "Cormorant Garamond",Georgia,serif}#lock .mono{font:500 12px/1.9 "IBM Plex Mono",monospace;font-style:normal;letter-spacing:.18em;text-transform:uppercase;margin-top:26px}#lock a{color:inherit}</style><div id="lock"><div>Not yet.<div class="mono">The curtain comes down on 25.01.2027<br><a href="../">Back to the invitation</a></div></div></div>');
  window.WB_LOCKED=true}
 </script>
-<canvas id="gl" aria-label="The Flying Machine over the dunes at Kitty Hawk, flown by your arms"></canvas>
-
-<header id="hdr" style="opacity:1">
-  <a class="brand" href="../"><svg viewBox="0 0 34 180" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0L34 90L0 180ZM0 76L13 90L0 104Z"/></svg><span>Wright Brothers</span></a>
-  <div class="mono goal">Kitty Hawk · 17.12.1903 · 12.0 s</div>
-</header>
-
-<div class="hud mono" id="hudL" style="opacity:1"><span class="lbl">Flight time</span><b id="time">00.0 s</b></div>
-<div class="hud mono" id="hudR" style="opacity:1">Bank <span id="bank">0°</span> · Elevator <span id="elev">0°</span> · Height <span id="climb">0.0 m</span><br><span id="mode">—</span></div>
-
-<div id="skelBox"><canvas id="skel" width="240" height="180"></canvas><video id="cam" playsinline muted></video></div>
-
-<section id="start" class="panelx">
-  <div class="mono" id="kicker">Fly it yourself</div>
-  <h1>Spread your arms.<br>You are the wings.</h1>
-  <p>Stand 1.5–2 m from the camera, seen from the waist up. Open your arms and the wind lifts you. Tilt your arms to turn — the brothers warped the wings. Tilt your palms, fingers up or down, to climb or descend — their front elevator. Lower your arms to land.</p>
-  <div class="row"><button class="cta" id="go" type="button">Start the camera</button><button class="mono alt" id="mouse" type="button">or fly with the mouse · wheel = palms</button></div>
-  <div class="mono note" id="status">The camera image stays on this computer.</div>
-</section>
-
-<section id="landed" class="panelx" hidden>
-  <div class="mono">Landed</div>
-  <h1>You flew <span id="flew">0.0</span> seconds.</h1>
-  <p id="cmp"></p>
-  <div class="mono note">Spread your arms again to take off.</div>
-</section>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../shared/glider.js"></script>
-<script type="module" src="fly.js"></script>
+<canvas id="view" aria-label="A glider over the dunes and the sea"></canvas>
+<main id="words">
+  <h1 id="say" aria-live="polite">Anyone want to fly?</h1>
+  <p id="sub"></p>
+  <div class="row" id="start"><button class="main" id="bodyBtn">Fly with your body</button><button id="mouseBtn">Fly with the mouse</button></div>
+  <div class="row" id="wait"><div class="line"><i id="ring"></i></div><button id="cancelBtn">Use the mouse instead</button></div>
+  <div class="row" id="end"><button class="main" id="againBtn">Fly again</button><span id="againTip"></span></div>
+</main>
+<div id="loading" class="line"><i id="bar"></i></div>
+<p id="hint"></p>
+<canvas id="figure" width="400" height="300" aria-hidden="true"></canvas>
+<nav id="tools"><button id="camBtn">Turn camera off</button><button id="viewBtn">Lie in the cradle</button><button id="soundBtn">Sound off</button><button id="fullBtn">Full screen</button></nav>
+<script>if(!window.WB_LOCKED){const s=document.createElement("script");s.type="module";s.src="js/main.js";document.body.appendChild(s)}</script>
 </body>
 </html>
