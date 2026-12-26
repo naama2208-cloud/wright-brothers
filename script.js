@@ -10,6 +10,9 @@ const CFG=WB_CONFIG,ROOMS=CFG.journey.mode==='rooms',WORLD=CFG.journey.on!==fals
 if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
 const SKY=ROOMS?WB.makeRooms($('sky'),CFG.journey):WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
 if(ROOMS)document.body.classList.add('rooms');
+/* launch day (or ?launch to preview): the curtain falls on the glider, and one question */
+const FLYQ=ROOMS&&SKY.launched?(()=>{const d=document.createElement('div');d.id='flyq';
+  d.innerHTML=`<p>Anyone want to fly?</p><a class="mono" href="fly/${/[?&]launch\b/.test(location.search)?'?preview':''}">Fly</a>`;document.body.appendChild(d);return d})():null;
 function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H);SC.size(W,H)}addEventListener('resize',size);size();
 
 /* ===== who is invited: naamaschwarz.com/#eden ===== */
@@ -122,6 +125,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4);   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
+ if(FLYQ){const k=cl((P-5.9)/.1,0,1);FLYQ.style.opacity=k.toFixed(3);FLYQ.style.pointerEvents=k>.5?'auto':'none'}
  if(ROOMS){air.style.opacity=WMIST.toFixed(3);if(WMIST>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,1)}   /* the morning mist the street comes out of */
  else if(ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,WMIST);   /* the air rests while you are inside the photographs */
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;

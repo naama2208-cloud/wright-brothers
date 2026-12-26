@@ -169,3 +169,7 @@ body.rooms .hud{display:none}
 body.rooms #m3{visibility:hidden!important;pointer-events:none!important}   /* the invitation lives only on the curtain; its printed answer line is the button */
 body.rooms.hand,body.rooms.hand *{cursor:pointer}
 body.rooms canvas#air{z-index:2;pointer-events:none}   /* the mist sits in front of the street until it clears */
+#flyq{position:fixed;left:0;right:0;top:31vh;z-index:5;text-align:center;opacity:0;color:#1414B4;pointer-events:none}
+#flyq p{margin:0 0 16px;font:italic 300 clamp(30px,3.6vw,56px)/1 'Cormorant Garamond',Georgia,serif;color:#1414B4}
+#flyq a{display:inline-block;padding:15px 34px;border-radius:999px;background:#1414B4;color:#fff;text-decoration:none;font-size:13px;letter-spacing:.2em;text-transform:uppercase}
+#flyq a:hover{background:#0d0d8a}

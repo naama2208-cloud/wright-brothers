@@ -7,6 +7,7 @@
    Measurements come from the photos (focal 726px at 1344×756, eye height 1.29 m). */
 window.WB=window.WB||{};
 WB.makeRooms=function(canvas,cfg){
+  const LAUNCHED=/[?&]launch\b/.test(location.search)||Date.now()>=new Date((window.WB_CONFIG&&WB_CONFIG.launch)||'2027-01-25T12:00:00+02:00').getTime();
   const T=THREE,ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
   const R=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   R.setPixelRatio(Math.min(devicePixelRatio,2));R.setClearColor(0x2a2018);
@@ -30,8 +31,8 @@ WB.makeRooms=function(canvas,cfg){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));g.setIndex([0,1,2,0,2,3]);
     const m=new T.Mesh(g,mat);scene.add(m);return m}
   function box(mat,x0,x1,y0,y1,z0,z1){   /* the faces of a room seen from inside: floor, ceiling, walls, back */
-    quad(mat,[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]);quad(mat,[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]]);
-    quad(mat,[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]);quad(mat,[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]])}
+    return [quad(mat,[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]),quad(mat,[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]]),
+    quad(mat,[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]),quad(mat,[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]])]}
 
   /* ---------- ink on cloth and paper ---------- */
   const fabricT=tex('assets/journey/fabric.jpg');fabricT.wrapS=fabricT.wrapT=T.MirroredRepeatWrapping;
@@ -80,8 +81,12 @@ WB.makeRooms=function(canvas,cfg){
   /* ---------- the workshop behind it ---------- */
   const WC=-5.62,WD=4.0,roomPM=photoCam(WC),roomT=tex('assets/journey/curtain.jpg');
   const wx0=px(222,WD),wx1=px(1122,WD),wy1=py(170,WD),CZ=WC-WD;
-  box(proj(roomT,roomPM,{nearZ:WC-2.7}),wx0,wx1,sy0,wy1,-SD,CZ-.6);
+  const roomBox=box(proj(roomT,roomPM,{nearZ:WC-2.7}),wx0,wx1,sy0,wy1,-SD,CZ-.6);
   const glow=quad(new T.MeshBasicMaterial({color:0xf3d9a8}),[[wx0,sy0,CZ-.5],[wx1,sy0,CZ-.5],[wx1,wy1,CZ-.5],[wx0,wy1,CZ-.5]]);   /* the light behind the curtain */
+  /* launch day: behind the curtain stands the hangar at Kitty Hawk with the glider uncovered, framed to fill the last view */
+  let reveal=null;
+  if(LAUNCHED){const d=(-7.62)-(CZ-.45),vh=2*d*Math.tan(VFOV*Math.PI/360)*1.02,vw=vh*W0/H0;
+    reveal=new T.Mesh(new T.PlaneGeometry(vw,vh),new T.MeshBasicMaterial({map:tex('assets/journey/reveal.jpg')}));reveal.position.set(0,0,CZ-.45);scene.add(reveal);glow.visible=false}
   /* the curtain: real cloth, the photo baked onto it at rest, moving in the draft */
   const CW=wx1-wx0,CH=wy1-sy0,cg=new T.PlaneGeometry(CW,CH,96,56),cp=cg.attributes.position,cu=new T.Float32BufferAttribute(cp.count*2,2);
   for(let i=0;i<cp.count;i++){v.set(cp.getX(i),sy0+CH/2+cp.getY(i),CZ,1).applyMatrix4(roomPM);cu.setXY(i,v.x/v.w*.5+.5,v.y/v.w*.5+.5)}
@@ -109,30 +114,32 @@ WB.makeRooms=function(canvas,cfg){
   RSVPZ={u0:.36,u1:.64,v0:.15,v1:.25};   /* where the answer is printed, in cloth coordinates (v from the bottom) */
   printIt();setInterval(printIt,1000);if(document.fonts)document.fonts.ready.then(printIt);
   const cloth=new T.Mesh(cg,new T.ShaderMaterial({side:T.DoubleSide,extensions:{derivatives:true},
-    uniforms:{map:{value:roomT},fab:{value:fabricT},fabK:{value:0},print:{value:print},ink:{value:1},t:{value:0},wind:{value:.3},H:{value:CH}},
-    vertexShader:`attribute vec2 puv;uniform float t,wind,H;varying vec2 vUv,vP;varying vec3 vw;
+    uniforms:{drop:{value:0},fade:{value:1},map:{value:roomT},fab:{value:fabricT},fabK:{value:0},print:{value:print},ink:{value:1},t:{value:0},wind:{value:.3},H:{value:CH}},
+    vertexShader:`attribute vec2 puv;uniform float t,wind,H,drop;varying vec2 vUv,vP;varying vec3 vw;
       void main(){vUv=puv;vP=uv;vec3 p=position;float k=1.-(p.y/H+.5);k=k*k;   /* fixed at the top rail, freest at the hem */
         float w=sin(p.x*1.7+t*1.3)*.5+sin(p.x*3.1-t*.9+1.7)*.3+sin(p.x*.8+t*.55)*.6;
         p.z+=(w*.09+.05)*wind*(.25+k)-k*k*wind*.08;p.y+=k*k*wind*.05*(.5+.5*sin(p.x*2.3+t*1.1));
+        if(drop>0.){float y=p.y-drop*H*1.15,b=-H*.5+.02;   /* the rail lets go: the cloth slides down and heaps on the floor toward you */
+          if(y<b){float e=b-y;y=b+abs(sin(e*9.+p.x*2.))*.05*min(e,1.);p.z+=e*.55+sin(p.x*3.+e*6.)*.06;}p.y=y;}
         vec4 wp=modelMatrix*vec4(p,1.);vw=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
-    fragmentShader:`uniform sampler2D map,print,fab;uniform float ink,fabK;varying vec2 vUv,vP;varying vec3 vw;
+    fragmentShader:`uniform sampler2D map,print,fab;uniform float ink,fabK,fade;varying vec2 vUv,vP;varying vec3 vw;
       void main(){vec3 n=normalize(cross(dFdx(vw),dFdy(vw)));float s=mix(.78,1.04,pow(abs(n.z),3.));   /* folds turned from the light go darker */
         vec3 c=texture2D(map,clamp(vUv,.001,.999)).rgb;vec3 f=texture2D(fab,(vP-vec2(.127,.074))/vec2(.746,.852)).rgb;c=mix(c,f,fabK);   /* up close it is the real muslin */
         vec4 p=texture2D(print,vP);
         c=mix(c,p.rgb*(.7+.3*dot(c,vec3(.33))),p.a*.96*ink);   /* the ink sits in the fabric: it takes the cloth's light and shade */
-        gl_FragColor=vec4(c*s,1.);}`}));
+        gl_FragColor=vec4(c*s,fade);}`,transparent:true}));
   cloth.position.set((wx0+wx1)/2,sy0+CH/2,CZ);scene.add(cloth);
 
   const ray=new T.Raycaster(),mv=new T.Vector2();
   function onCloth(cx,cy){const b=canvas.getBoundingClientRect();mv.set((cx-b.left)/b.width*2-1,-(cy-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);
     const h=ray.intersectObject(cloth)[0];if(!h||!h.uv)return false;const u=h.uv;return u.x>RSVPZ.u0&&u.x<RSVPZ.u1&&u.y>RSVPZ.v0&&u.y<RSVPZ.v1}
   /* ---------- the walk: one continuous camera, no cuts ---------- */
-  const PATH=[[0,EZ],[1.2,EZ-.1],[2.4,FZ+1.7],[2.85,FZ+1.55],[3.4,0],[4,-4.6],[4.5,-4.75],[5,-5.75],[6,-7.62]];   /* street → front door → shop → back door → curtain */   /* ends close enough that the curtain fills the whole screen: only the cloth */   /* [P, z] — holds at the door while it opens */
+  const PATH=[[0,EZ],[1.2,EZ-.1],[2.4,FZ+1.7],[2.85,FZ+1.55],[3.4,0],[4,-4.6],[4.5,-4.75],[5,-5.75],[5.5,-7.62],[6,-7.62]];   /* holds square on the curtain for the last stretch */   /* street → front door → shop → back door → curtain */   /* ends close enough that the curtain fills the whole screen: only the cloth */   /* [P, z] — holds at the door while it opens */
   function zAt(P){P=Math.max(0,Math.min(6,P));let i=0;while(i<PATH.length-2&&P>PATH[i+1][0])i++;const [a,za]=PATH[i],[b,zb]=PATH[i+1];
     const u=(P-a)/(b-a),e=u*u*(3-2*u);return za+(zb-za)*(.35*u+.65*e)}
   let w=1,h=1;
   return{
-    onCloth,refresh:printIt,
+    onCloth:(x,y)=>!LAUNCHED&&onCloth(x,y),refresh:printIt,launched:LAUNCHED,
     size(W,H){w=W;h=H;R.setSize(W,H,false);cam.aspect=W/H;
       cam.fov=VFOV*Math.max(1,(16/9)/(W/H))*.98;cam.updateProjectionMatrix()},   /* keep the photos' framing on any screen */
     draw(P,sp,bank,pxs,pys,t){
@@ -143,6 +150,6 @@ WB.makeRooms=function(canvas,cfg){
       cam.rotation.set(pys*.025*still,-pxs*.09*still,0);   /* a little look to the left and right with the mouse */
       const fo=ss(2.35,2.85,P);fHinge.rotation.y=fo*1.6;frontWall.uniforms.hole.value=fo>.002?1:0;fLeaf.visible=P<3.6;
       const open=ss(4.0,4.45,P);hinge.rotation.y=open*1.65;back.material.uniforms.hole.value=open>.002?1:0;leaf.visible=P<5.2;
-      cloth.material.uniforms.t.value=t;cloth.material.uniforms.fabK.value=ss(5.35,5.9,P);cloth.material.uniforms.wind.value=.25+ss(4.6,6,P)*.75+sp*.5;
+      cloth.material.uniforms.t.value=t;cloth.material.uniforms.fabK.value=ss(5.35,5.9,P);if(LAUNCHED){const dr=ss(5.55,5.95,P);cloth.material.uniforms.drop.value=dr;for(const m of roomBox)m.visible=dr<.002;cloth.material.uniforms.fade.value=1-ss(5.9,6,P)}cloth.material.uniforms.wind.value=.25+ss(4.6,6,P)*.75+sp*.5;
       R.render(scene,cam);return{bloom:0,calm:0,mist:1-ss(1.15,2.05,P)}}};
 };
