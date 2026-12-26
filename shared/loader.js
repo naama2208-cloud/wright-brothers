@@ -27,11 +27,48 @@
   function resample(pts){const seg=[];let tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);tot+=d}
     const out=[];for(let j=0;j<N;j++){let t=j/(N-1)*tot,i=0;while(i<seg.length-1&&t>seg[i]){t-=seg[i];i++}const u=seg[i]?t/seg[i]:0;
       out.push([pts[i][0]+(pts[i+1][0]-pts[i][0])*u,pts[i][1]+(pts[i+1][1]-pts[i][1])*u])}return out}
-  const from=strokes.map(resample),to=targets.map(resample);
-  const paths=from.map(()=>{const p=el('path',{fill:'none',stroke:'currentColor','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round'});svg.appendChild(p);return p});
-  const spokes=el('g',{stroke:'currentColor','stroke-width':'.7',opacity:'.55'});svg.appendChild(spokes);
-  const sp=[R,Fh].map(c=>Array.from({length:8},()=>{const l=el('line',{});spokes.appendChild(l);return[c,l]})).flat();
-  const wing=el('path',{d:`M${A}L${B}L${C}ZM${D}L${E}L${F}Z`.replace(/,/g,' '),fill:'currentColor','fill-rule':'evenodd',opacity:'0'});svg.appendChild(wing);
+  const MODE=(/[?&]loader=([ab])/.exec(location.search)||[,'a'])[1];
+  const P=(d,o={})=>{const p=el('path',Object.assign({fill:'none',stroke:'currentColor','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round',d},o));svg.appendChild(p);return p};
+  const D_=pts=>pts.map((q,j)=>(j?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');
+  const wing=el('path',{d:`M${A}L${B}L${C}ZM${D}L${E}L${F}Z`.replace(/,/g,' '),fill:'currentColor','fill-rule':'evenodd',opacity:'0'});
+  function loopResample(pts,n){const c=[...pts,pts[0]];const seg=[];let tot=0;for(let i=1;i<c.length;i++){const d=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);seg.push(d);tot+=d}
+    const out=[];for(let j=0;j<n;j++){let t=j/n*tot,i=0;while(i<seg.length-1&&t>seg[i]){t-=seg[i];i++}const u=seg[i]?t/seg[i]:0;out.push([c[i][0]+(c[i+1][0]-c[i][0])*u,c[i][1]+(c[i+1][1]-c[i][1])*u])}return out}
+  const lerp=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];
+  let render;   /* render(m, spin): m 0 = bicycle, 1 = wing outline */
+
+  if(MODE==='a'){
+    /* A — the frame's triangle stretches flat into the wing; the wheels slow, shrink to their hubs and go */
+    const frame=[R,S,H,HB,BB],wingLoop=[A,B,C,F,E,D],NL=160;
+    const fl=loopResample(frame,NL),wl=loopResample(wingLoop,NL);
+    const loop=P('');
+    const wheels=[R,Fh].map(c=>({c,rim:P(''),sp:el('g',{stroke:'currentColor','stroke-width':'.7'})}));wheels.forEach(w=>svg.appendChild(w.sp));
+    wheels.forEach(w=>w.lines=Array.from({length:8},()=>{const l=el('line',{});w.sp.appendChild(l);return l}));
+    const parts=P(D_([[150,80],[186,80]])+D_([HB,Fh])+D_([H,[252,68],[234,72]]));   /* saddle, fork, handlebar */
+    const ring=P('');
+    render=(m,spin)=>{const u=ease(cl(m/.95));
+      loop.setAttribute('d',D_(fl.map((q,j)=>lerp(q,wl[j],u)))+'Z');
+      const wk=cl(1-m/.5);wheels.forEach(w=>{const rr=r*(.35+.65*wk);
+        w.rim.setAttribute('d',`M${w.c[0]+rr} ${w.c[1]}A${rr} ${rr} 0 1 1 ${w.c[0]-rr} ${w.c[1]}A${rr} ${rr} 0 1 1 ${w.c[0]+rr} ${w.c[1]}`);w.rim.setAttribute('opacity',wk.toFixed(3));
+        w.lines.forEach((l,i)=>{const a=spin+i/8*Math.PI*2;l.setAttribute('x1',w.c[0]);l.setAttribute('y1',w.c[1]);l.setAttribute('x2',w.c[0]+Math.cos(a)*rr);l.setAttribute('y2',w.c[1]+Math.sin(a)*rr)});w.sp.setAttribute('opacity',(.55*wk).toFixed(3))});
+      parts.setAttribute('opacity',cl(1-m/.3).toFixed(3));
+      ring.setAttribute('d',`M${BB[0]+11} ${BB[1]}A11 11 0 1 1 ${BB[0]-11} ${BB[1]}A11 11 0 1 1 ${BB[0]+11} ${BB[1]}`);ring.setAttribute('opacity',cl(1-m/.3).toFixed(3))};
+    render.fadeLines=f=>[loop].forEach(p=>p.setAttribute('opacity',(1-f).toFixed(3)));
+  } else {
+    /* B — one line: a pen draws the bicycle without lifting, carries on into the wing, and the bicycle is erased behind it */
+    const circ=(c,rr,a0,n=40)=>Array.from({length:n+1},(_,i)=>{const a=a0+i/n*Math.PI*2;return[c[0]+Math.cos(a)*rr,c[1]+Math.sin(a)*rr]});
+    const bike=[R,...circ(R,r,0).map(q=>q),R,BB,...circ(BB,11,0,16),BB,S,[150,80],[186,80],S,H,[252,68],[234,72],[252,68],H,HB,Fh,...circ(Fh,r,Math.PI),Fh];
+    const wingPath=[C,B,A,D,E,F,C];
+    const all=[...bike,...wingPath];let len=0;const acc=[0];for(let i=1;i<all.length;i++){len+=Math.hypot(all[i][0]-all[i-1][0],all[i][1]-all[i-1][1]);acc.push(len)}
+    const bikeLen=acc[bike.length-1];
+    const line=P(D_(all)),pen=el('circle',{r:'2.6',fill:'currentColor'});svg.appendChild(pen);
+    const at=d=>{let i=1;while(i<acc.length-1&&acc[i]<d)i++;const u=(d-acc[i-1])/((acc[i]-acc[i-1])||1);return lerp(all[i-1],all[i],cl(u))};
+    render=(m,spin,draw)=>{   /* draw: how much of the bicycle is drawn while loading (0..1); m: the hand-over to the wing */
+      const head=bikeLen*draw+(len-bikeLen)*ease(m),tail=bikeLen*ease(m);
+      line.setAttribute('stroke-dasharray',`0 ${tail.toFixed(1)} ${Math.max(0,head-tail).toFixed(1)} ${len+10}`);
+      const q=at(head);pen.setAttribute('cx',q[0].toFixed(1));pen.setAttribute('cy',q[1].toFixed(1));pen.setAttribute('opacity',m>=1?'0':'1')};
+    render.fadeLines=f=>{line.setAttribute('opacity',(1-f).toFixed(3))};
+  }
+  svg.appendChild(wing);
 
   /* progress */
   let total=0,done=0,assetsDone=false,fontsDone=false;
@@ -42,20 +79,17 @@
   setTimeout(()=>{assetsDone=true;fontsDone=true},15000);   /* never hold the door longer than this */
 
   const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
-  const t0=performance.now();let m=0,spin=0,last=t0,phase=0,flyT=0;
+  const t0=performance.now();let m=0,drawn=0,spin=0,last=t0,phase=0,flyT=0;
   function frame(now){const dt=Math.min(.05,(now-last)/1e3);last=now;const el_=(now-t0)/1e3;
     const loadP=total?done/total:0,ok=assetsDone&&fontsDone;
-    const goal=ok?1:Math.min(.82,loadP*.82);   /* the last stretch waits for everything */
-    const minT=cl((el_-.5)/2.1);                 /* and takes at least a couple of seconds, so you see it change */
-    m+=(Math.min(goal,minT)-m)*(1-Math.exp(-dt*(ok?5.5:3.2)));if(ok&&minT>=1&&m>.985)m=1;
-    spin+=dt*(2.4*(1-m));
-    from.forEach((f,i)=>{const lag=i*.07,u=ease(cl((m-lag)/(1-.35))),t=to[i];
-      let d='';for(let j=0;j<N;j++){const x=f[j][0]+(t[j][0]-f[j][0])*u,y=f[j][1]+(t[j][1]-f[j][1])*u;d+=(j?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}paths[i].setAttribute('d',d)});
-    sp.forEach(([c,l],i)=>{const a=spin+(i%8)/8*Math.PI*2,rr=r*(1-m*1.4);l.setAttribute('x1',c[0]);l.setAttribute('y1',c[1]);l.setAttribute('x2',c[0]+Math.cos(a)*Math.max(0,rr));l.setAttribute('y2',c[1]+Math.sin(a)*Math.max(0,rr))});
-    spokes.setAttribute('opacity',(.55*(1-cl(m*3))).toFixed(3));
+    drawn+=(Math.min(MODE==='b'?Math.max(loadP,cl(el_/2.2)):1,cl(el_/1.8))-drawn)*(1-Math.exp(-dt*4));   /* B: the bicycle is drawn as things load */
+    const ready=ok&&el_>(MODE==='b'?2.4:1.6)&&drawn>.97;
+    m=ready?Math.min(1,m+dt/(MODE==='b'?1.5:1.4)):m;   /* the change itself plays at its own pace, once */
+    spin+=dt*(2.6*(1-m));
+    render(m,spin,MODE==='b'?drawn:1);
     cap.textContent=ok?'':String(Math.round(loadP*100)).padStart(2,'0');
     if(m>=1&&phase===0){phase=1;flyT=now}
-    if(phase===1){const f=cl((now-flyT)/450);wing.setAttribute('opacity',f.toFixed(3));paths.forEach(p=>p.setAttribute('opacity',(1-f).toFixed(3)));if(f>=1){phase=2;fly()}}
+    if(phase===1){const f=cl((now-flyT)/450);wing.setAttribute('opacity',f.toFixed(3));render.fadeLines(f);if(f>=1){phase=2;fly()}}
     if(phase<2)requestAnimationFrame(frame)}
   requestAnimationFrame(frame);
 
