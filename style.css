@@ -5,7 +5,7 @@
    The air never stops: between moments the wind rushes and everything is carried along, as if already flying.
    TYPE: Cormorant Garamond for the big lines, Courier Prime for the brothers' typewriter, Plex Mono for data, Saira for the name. */
 
-:root{--m:clamp(24px,3.2vw,56px);--g:clamp(16px,1.6vw,28px);--bg:#1414B4;--fg:#F4F4F6;--mute:rgba(244,244,246,.72);--on:#1d1b18;
+:root{--m:clamp(24px,3.2vw,56px);--g:clamp(16px,1.6vw,28px);--bg:#eef0f2;--fg:#F4F4F6;--mute:rgba(244,244,246,.72);--on:#1d1b18;
  --serif:'Cormorant Garamond',Georgia,serif;--type:'Courier Prime','Courier New',monospace;--mono:'IBM Plex Mono',ui-monospace,monospace;--brand:'Saira',system-ui,sans-serif;
  --ease:cubic-bezier(.7,0,.2,1)}
 *{box-sizing:border-box}
@@ -174,3 +174,12 @@ body.rooms canvas#air{z-index:2;pointer-events:none}   /* the mist sits in front
 #flyq a{display:inline-block;padding:15px 34px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font-size:13px;letter-spacing:.2em;text-transform:uppercase}
 #flyq a:hover{background:#3a3a3a}
 body.rooms.revealed{--fg:#fff;--mute:rgba(255,255,255,.75)}   /* over the dark hangar the small marks turn white */
+
+/* LOADER: the bicycle that becomes the wing */
+#loader{position:fixed;inset:0;z-index:60;display:grid;place-items:center;align-content:center;gap:10px;background:#eef0f2;color:#141414;transition:background-color .9s ease .15s,opacity .6s}
+#loader svg{width:min(560px,72vw);height:auto;overflow:visible}
+#loader .lcap{font:500 11px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.22em;color:rgba(20,20,20,.55);min-height:11px}
+#loader.out{background-color:rgba(238,240,242,0)}#loader.out .lcap{opacity:0}
+#loader.gone{opacity:0;pointer-events:none}
+html.loading #logo,html.loading #cur{opacity:0}
+#logo{transition:opacity .3s}
