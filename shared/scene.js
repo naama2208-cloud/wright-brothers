@@ -90,7 +90,7 @@ WB.makeScene=function(canvas,cfg){
     float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.45;}return s/.85;}
     vec4 fog(vec2 p,float T){vec2 q=p*.16;vec2 a=vec2(fbm(q+vec2(0.,T*.03)),fbm(q+vec2(5.2,1.3)+vec2(T*.02,-T*.02)));
       vec2 b=vec2(fbm(q+3.5*a+vec2(1.7,9.2)+T*.05),fbm(q+3.5*a+vec2(8.3,2.8)-T*.04));float f=fbm(q+3.*b),fil=fbm((q+3.*b)*vec2(7.,1.6)+b*5.+vec2(0.,T*.04));
-      float m=smoothstep(.25,.85,f*.95+.12*(b.x-.5)+.08);vec3 c=mix(vec3(.8,.815,.83),vec3(.965,.968,.972),m)*(.975+.05*fil);return vec4(c,f);}`;
+      float m=smoothstep(.22,.88,f*.95+.14*(b.x-.5)+.08);vec3 c=mix(vec3(.74,.755,.775),vec3(.97,.972,.976),m)*(.96+.08*fil);return vec4(c,f);}`;
   const fogVS=`varying vec3 vw;void main(){vec4 w=modelMatrix*vec4(position,1.);vw=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
   /* the wall of fog, with the notch cut through it */
   const wallShape=new T.Shape();wallShape.moveTo(-40,-24);wallShape.lineTo(40,-24);wallShape.lineTo(40,24);wallShape.lineTo(-40,24);wallShape.lineTo(-40,-24);
@@ -100,9 +100,9 @@ WB.makeScene=function(canvas,cfg){
     fragmentShader:NOISE+`uniform float T;varying vec3 vw;void main(){gl_FragColor=vec4(fog(vw.xy,T).rgb,1.);}`}));
   wall.position.z=WZ;scene.add(wall);
   /* two thin veils of the same fog drifting in front, which you pass through on the way in */
-  const veils=[WZ+1.6,WZ+3.4].map((z,i)=>{const m=new T.Mesh(new T.PlaneGeometry(60,34),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+  const veils=[WZ+1.6,WZ+3.4,WZ+5.1].map((z,i)=>{const m=new T.Mesh(new T.PlaneGeometry(60,34),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
       uniforms:{T:fogU.T,op:{value:.5},sh:{value:i*13.7}},vertexShader:fogVS,
-      fragmentShader:NOISE+`uniform float T,op,sh;varying vec3 vw;void main(){vec4 f=fog(vw.xy*1.3+sh,T*1.25+sh);gl_FragColor=vec4(f.rgb,op*smoothstep(.35,.85,f.a));}`}));
+      fragmentShader:NOISE+`uniform float T,op,sh;varying vec3 vw;void main(){vec4 f=fog(vw.xy*1.3+sh,T*1.25+sh);vec2 d=vec2(T*(.06+.05*sh/13.7),0.);vec4 g=fog(vw.xy*1.3+sh+d,T*1.25+sh);gl_FragColor=vec4(g.rgb*1.02,op*smoothstep(.3,.8,g.a));}`}));
     m.position.z=z;m.renderOrder=2;scene.add(m);return m});
   /* the wing: filled black, with the same notch */
   const ws=new T.Shape();ws.moveTo(...A);ws.lineTo(...B);ws.lineTo(...C);ws.lineTo(...Fw);ws.lineTo(...E);ws.lineTo(...D);ws.lineTo(...A);
@@ -143,9 +143,9 @@ WB.makeScene=function(canvas,cfg){
       if(LAUNCHED){const dt=window.__fixedDT??Math.min(.05,Math.max(0,t-(lastT||t)));lastT=t;window.__fixedDT=window.__hold?0:window.__fixedDT;
         dropT=P>3.68?Math.min(1,dropT+dt/1.05):Math.max(0,dropT-dt/.6);const dr=dropT*dropT;u.drop.value=dr;u.fall.value=Math.sin(Math.PI*Math.min(1,dropT*1.15));
         for(const m of room)m.visible=dr<.002;u.fade.value=1-ss(.82,1,dropT)}
-      fogU.T.value=t*.9;const show=ss(1.22,1.4,P),m=ss(1.45,1.95,P),f=ss(1.95,2.15,P);
+      fogU.T.value=t*1.5;const show=ss(1.22,1.4,P),m=ss(1.45,1.95,P),f=ss(1.95,2.15,P);
       drawBike(m);lineM.opacity=show*(1-f);wingM.opacity=f;
-      const z=cam.position.z;veils.forEach(v=>{v.material.uniforms.op.value=.55*ss(.1,1.4,z-v.position.z)});
+      const z=cam.position.z;veils.forEach((v,i)=>{v.material.uniforms.op.value=[.6,.55,.4][i]*ss(.1,1.4,z-v.position.z)});   /* banks of fog drifting across, nearer ones faster */
       wall.visible=z>WZ-1.2;wingMesh.visible=wall.visible;
       R.render(scene,cam);return{bloom:0,calm:0,mist:0,reveal:dropT}}};
 };
