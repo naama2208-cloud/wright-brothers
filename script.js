@@ -3,14 +3,14 @@
    Everything you can tune lives in src/config.js. */
 const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
-const CFG=WB_CONFIG,HANGAR=CFG.journey.mode==='hangar',ROOMS=CFG.journey.mode==='rooms'||HANGAR,WORLD=CFG.journey.on!==false&&(CFG.journey.mode==='world'||ROOMS),JON=CFG.journey.on!==false&&!WORLD,
+const CFG=WB_CONFIG,HANGAR=CFG.journey.mode==='hangar'||CFG.journey.mode==='scene',SCENE=CFG.journey.mode==='scene',ROOMS=CFG.journey.mode==='rooms'||HANGAR,WORLD=CFG.journey.on!==false&&(CFG.journey.mode==='world'||ROOMS),JON=CFG.journey.on!==false&&!WORLD,
  WPH=WORLD&&!ROOMS?CFG.journey.stills.filter(s=>s.world!==false).map((s,i)=>({stop:2+i,src:s.src,depth:s.depth||s.src.replace('.jpg','-depth.png'),relief:s.relief,chapter:s.chapter})):[],
  ST=JON?CFG.stops:HANGAR?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:ROOMS?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:6}:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
 /* depth mode reuses the WebGL photo walk, with a straight-ahead path built from the stills */
 if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
-const SKY=HANGAR?WB.makeHangar($('sky'),CFG.journey):ROOMS?WB.makeRooms($('sky'),CFG.journey):WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
+const SKY=SCENE?WB.makeScene($('sky'),CFG.journey):HANGAR?WB.makeHangar($('sky'),CFG.journey):ROOMS?WB.makeRooms($('sky'),CFG.journey):WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
 if(ROOMS)document.body.classList.add('rooms');
-const BW=HANGAR?WB.makeBikeWing():null;
+const BW=HANGAR&&!SCENE?WB.makeBikeWing():null;
 /* launch day (or ?launch to preview): the curtain falls on the glider, and one question */
 const FLYQ=ROOMS&&SKY.launched?(()=>{const d=document.createElement('div');d.id='flyq';
   d.innerHTML=`<p>Anyone want to fly?</p><a class="mono" href="fly/${/[?&]launch\b/.test(location.search)?'?preview':''}">Fly</a>`;document.body.appendChild(d);return d})():null;

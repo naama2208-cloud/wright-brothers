@@ -1,190 +1,108 @@
-/* THE INVITATION (after the critique of 21.12): three moments, nothing else.
-   1 teased — the line, huge, and a hint of the machine far off in the air.
-   2 the declaration — the brothers speak, typed on paper, signed.
-   3 I'm in — title, time, "I'll be there".
-   The air never stops: between moments the wind rushes and everything is carried along, as if already flying.
-   TYPE: Cormorant Garamond for the big lines, Courier Prime for the brothers' typewriter, Plex Mono for data, Saira for the name. */
+/* THE INVITATION — one world, one stylesheet (rewritten 27.12).
+   The page is a tall empty scroll; everything you see is fixed on top of it:
+   the 3D scene (#sky), the words (#stage), and a few quiet marks in the corners.
+   Ink is black; over the dark hangar on launch day the small marks turn white.
+   TYPE: Cormorant Garamond italic for the words, IBM Plex Mono for small lines. */
 
-:root{--m:clamp(24px,3.2vw,56px);--g:clamp(16px,1.6vw,28px);--bg:#eef0f2;--fg:#F4F4F6;--mute:rgba(244,244,246,.72);--on:#1d1b18;
- --serif:'Cormorant Garamond',Georgia,serif;--type:'Courier Prime','Courier New',monospace;--mono:'IBM Plex Mono',ui-monospace,monospace;--brand:'Saira',system-ui,sans-serif;
- --ease:cubic-bezier(.7,0,.2,1)}
+:root{
+  --m:clamp(24px,3.2vw,56px);
+  --bg:#eef0f2;                      /* the pale fog */
+  --fg:#141414;                      /* ink */
+  --mute:rgba(20,20,20,.7);
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --ease:cubic-bezier(.7,0,.2,1)}
+body.revealed{--fg:#fff;--mute:rgba(255,255,255,.75)}
+
+/* ---------- base ---------- */
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--fg);overscroll-behavior:none;font:15px/1.5 var(--type)}
+html,body{margin:0;background:var(--bg);color:var(--fg);overscroll-behavior:none;font:15px/1.5 var(--serif)}
 html{scrollbar-width:none}body::-webkit-scrollbar{display:none}
-/* native scroll: a tall empty page; everything you see is fixed on top of it */
 #scroll{position:relative;z-index:-1;width:1px;pointer-events:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 @media (pointer:fine){html,body,button{cursor:none}}
-canvas#air{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+body.hand,body.hand *{cursor:pointer}   /* over the printed "I'll be there" */
 .mono{font:11px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .ink{color:var(--fg);transition:color .6s}
 
-/* loader: the logo arrow */
-#load{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;pointer-events:none;transition:opacity 1s}
-#load .mk{height:120px;width:auto;color:var(--fg);animation:pose 1.6s var(--ease) infinite}
-#load .n{margin-top:18px;color:var(--mute)}
-@keyframes pose{0%{transform:translateX(-14px);opacity:.3}50%{transform:translateX(10px);opacity:1}100%{transform:translateX(-14px);opacity:.3}}
+/* ---------- the scene ---------- */
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
+#air,#jr,#ph,#pt,#rush,#bloom,.hud,#step{display:none}   /* left from earlier versions; the scene draws everything now */
 
-/* corner marks */
-.brand{position:fixed;top:var(--m);left:var(--m);z-index:10;display:flex;align-items:center;gap:10px;font:400 15px/1 var(--brand);letter-spacing:.02em;text-transform:uppercase;opacity:0;transition:opacity 1.2s,color .6s}
-.brand svg{height:54px;width:auto;margin:-16px 0}
-#step{position:fixed;top:calc(var(--m) + 4px);right:var(--m);z-index:10;opacity:0;transition:opacity 1.2s,color .6s}
-body.ready .brand,body.ready #step,body.ready .hud{opacity:1}
-.hud{position:fixed;z-index:9;bottom:var(--m);opacity:0;transition:opacity 1.2s,color .6s}
-#hudL{left:var(--m)}#hudR{right:var(--m);text-align:right}
-@media (max-width:700px){#hudR{display:none}}
+/* ---------- corner marks ---------- */
+.brand{position:fixed;top:var(--m);left:var(--m);z-index:10;color:var(--fg);opacity:0;transition:opacity 1.2s,color .6s}
+.brand svg{width:clamp(40px,3.4vw,54px);height:auto;display:block}   /* the logo: the wing */
+.brand span{display:none}
+body.ready .brand{opacity:1}
+html.loading .brand,html.loading #cur{opacity:0}
 
+#snd{position:fixed;top:calc(var(--m) + 2px);right:var(--m);z-index:12;color:var(--fg);opacity:.75;transition:opacity .3s,color .6s}
+#snd:hover{opacity:1}
+#snd::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;border:1px solid currentColor;margin-right:8px;vertical-align:1px}
+#snd[aria-pressed="true"]::before{background:currentColor}
 
-/* the three moments (positions are driven by the flight in script.js) */
-.m{transition:none!important;will-change:transform,opacity,filter}
-#stage{position:fixed;inset:0;z-index:2}
-.m{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--m)*2.2) var(--m) var(--m);
- opacity:0;visibility:hidden;transform:translate3d(60vw,0,0) scale(.92);filter:blur(14px);
- transition:transform 1.4s var(--ease),opacity 1.1s var(--ease),filter 1.2s var(--ease),visibility 0s 1.4s}
-.m.on{opacity:1;visibility:visible;transform:none;filter:none;transition:transform 1.4s var(--ease),opacity 1.1s var(--ease) .15s,filter 1.2s var(--ease) .1s,visibility 0s}
-.m.gone{transform:translate3d(-70vw,-4vh,0) scale(1.08)}
-.kick{margin-bottom:clamp(14px,2vw,28px)}
+/* progress: a thin line on the right edge, one tick per chapter */
+#rail{position:fixed;right:calc(var(--m)*.55);top:30vh;height:40vh;width:14px;z-index:12;--p:0;color:var(--fg)}
+#rail::before{content:"";position:absolute;left:6.5px;top:0;bottom:0;width:1px;background:currentColor;opacity:.2}
+#railFill{position:absolute;left:6.5px;top:0;width:1px;height:calc(var(--p)*100%);background:currentColor;opacity:.8}
+#rail button{position:absolute;left:0;width:14px;height:14px;margin-top:-7px}
+#rail button::after{content:"";position:absolute;left:3px;top:6.5px;width:8px;height:1px;background:currentColor;opacity:.45;transition:width .3s,left .3s,opacity .3s}
+#rail button:hover::after,#rail button.here::after{left:1px;width:12px;opacity:1}
 
-/* 1 · the line, huge */
-.quote{margin:0;font:300 clamp(64px,11.4vw,220px)/.86 var(--serif);letter-spacing:-.025em}
-.quote .w{display:inline-block;transition:color .6s,transform 1.6s var(--ease),opacity 1.2s;will-change:transform}
-#m1:not(.on) .quote .w{transform:translateX(calc(var(--i)*3vw));opacity:0}
-#m1.on .quote .w{transition-delay:calc(var(--i)*70ms)}
-
-/* 1b · the workshop: the whole screen becomes their world */
-#mW{padding:0;perspective:1600px;overflow:hidden;transform:none;filter:none}
-#mW:not(.on){transform:none}
-#ws{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s .2s}
-#mW.on #ws{opacity:1}
-/* the doors: weathered barn planks (grain from noise), Z-braces, and a line of warm light between them */
-#mW .doors{position:absolute;inset:0;z-index:2;transform-style:preserve-3d;perspective:1600px}
-#mW.on .doors{animation:approach 1.4s var(--ease) both}
-@keyframes approach{from{transform:scale(1.12);filter:brightness(.35)}to{transform:none;filter:none}}
-#mW .leaf{position:absolute;top:-2vh;bottom:-2vh;width:50.2vw;transition:transform 2.8s 1.25s cubic-bezier(.55,0,.15,1);backface-visibility:hidden;
- background:
-  linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 6%,rgba(0,0,0,0) 94%,rgba(0,0,0,.4)),
-  linear-gradient(180deg,rgba(255,236,200,.06),rgba(0,0,0,.25)),
-  repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 calc(10vw - 3px),rgba(20,14,8,.75) calc(10vw - 3px) 10vw),
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='900'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.18 .005' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .40  0 0 0 0 .33  0 0 0 0 .26  0 0 0 -1.1 1.05'/%3E%3C/filter%3E%3Crect width='600' height='900' filter='url(%23g)'/%3E%3C/svg%3E"),#6a5844;background-size:auto,auto,auto,600px 900px,auto}
-#mW .leaf b{position:absolute;inset:0;pointer-events:none;
- background:
-  linear-gradient(180deg,transparent 11%,rgba(0,0,0,.35) 11% 11.4%,#5b4a38 11.4% 16%,rgba(0,0,0,.4) 16% 16.4%,transparent 16.4% 83.6%,rgba(0,0,0,.35) 83.6% 84%,#5b4a38 84% 88.6%,rgba(0,0,0,.4) 88.6% 89%,transparent 89%)}
-#mW .leaf.l b::after,#mW .leaf.r b::after{content:"";position:absolute;left:0;right:0;top:16%;bottom:16%;
- background:linear-gradient(to top right,transparent calc(50% - 2.6vw),rgba(0,0,0,.35) calc(50% - 2.6vw),#5b4a38 calc(50% - 2.3vw),#5b4a38 calc(50% + 2.3vw),rgba(0,0,0,.4) calc(50% + 2.6vw),transparent calc(50% + 2.6vw))}
-#mW .leaf.r b::after{transform:scaleX(-1)}
-#mW .leaf.l{left:0;transform-origin:left center}#mW .leaf.r{right:0;transform-origin:right center}
-#mW .gap{position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:#ffe2b0;box-shadow:0 0 30px 8px rgba(255,214,150,.55),0 0 120px 30px rgba(255,200,130,.25);opacity:0;transition:opacity .9s .3s,width 1.2s 1.25s}
-#mW.on .gap{opacity:1}
-#mW.on .leaf.l{transform:rotateY(-100deg)}#mW.on .leaf.r{transform:rotateY(100deg)}
-#mW.on .gap{animation:gapout 1.6s 1.4s forwards}
-@keyframes gapout{to{opacity:0;width:40vw}}
-#mW .wk{position:absolute;left:var(--m);top:calc(var(--m) + 70px);z-index:3;color:#F4F4F6;opacity:0;transition:opacity 1s 2.6s;padding:6px 10px;margin-left:-10px;background:rgba(12,9,6,.45);backdrop-filter:blur(6px)}
-#mW .wline{position:absolute;left:0;right:0;bottom:calc(var(--m)*2.4);z-index:3;text-align:center;color:#F4F4F6;font:italic 300 clamp(26px,2.6vw,46px)/1.1 var(--serif);
- opacity:0;transform:translateY(12px);transition:opacity 1.6s 2.6s,transform 1.6s 2.6s var(--ease);text-shadow:0 2px 24px rgba(0,0,0,.6)}
-#mW.on .wk,#mW.on .wline{opacity:1;transform:none}
-#mW.gone{opacity:0;transition:opacity 1.2s .4s,visibility 0s 1.6s}
-#mW:not(.on) .leaf{transition:transform .01s 1.6s}
-body.inws .brand,body.inws #step,body.inws .hud{color:#F4F4F6!important}
-
-/* 2 · the declaration: the brothers type it straight onto the air, and sign it */
-#m2{justify-content:center}
-.decl{width:min(100%,calc(100vw - 2*var(--m)));max-width:1180px}
-.type{font:italic 400 clamp(22px,2.35vw,42px)/1.22 var(--serif)}
-.type p{margin:0 0 .45em;max-width:34ch}
-.type .w{display:inline-block;transition:color .6s}
-.type .c{opacity:0}.type .c.t{opacity:1}
-.type .caret{display:inline-block;width:1px;height:.9em;background:currentColor;vertical-align:-.12em;animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.sign{display:flex;gap:clamp(30px,6vw,110px);margin-top:clamp(10px,1.6vw,24px);font:italic 400 clamp(30px,3vw,52px)/1 var(--serif);opacity:0;transition:opacity 1.6s,color .6s}
-.sign.on{opacity:1}
-.sg img{height:clamp(46px,5vw,84px);width:auto;display:block}
-
-/* 3 · I'm in */
-#m3{align-items:center;text-align:center}
-.title{margin:0 auto;max-width:13ch;font:300 clamp(48px,7vw,132px)/.92 var(--serif);letter-spacing:-.02em}
-.when{margin-top:clamp(18px,2.4vw,34px)}
-.cd{margin-top:8px;font:300 clamp(22px,2.2vw,34px)/1.2 var(--serif);font-variant-numeric:tabular-nums}
-.cta{margin-top:clamp(24px,3vw,44px);display:inline-flex;align-items:center;gap:12px;padding:16px 30px;border-radius:999px;background:var(--fg);color:var(--on);
- font:12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;transition:transform .5s var(--ease),background .6s,color .6s}
-.cta::after{content:"→";font-size:15px;transition:transform .5s var(--ease)}
-.cta:hover{transform:scale(1.04)}.cta:hover::after{transform:translateX(5px)}
-.cta.done{pointer-events:none}.cta.done::after{content:"✓"}
-
-/* the cursor is the logo's arrow: it points where to go, and leans that way */
+/* the cursor is the logo's wing: it leans toward where you'll go */
 #cur{position:fixed;left:0;top:0;z-index:30;width:clamp(30px,2.6vw,40px);margin:-4px 0 0 calc(clamp(30px,2.6vw,40px)/-2);pointer-events:none;color:var(--fg);transition:color .6s}
 #cur svg{display:block;width:100%;transition:transform .6s var(--ease)}
-#cur.fwd svg{transform:rotate(14deg);animation:lean 1.8s var(--ease) infinite}   /* the cursor is the logo: a wing that banks toward where you'll fly */
+#cur.fwd svg{transform:rotate(14deg);animation:lean 1.8s var(--ease) infinite}
 #cur.back svg{transform:rotate(-14deg)}
 @keyframes lean{0%,100%{translate:0 0}50%{translate:5px -3px}}
 @media (pointer:coarse){#cur{display:none}}
 
-/* teaser */
+/* ---------- the words (moved in and out by script.js) ---------- */
+#stage{position:fixed;inset:0;z-index:2;transform-origin:50% 50%;will-change:transform}
+.m{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  padding:calc(var(--m)*2.2) var(--m) var(--m);opacity:0;visibility:hidden;will-change:transform,opacity,filter;transition:none!important}
+.m.on{opacity:1;visibility:visible}
+.kick{margin-bottom:clamp(14px,2vw,28px)}
+
+/* 1 · the line */
+.quote{margin:0 auto;font:italic 300 clamp(48px,8.2vw,158px)/.86 var(--serif);letter-spacing:-.025em;color:var(--fg)}
+.quote .w{display:inline-block;color:var(--fg);transition:transform 1.6s var(--ease),opacity 1.2s;will-change:transform}
+#m1:not(.on) .quote .w{transform:translateX(calc(var(--i)*3vw));opacity:0}
+#m1.on .quote .w{transition-delay:calc(var(--i)*70ms)}
+
+/* 2 · the brothers' declaration, typed and signed */
+.decl{display:flex;flex-direction:column;align-items:center;width:100%;max-width:min(663px,90vw)}
+.decl .kick{margin-bottom:clamp(40px,6vh,70px)}
+.type{font:italic 400 clamp(22px,2.36vw,40px)/1.22 var(--serif);text-align:center}
+.type p{margin:0 0 .45em}
+.type .w{display:inline-block}
+.type .c{opacity:0}.type .c.t{opacity:1}
+.type .caret{display:inline-block;width:1px;height:.9em;background:currentColor;vertical-align:-.12em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.sign{display:flex;flex-direction:column;align-items:flex-end;align-self:flex-end;margin-top:clamp(10px,1.6vw,24px);font:italic 400 clamp(30px,3.05vw,52px)/1.2 var(--serif);opacity:0;transition:opacity 1.6s}
+.sign.on{opacity:1}
+.sg img{height:clamp(46px,5vw,84px);width:auto;display:block}
+
+/* 3 · the invitation is printed on the curtain in the scene; this section only keeps the answer's state */
+#m3{visibility:hidden!important;pointer-events:none!important}
+.cta.done{pointer-events:none}
+
+/* launch day: one question over the uncovered glider */
+#flyq{position:fixed;left:0;right:0;top:31vh;z-index:5;text-align:center;opacity:0;pointer-events:none}
+#flyq p{margin:0 0 16px;font:italic 300 clamp(30px,3.6vw,56px)/1 var(--serif);color:#141414}
+#flyq a{display:inline-block;padding:15px 34px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font:13px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase}
+#flyq a:hover{background:#3a3a3a}
+
+/* ---------- loader: a plain pale screen until the scene is ready (empty for now, 27.12) ---------- */
+#loader{position:fixed;inset:0;z-index:60;background:var(--bg);transition:background-color .9s ease .15s,opacity .6s}
+#loader svg,#loader .lcap{display:none}
+#loader.out{background-color:rgba(238,240,242,0)}
+#loader.gone{opacity:0;pointer-events:none}
+
+/* ---------- teaser (the logo plays it) ---------- */
 #teaser{position:fixed;inset:0;z-index:40;background:#05070d;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
 #teaser.on{opacity:1;visibility:visible;transition:opacity .8s}
 #teaser video{width:100%;height:100%;object-fit:contain}
 #teaser .x{position:absolute;top:var(--m);right:var(--m);color:#f4f4f6}
 
-@media (prefers-reduced-motion:reduce){.m,.m.on,.quote .w{transition:opacity .6s!important;transform:none!important;filter:none!important}#cur.fwd svg{animation:none}}
-
-/* ===== Naama's Figma layout (v15, 22.12) ===== */
-.brand span,#step{display:none}
-.brand{top:var(--m);left:var(--m)}
-.brand svg{width:clamp(40px,3.4vw,54px);height:auto;margin:0;display:block}   /* the arrow lies down: a wing seen from the front; on the same margins as the corner readouts */
-#m1,#m2,#m3{align-items:center;text-align:center}
-#m1 .quote{max-width:none;margin:0 auto;text-align:center;color:var(--fg)}
-#m1 .quote .w{color:var(--fg)!important}
-.decl{display:flex;flex-direction:column;align-items:center;max-width:min(663px,90vw)}
-.decl .kick{margin-bottom:clamp(40px,6vh,70px)}
-.type{font-size:clamp(22px,2.36vw,40px);text-align:center}
-.type p{max-width:none}
-.decl .sign{flex-direction:column;align-items:flex-end;gap:0;align-self:flex-end;font-size:clamp(30px,3.05vw,52px);line-height:1.2;color:var(--fg)}
-#stage{transform-origin:50% 50%;will-change:transform}
-
-/* the big lines in Cormorant italic (Naama, 22.12) */
-.quote,.title{font-style:italic;font-weight:300}
-/* in flight: the edges darken and stretch, like speed */
-#rush{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse 60% 55% at 50% 50%,transparent 40%,rgba(6,12,34,.55) 100%)}
-#sky{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
-#jr{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
-/* inside the photographs nothing is written: the corner marks step aside */
-body.journey .brand,body.journey .hud{opacity:0!important;transition:opacity .8s}
-#m3{text-shadow:0 2px 30px rgba(10,16,34,.45)}
-#ph,#pt{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
-/* sound toggle, top right, on the same margins as the logo */
-#snd{position:fixed;top:calc(var(--m) + 2px);right:var(--m);z-index:12;color:var(--fg);opacity:.75;transition:opacity .3s;cursor:pointer}
-#snd:hover{opacity:1}#snd::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;border:1px solid currentColor;margin-right:8px;vertical-align:1px}
-#snd[aria-pressed="true"]::before{background:currentColor}
-/* progress: a thin quiet line on the right edge, one tick per chapter */
-#rail{position:fixed;right:calc(var(--m)*.55);top:30vh;height:40vh;width:14px;z-index:12;--p:0}
-#rail::before{content:"";position:absolute;left:6.5px;top:0;bottom:0;width:1px;background:rgba(244,244,246,.22)}
-#railFill{position:absolute;left:6.5px;top:0;width:1px;height:calc(var(--p)*100%);background:rgba(244,244,246,.85)}
-#rail button{position:absolute;left:0;width:14px;height:14px;margin-top:-7px;cursor:pointer}
-#rail button::after{content:"";position:absolute;left:3px;top:6.5px;width:8px;height:1px;background:rgba(244,244,246,.5);transition:width .3s,left .3s,background .3s}
-#rail button:hover::after,#rail button.here::after{left:1px;width:12px;background:#F4F4F6}
-#bloom{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:#f6f3ec}
-
-/* ROOMS (23.12): the site is inside the Dayton shop, so the ink is the brand blue on the warm photographs */
-body.rooms{--fg:#141414;--mute:rgba(20,20,20,.7);--on:#F4F4F6;background:#2a2018}
-body.rooms .hud{display:none}
-body.rooms #m3{visibility:hidden!important;pointer-events:none!important}   /* the invitation lives only on the curtain; its printed answer line is the button */
-body.rooms.hand,body.rooms.hand *{cursor:pointer}
-body.rooms canvas#air{z-index:2;pointer-events:none}   /* the mist sits in front of the street until it clears */
-#flyq{position:fixed;left:0;right:0;top:31vh;z-index:5;text-align:center;opacity:0;color:#141414;pointer-events:none}
-#flyq p{margin:0 0 16px;font:italic 300 clamp(30px,3.6vw,56px)/1 'Cormorant Garamond',Georgia,serif;color:#141414}
-#flyq a{display:inline-block;padding:15px 34px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font-size:13px;letter-spacing:.2em;text-transform:uppercase}
-#flyq a:hover{background:#3a3a3a}
-body.rooms.revealed{--fg:#fff;--mute:rgba(255,255,255,.75)}   /* over the dark hangar the small marks turn white */
-
-/* LOADER: the bicycle that becomes the wing */
-#loader{position:fixed;inset:0;z-index:60;display:grid;place-items:center;align-content:center;gap:10px;background:#eef0f2;color:#141414;transition:background-color .9s ease .15s,opacity .6s}
-#loader svg{width:min(560px,72vw);height:auto;overflow:visible}
-#loader .lcap{font:500 11px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.22em;color:rgba(20,20,20,.55);min-height:11px}
-#loader.out{background-color:rgba(238,240,242,0)}#loader.out .lcap{opacity:0}
-#loader.gone{opacity:0;pointer-events:none}
-html.loading #logo,html.loading #cur{opacity:0}
-#logo{transition:opacity .3s}
-body.rooms #m1 .quote{font-size:clamp(48px,8.2vw,158px)}   /* a little smaller (26.12) */
-#loader svg{width:min(380px,48vw)}
-#bikewing{position:fixed;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none;color:#141414;visibility:hidden}
-#bikewing svg{width:min(380px,48vw);height:auto;overflow:visible;will-change:transform}
-#loader svg,#loader .lcap{display:none}   /* the loader stays empty for now (27.12): a plain pale screen until the site is ready */
+@media (prefers-reduced-motion:reduce){.quote .w{transition:opacity .6s!important;transform:none!important}#cur.fwd svg{animation:none}}
