@@ -84,7 +84,7 @@ WB.makeHangar=function(canvas,cfg){
     const h=ray.intersectObject(cloth)[0];if(!h||!h.uv)return false;const u=h.uv;return u.x>RSVPZ.u0&&u.x<RSVPZ.u1&&u.y>RSVPZ.v0&&u.y<RSVPZ.v1}
 
   /* the walk: from where the photo was taken to square on the curtain */
-  const zAt=P=>{const u=ss(2.55,3.95,P);return .6-(.6-FIN)*u};
+  const zAt=P=>{const u=ss(3.0,3.95,P);return .6-(.6-FIN)*u};
   let dropT=0,lastT=0;
   return{
     onCloth:(x,y)=>!LAUNCHED&&onCloth(x,y),refresh:printIt,launched:LAUNCHED,
@@ -96,5 +96,5 @@ WB.makeHangar=function(canvas,cfg){
       if(LAUNCHED){const dt=window.__fixedDT??Math.min(.05,Math.max(0,t-(lastT||t)));lastT=t;window.__fixedDT=window.__hold?0:window.__fixedDT;
         dropT=P>3.68?Math.min(1,dropT+dt/1.05):Math.max(0,dropT-dt/.6);const dr=dropT*dropT;u.drop.value=dr;u.fall.value=Math.sin(Math.PI*Math.min(1,dropT*1.15));
         for(const m of room)m.visible=dr<.002;u.fade.value=1-ss(.82,1,dropT)}
-      R.render(scene,cam);return{bloom:0,calm:0,mist:1-ss(2.8,2.92,P),reveal:dropT}}};
+      R.render(scene,cam);return{bloom:0,calm:0,mist:1-ss(3.05,3.17,P),reveal:dropT}}};
 };
