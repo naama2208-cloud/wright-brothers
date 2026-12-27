@@ -187,3 +187,4 @@ body.rooms #m1 .quote{font-size:clamp(48px,8.2vw,158px)}   /* a little smaller (
 #loader svg{width:min(380px,48vw)}
 #bikewing{position:fixed;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none;color:#141414;visibility:hidden}
 #bikewing svg{width:min(380px,48vw);height:auto;overflow:visible;will-change:transform}
+#loader svg,#loader .lcap{display:none}   /* the loader stays empty for now (27.12): a plain pale screen until the site is ready */
