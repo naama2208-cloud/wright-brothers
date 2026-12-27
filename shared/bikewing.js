@@ -6,7 +6,7 @@ WB.makeBikeWing=function(){
   const NS='http://www.w3.org/2000/svg',el=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
   const box=document.createElement('div');box.id='bikewing';const svg=el('svg',{viewBox:'0 0 400 240','aria-hidden':'true'});box.appendChild(svg);document.body.appendChild(box);
   const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},cl=x=>Math.min(1,Math.max(0,x));
-  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,sine=t=>-(Math.cos(Math.PI*t)-1)/2;
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
   const R=[110,160],Fh=[290,160],r=62,BB=[192,166],S=[168,86],H=[262,84],HB=[270,108];
   const k=1.9,ox=200-90*k,oy=140-17*k,L=(x,y)=>[ox+x*k,oy+y*k];
   const A=L(0,34),B=L(90,0),C=L(180,34),D=L(76,34),E=L(90,21),Fw=L(104,34);
@@ -37,15 +37,15 @@ WB.makeBikeWing=function(){
   const circ=(c,rr)=>`M${c[0]+rr} ${c[1]}A${rr} ${rr} 0 1 1 ${c[0]-rr} ${c[1]}A${rr} ${rr} 0 1 1 ${c[0]+rr} ${c[1]}`;
   const air=document.getElementById('air');
   return{set(P){
-    const show=ss(1.22,1.4,P),m=Math.min(1,Math.max(0,(P-1.4)/.95)),f=ss(2.3,2.55,P),z=ss(2.55,3.15,P);
-    box.style.opacity=(show*(1-ss(3.0,3.15,P))).toFixed(3);box.style.visibility=show>0&&P<3.15?'visible':'hidden';
-    lines.forEach((l,i)=>{const st=[0,.08,.2,.26,.32,.38,.44,.5,.55,.55,.6][i]||0,u=sine(Math.min(1,Math.max(0,(m-st)/.4)));   /* one after another, evenly with the scroll: wheels first, the frame, then the small parts */
+    const show=ss(1.22,1.4,P),m=ss(1.42,2.0,P),f=ss(2.0,2.18,P),z=ss(2.15,2.9,P);
+    box.style.opacity=(show*(1-ss(2.75,2.9,P))).toFixed(3);box.style.visibility=show>0&&P<2.9?'visible':'hidden';
+    lines.forEach((l,i)=>{const u=ease(Math.min(1,Math.max(0,(m-i*.012)/(1-.13))));
       l.p.setAttribute('d',D_(l.f.map((q,j)=>[q[0]+(l.t[j][0]-q[0])*u,q[1]+(l.t[j][1]-q[1])*u])));l.p.setAttribute('opacity',(1-f).toFixed(3))});
     wing.setAttribute('opacity',f.toFixed(3));
     /* through the notch: the wing grows around its notch until the notch is the whole screen */
     const s=Math.exp(Math.log(90)*Math.pow(z,2.2));svg.style.transformOrigin=`${NC[0]/400*100}% ${NC[1]/240*100}%`;svg.style.transform=`scale(${s.toFixed(3)})`;
     /* the notch is a window: the fog is cut away inside it, so the hangar shows only through the wing */
-    if(air){if(z>0&&P<3.17){const rc=svg.getBoundingClientRect(),q=p=>`${(rc.left+p[0]/400*rc.width).toFixed(1)} ${(rc.top+p[1]/240*rc.height).toFixed(1)}`;
+    if(air){if(z>0&&P<2.92){const rc=svg.getBoundingClientRect(),q=p=>`${(rc.left+p[0]/400*rc.width).toFixed(1)} ${(rc.top+p[1]/240*rc.height).toFixed(1)}`;
         air.style.clipPath=`path(evenodd,'M-10 -10H${innerWidth+10}V${innerHeight+10}H-10Z M${q(D)} L${q(E)} L${q(Fw)}Z')`}else air.style.clipPath=''}
   }};
 };
