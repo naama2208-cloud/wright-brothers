@@ -79,7 +79,23 @@ countdown();setInterval(countdown,1000);
 const rsvp=$('rsvp'),KEY='wb-rsvp';
 function accepted(){rsvp.classList.add('done');rsvp.querySelector('span').textContent="You're in · see you on the 25th"}
 try{if(localStorage.getItem(KEY))accepted()}catch(e){}
-rsvp.onclick=()=>{accepted();boost=.6;try{localStorage.setItem(KEY,'1')}catch(e){};SKY.refresh&&SKY.refresh()};
+rsvp.onclick=()=>openSign();
+/* the answer is a signature: the guest signs a small card in ink; the signature is then printed on the curtain */
+const SIGN=$('sign'),pad=$('pad'),px_=pad.getContext('2d');let inked=false,lastPt=null;
+try{const d=localStorage.getItem('wb-sign');if(d){const im=new Image();im.src=d;window.WB_SIGN=im;im.onload=()=>SKY.refresh&&SKY.refresh()}}catch(e){}
+function openSign(){if(rsvp.classList.contains('done'))return;SIGN.hidden=false;requestAnimationFrame(()=>SIGN.classList.add('on'));const r=pad.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+  pad.width=r.width*d;pad.height=r.height*d;px_.setTransform(d,0,0,d,0,0);px_.clearRect(0,0,r.width,r.height);inked=false;$('padOk').disabled=true}
+function closeSign(){SIGN.classList.remove('on');setTimeout(()=>SIGN.hidden=true,500)}
+const ptOf=e=>{const r=pad.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()}};
+pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);lastPt=ptOf(e)});
+pad.addEventListener('pointermove',e=>{if(!lastPt)return;const p=ptOf(e),d=Math.hypot(p.x-lastPt.x,p.y-lastPt.y),v=d/Math.max(1,p.t-lastPt.t);
+  px_.strokeStyle='#1f1a14';px_.lineCap='round';px_.lineWidth=Math.max(1.1,3.2-v*1.6);   /* a dip pen: slow is thick, fast is thin */
+  px_.beginPath();px_.moveTo(lastPt.x,lastPt.y);px_.lineTo(p.x,p.y);px_.stroke();lastPt=p;if(!inked&&d>0){inked=true;$('padOk').disabled=false}});
+['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,()=>lastPt=null));
+$('padClear').onclick=()=>{px_.clearRect(0,0,pad.width,pad.height);inked=false;$('padOk').disabled=true};
+$('signX').onclick=closeSign;SIGN.addEventListener('click',e=>{if(e.target===SIGN)closeSign()});
+$('padOk').onclick=()=>{if(!inked)return;const d=pad.toDataURL('image/png');try{localStorage.setItem('wb-sign',d);localStorage.setItem(KEY,'1')}catch(e){}
+  const im=new Image();im.src=d;window.WB_SIGN=im;im.onload=()=>SKY.refresh&&SKY.refresh();accepted();boost=.6;closeSign()};
 if(ROOMS){addEventListener('click',e=>{if(P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))rsvp.click()});
  addEventListener('mousemove',e=>{document.body.classList.toggle('hand',P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))})}
 

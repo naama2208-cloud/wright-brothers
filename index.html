@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Wright Brothers · You are invited</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Courier+Prime:ital@0;1&family=Saira:wght@300;400&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Courier+Prime:ital@0;1&family=Saira:wght@300;400&family=IBM+Plex+Mono:wght@400;500&family=La+Belle+Aurore&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -39,7 +39,7 @@
   <!-- 2 · the declaration (draft — Naama rewrites) -->
   <section class="m" data-at="1" id="m2" aria-label="A declaration from the Wright Brothers">
     <div class="decl">
-      <div class="mono ink kick">Dayton, Ohio · 1127 West Third Street</div>
+      <div class="kick place">Dayton, Ohio, 1127 West Third Street</div>
       <div class="type" id="decl">
         <p>We are Wilbur and Orville Wright. We build bicycles.</p>
         <p>For some years we have been afflicted with the belief that flight is possible to man.</p>
@@ -60,6 +60,16 @@
   </section>
 </main>
 
+<!-- the answer: a card you sign, in ink -->
+<div id="sign" role="dialog" aria-modal="true" aria-labelledby="signT" hidden>
+  <div class="card">
+    <div class="mono">Kitty Hawk · Monday 25.01.2027</div>
+    <h3 id="signT">I shall be there.</h3>
+    <canvas id="pad" aria-label="Sign your name here"></canvas>
+    <div class="row"><button type="button" class="mono" id="padClear">Clear</button><button type="button" class="mono" id="padOk" disabled>Sign</button></div>
+    <button type="button" class="mono x" id="signX" aria-label="Close">×</button>
+  </div>
+</div>
 <div id="teaser" aria-hidden="true"><video src="assets/teaser.mp4" playsinline preload="none"></video><button class="x mono" type="button">Close ×</button></div>
 <div id="cur" aria-hidden="true"><svg viewBox="0 0 180 34"><path fill="currentColor" fill-rule="evenodd" d="M0 34L90 0L180 34ZM76 34L90 21L104 34Z"/></svg></div>
 

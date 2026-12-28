@@ -53,7 +53,10 @@ WB.makeScene=function(canvas,cfg){
     const s=Math.max(0,(LAUNCH-Date.now())/1e3|0),d=s/86400|0,h2=String(s%86400/3600|0).padStart(2,'0'),mm=String(s%3600/60|0).padStart(2,'0'),se=String(s%60).padStart(2,'0');
     x.font=`italic 300 ${Math.round(hh*.045)}px ${Fn}`;x.fillText(`${d} days · ${h2}:${mm}:${se}`,cx,Y(.69));
     const said=document.getElementById('rsvp')&&document.getElementById('rsvp').classList.contains('done');
-    const bw=sp(said?"You're in · see you on the 25th":"I'll be there \u2192",32*k,Y(.8),10*k);if(!said)x.fillRect(cx-bw/2,Y(.8)+16*k,bw,3*k);
+    let bw;const sig=window.WB_SIGN;
+    if(said&&sig&&sig.complete&&sig.naturalWidth){const h=hh*.13,w=h*sig.naturalWidth/sig.naturalHeight;x.drawImage(sig,cx-w/2,Y(.8)-h*.78,w,h);bw=w;   /* the guest's own signature, printed on the cloth */
+      sp('Signed · see you on the 25th',20*k,Y(.8)+28*k,8*k)}
+    else{bw=sp(said?"You're in · see you on the 25th":"I'll be there \u2192",32*k,Y(.8),10*k);if(!said)x.fillRect(cx-bw/2,Y(.8)+16*k,bw,3*k)}
     RSVPZ={u0:(cx-bw/2)/W,u1:(cx+bw/2)/W,v0:1-(Y(.8)+20*k)/H,v1:1-(Y(.8)-34*k)/H};
     x.globalCompositeOperation='destination-in';x.fillStyle=x.createPattern(grain,'repeat');x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';
     print.needsUpdate=true}

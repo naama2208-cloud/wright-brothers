@@ -71,18 +71,22 @@ html.loading .brand,html.loading #cur{opacity:0}
 #m1:not(.on) .quote .w{transform:translateX(calc(var(--i)*3vw));opacity:0}
 #m1.on .quote .w{transition-delay:calc(var(--i)*70ms)}
 
-/* 2 · the brothers' declaration, typed and signed */
-.decl{display:flex;flex-direction:column;align-items:center;width:100%;max-width:min(663px,90vw)}
-.decl .kick{margin-bottom:clamp(40px,6vh,70px)}
-.type{font:italic 400 clamp(22px,2.36vw,40px)/1.22 var(--serif);text-align:center}
-.type p{margin:0 0 .45em}
+/* 2 · the brothers' declaration: a letter in their hand, in iron-gall ink on paper, written out as you watch */
+:root{--hand:'La Belle Aurore',cursive;--sig:'Mrs Saint Delafield',cursive;--iron:#1f1a14}
+.decl{width:min(620px,88vw);padding:clamp(28px,4vw,52px) clamp(28px,4.2vw,58px) clamp(22px,3vw,40px);color:var(--iron);text-align:left;transform:rotate(-.6deg);
+  background:radial-gradient(ellipse at 30% 20%,rgba(255,252,242,.9),rgba(0,0,0,0) 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .28  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23p)'/%3E%3C/svg%3E"),
+    linear-gradient(175deg,#f3ead6,#e9dcc0);
+  box-shadow:0 1px 2px rgba(60,40,20,.18),0 18px 40px -18px rgba(60,40,20,.35)}
+.decl .place{font:clamp(17px,1.5vw,22px)/1.2 var(--hand);text-align:right;margin:0 0 clamp(18px,2.4vw,30px)}
+.type{font:clamp(19px,1.75vw,27px)/1.62 var(--hand);text-shadow:0 0 .7px rgba(31,26,20,.55)}   /* ink sits a little into the paper */
+.type p{margin:0 0 .5em}
 .type .w{display:inline-block}
-.type .c{opacity:0}.type .c.t{opacity:1}
-.type .caret{display:inline-block;width:1px;height:.9em;background:currentColor;vertical-align:-.12em;animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.sign{display:flex;flex-direction:column;align-items:flex-end;align-self:flex-end;margin-top:clamp(10px,1.6vw,24px);font:italic 400 clamp(30px,3.05vw,52px)/1.2 var(--serif);opacity:0;transition:opacity 1.6s}
+.type .c{opacity:0;filter:blur(1.4px)}.type .c.t{opacity:1;filter:none;transition:opacity .35s,filter .6s}   /* each letter darkens as the pen leaves it */
+.type .caret{display:none}
+.sign{display:flex;flex-direction:column;align-items:flex-end;margin-top:clamp(6px,1vw,14px);font:clamp(36px,3.4vw,58px)/1.05 var(--sig);opacity:0;transition:opacity 1.6s}
 .sign.on{opacity:1}
-.sg img{height:clamp(46px,5vw,84px);width:auto;display:block}
+.sg:nth-child(2){margin-right:1.2em;transform:rotate(-2deg)}
 
 /* 3 · the invitation is printed on the curtain in the scene; this section only keeps the answer's state */
 #m3{visibility:hidden!important;pointer-events:none!important}
@@ -93,6 +97,20 @@ html.loading .brand,html.loading #cur{opacity:0}
 #flyq p{margin:0 0 16px;font:italic 300 clamp(30px,3.6vw,56px)/1 var(--serif);color:#141414}
 #flyq a{display:inline-block;padding:15px 34px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font:13px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase}
 #flyq a:hover{background:#3a3a3a}
+
+/* the answer card: sign your name in ink */
+#sign{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(238,240,242,.55);backdrop-filter:blur(3px);opacity:0;transition:opacity .5s}
+#sign.on{opacity:1}#sign[hidden]{display:none}
+#sign .card{position:relative;width:min(520px,90vw);padding:34px 36px 22px;color:var(--iron);text-align:center;
+  background:linear-gradient(175deg,#f3ead6,#e9dcc0);box-shadow:0 18px 50px -20px rgba(60,40,20,.45);transform:rotate(-.4deg)}
+#sign h3{margin:10px 0 6px;font:400 clamp(34px,3.6vw,50px)/1 var(--hand)}
+#pad{display:block;width:100%;height:150px;margin:6px 0 4px;touch-action:none;cursor:crosshair;
+  background:linear-gradient(transparent 78%,rgba(31,26,20,.35) 78% calc(78% + 1px),transparent calc(78% + 1px))}
+#sign .row{display:flex;justify-content:space-between;margin-top:10px}
+#sign button{color:var(--iron);padding:8px 2px}#sign button:disabled{opacity:.35}
+#sign #padOk{border-bottom:1px solid currentColor}
+#sign .x{position:absolute;top:10px;right:14px;font-size:18px}
+#sign,#sign *{cursor:auto}#pad{cursor:crosshair}
 
 /* ---------- loader: a plain pale screen until the scene is ready (empty for now, 27.12) ---------- */
 #loader{position:fixed;inset:0;z-index:60;background:var(--bg);transition:background-color .9s ease .15s,opacity .6s}
