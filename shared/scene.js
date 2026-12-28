@@ -94,10 +94,10 @@ WB.makeScene=function(canvas,cfg){
   const fogVS=`varying vec3 vw;void main(){vec4 w=modelMatrix*vec4(position,1.);vw=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
   /* the wall of fog, with the notch cut through it */
   const wallShape=new T.Shape();wallShape.moveTo(-40,-24);wallShape.lineTo(40,-24);wallShape.lineTo(40,24);wallShape.lineTo(-40,24);wallShape.lineTo(-40,-24);
-  const hole=new T.Path();hole.moveTo(...D);hole.lineTo(...Fw);hole.lineTo(...E);hole.lineTo(...D);wallShape.holes.push(hole);
+  
   const fogU={T:{value:0}};
-  const wall=new T.Mesh(new T.ShapeGeometry(wallShape),new T.ShaderMaterial({uniforms:fogU,vertexShader:fogVS,side:T.DoubleSide,
-    fragmentShader:NOISE+`uniform float T;varying vec3 vw;void main(){gl_FragColor=vec4(fog(vw.xy,T).rgb,1.);}`}));
+  const wallOp={value:1};const wall=new T.Mesh(new T.ShapeGeometry(wallShape),new T.ShaderMaterial({uniforms:{T:fogU.T,op:wallOp},vertexShader:fogVS,side:T.DoubleSide,transparent:true,depthWrite:false,
+    fragmentShader:NOISE+`uniform float T,op;varying vec3 vw;void main(){vec4 f=fog(vw.xy,T);gl_FragColor=vec4(f.rgb,op*mix(1.,smoothstep(.2,.75,f.a),1.-op));}`}));wall.renderOrder=1;
   wall.position.z=WZ;scene.add(wall);
   /* two thin veils of the same fog drifting in front, which you pass through on the way in */
   const veils=[WZ+1.6,WZ+3.4,WZ+5.1].map((z,i)=>{const m=new T.Mesh(new T.PlaneGeometry(60,34),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
@@ -144,8 +144,8 @@ WB.makeScene=function(canvas,cfg){
         dropT=P>3.68?Math.min(1,dropT+dt/1.05):Math.max(0,dropT-dt/.6);const dr=dropT*dropT;u.drop.value=dr;u.fall.value=Math.sin(Math.PI*Math.min(1,dropT*1.15));
         for(const m of room)m.visible=dr<.002;u.fade.value=1-ss(.82,1,dropT)}
       fogU.T.value=t*1.5;const show=ss(1.22,1.4,P),m=ss(1.45,1.95,P),f=ss(1.95,2.15,P);
-      drawBike(m);lineM.opacity=show*(1-f);wingM.opacity=f;
+      lineM.opacity=0;wingM.opacity=0;   /* the bicycle and the wing are gone (28.12) */
       const z=cam.position.z;veils.forEach((v,i)=>{v.material.uniforms.op.value=[.6,.55,.4][i]*ss(.1,1.4,z-v.position.z)});   /* banks of fog drifting across, nearer ones faster */
-      wall.visible=z>WZ-1.2;wingMesh.visible=wall.visible;
+      wallOp.value=ss(.02,.9,z-WZ);wall.visible=z>WZ-.05;wingMesh.visible=false;for(const st of strokes)st.visible=false;   /* the fog thins as you fly into it */
       R.render(scene,cam);return{bloom:0,calm:0,mist:0,reveal:dropT}}};
 };

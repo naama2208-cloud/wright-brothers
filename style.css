@@ -30,6 +30,7 @@ body.hand,body.hand *{cursor:pointer}   /* over the printed "I'll be there" */
 #air,#jr,#ph,#pt,#rush,#bloom,.hud,#step{display:none}   /* left from earlier versions; the scene draws everything now */
 
 /* ---------- corner marks ---------- */
+#logo,#snd{display:none}   /* nothing in the top bar: the logo is the cursor (28.12) */
 .brand{position:fixed;top:var(--m);left:var(--m);z-index:10;color:var(--fg);opacity:0;transition:opacity 1.2s,color .6s}
 .brand svg{width:clamp(40px,3.4vw,54px);height:auto;display:block}   /* the logo: the wing */
 .brand span{display:none}
