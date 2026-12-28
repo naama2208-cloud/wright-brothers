@@ -121,27 +121,33 @@ function camera(dt, snap) {
   const asp = innerWidth / innerHeight; cam.fov = asp < 1 ? clamp(C.f * 1.35, 40, 84) : C.f; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 }
 // the prelude's flight: scroll carries you from high over the sea, through the clouds, down to the dune where the glider waits
-const pre = { on: PRE, T: 0, P: 0 }, PK = [[0, 260, 330, -1750], [1, 150, 290, -1250], [2, 60, 190, -760], [3, 18, 70, -330], [3.6, 0, 0, 0]];   /* [P, x, y, z] relative to the glider */
+const pre = { on: PRE, T: 0, P: 0 }, PK = [[0, 260, 330, -1750], [1, 190, 300, -1450], [2.2, 160, 285, -1300], [3, 60, 190, -760], [3.8, 18, 70, -330], [4.4, 0, 0, 0]];   /* [P, x, y, z] relative to the glider */
 const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pl = new THREE.Vector3();
 function prePos(P, out) { let i = 0; while (i < PK.length - 2 && P > PK[i + 1][0]) i++; const [a, ...A0] = PK[i], [b, ...B0] = PK[i + 1], u = clamp((P - a) / (b - a), 0, 1), e = u * u * (3 - 2 * u), k = .4 * u + .6 * e;
   return out.set(A0[0] + (B0[0] - A0[0]) * k, A0[1] + (B0[1] - A0[1]) * k, A0[2] + (B0[2] - A0[2]) * k); }
 function preCam(dt) {
-  pre.P += (pre.T - pre.P) * damp(2.2, dt); const P = pre.P, s = F.s, land = clamp((P - 3.05) / .55, 0, 1), L = land * land * (3 - 2 * land);
-  prePos(P, pa).add(s.p); prePos(Math.min(P + .12, 3.6), pb).add(s.p); pb.y -= 14 + 30 * (1 - L);   /* look ahead along the path, a little down */
+  pre.P += (pre.T - pre.P) * damp(2.2, dt); const P = pre.P, s = F.s, land = clamp((P - 3.85) / .55, 0, 1), L = land * land * (3 - 2 * land);
+  prePos(P, pa).add(s.p); prePos(Math.min(P + .12, 4.4), pb).add(s.p); pb.y -= 14 + 30 * (1 - L);   /* look ahead along the path, a little down */
   const sway = Math.sin(A.uTime.value * .35) * 2.5 * (1 - L);
   pa.x += sway; pa.y += Math.sin(A.uTime.value * .27) * 1.4 * (1 - L);
   cam.position.lerpVectors(pa, C.p, L); pl.lerpVectors(pb, C.l, L);
   cam.quaternion.setFromRotationMatrix(m4.lookAt(cam.position, pl, UP)); cam.quaternion.multiply(q1.setFromAxisAngle(v2.set(0, 0, 1), Math.sin(A.uTime.value * .3) * .035 * (1 - L)));
-  C.f = 52; post.U.uBlue.value = 1 - clamp((P - 2.7) / .8, 0, 1);   /* the blue sky gives way to the real colours as you land */
-  if (clouds) clouds.material.uniforms.uOp.value = 1 - clamp((P - 3) / .4, 0, 1);
-  preWords(P); if (P > 3.55 && pre.T >= 3.6) endPrelude();
+  C.f = 52; post.U.uBlue.value = 1 - clamp((P - 3.5) / .8, 0, 1);   /* the blue sky gives way to the real colours as you land */
+  if (clouds) clouds.material.uniforms.uOp.value = 1 - clamp((P - 3.8) / .4, 0, 1);
+  preWords(P); if (P > 4.35 && pre.T >= 4.4) endPrelude();
 }
+let ink = null;
 function preWords(P) { const q = $('preQuote'), l = $('preLetter'); if (!q) return;
-  const vis = (a, b, x) => clamp(Math.min((x - a) / .25, (b - x) / .25), 0, 1);
-  q.style.opacity = vis(-1, .75, P); l.style.opacity = vis(1, 2.1, P); q.style.transform = `translateY(${-P * 30}px)`; }
+  if (!ink) { ink = []; l.querySelectorAll('.type p').forEach(p => { p.innerHTML = p.textContent.split(' ').map(w => `<span class="w">${[...w].map(c => `<span class="c">${c}</span>`).join('')}</span>`).join(' '); ink.push(...p.querySelectorAll('.c')); }); }
+  const vis = (a, b, x) => clamp(Math.min((x - a) / .25, (b - x) / .25), 0, 1), lv = vis(.85, 2.45, P);
+  q.style.opacity = vis(-1, .75, P); q.style.transform = `translateY(${-P * 30}px)`;
+  l.style.opacity = lv; const sc = Math.min(1, innerHeight * .86 / (l.offsetHeight || 1), innerWidth * .92 / (l.offsetWidth || 1));
+  l.style.transform = `translate(-50%,-50%) scale(${sc}) translateY(${(1 - lv) * (P < 1.5 ? 60 : -60)}px) rotate(${-.6 + Math.sin(A.uTime.value * .4) * .25}deg)`;   /* the sheet floats in the wind */
+  const n = Math.round(clamp((P - 1) / 1, 0, 1) * ink.length); ink.forEach((c, i) => c.classList.toggle('t', i < n));   /* the ink follows the scroll */
+  l.querySelector('.sign').classList.toggle('on', n >= ink.length); }
 function endPrelude() { pre.on = false; post.U.uBlue.value = 0; if (clouds) clouds.visible = false; $('pre')?.remove(); document.body.classList.remove('pre'); }
 if (PRE) { document.body.classList.add('pre');
-  const step = d => { if (pre.on) pre.T = clamp(pre.T + d, 0, 3.6); };
+  const step = d => { if (pre.on) pre.T = clamp(pre.T + d, 0, 4.4); };
   addEventListener('wheel', e => { e.preventDefault(); step(e.deltaY / innerHeight * .9); }, { passive: false });
   let ty = null; addEventListener('touchstart', e => ty = e.touches[0].clientY); addEventListener('touchmove', e => { if (ty == null) return; step((ty - e.touches[0].clientY) / innerHeight * 1.4); ty = e.touches[0].clientY; });
   addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === ' ') step(.25); if (e.key === 'ArrowUp') step(-.25); });

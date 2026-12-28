@@ -5,7 +5,7 @@
 <title>Fly the Glider</title>
 <meta name="claude:search" content="A photorealistic flight simulator of a muslin and wood biplane glider over foggy sand dunes, beach and ocean. The visitor flies it with open arms in front of a camera, or with the mouse, keyboard or touch, takes off from a dune and tries to land on the sand. Also: glider game, body-controlled flight sim, Three.js 3D flying experience.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,300;1,400&family=La+Belle+Aurore&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,300;1,400&family=La+Belle+Aurore&family=Mrs+Saint+Delafield&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* same type as the invitation site: Cormorant Garamond italic for the words, IBM Plex Mono for small lines and buttons, brand-blue ink */
 :root{--ink:#141414;--fog:#dfe2e3;--serif:"Cormorant Garamond",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
@@ -35,8 +35,24 @@ button:hover,button.main{background:var(--ink);color:#fff}button.main:hover{back
 #pre{display:none}body.pre #pre{display:block}body.pre #words,body.pre #tools,body.pre #loading{display:none}
 #pre>div{position:fixed;left:0;right:0;text-align:center;pointer-events:none;transition:opacity .2s}
 #preQuote{top:36vh;font:italic 300 clamp(44px,7vw,120px)/.9 var(--serif);color:#fff;text-shadow:0 2px 30px rgba(10,30,90,.35)}
-#preLetter{top:20vh;opacity:0;margin:0 auto;max-width:min(620px,86vw);font:clamp(20px,1.8vw,28px)/1.6 'La Belle Aurore',cursive;color:#fff;text-align:left;text-shadow:0 2px 20px rgba(10,30,90,.4)}
-#preLetter .sg{display:block;text-align:right;margin-top:10px;font-size:1.3em}
+#pre>#preLetter{position:fixed;left:50%;right:auto;top:50%;opacity:0;transition:none;text-align:left}
+:root{--hand:'La Belle Aurore',cursive;--sig:'Mrs Saint Delafield',cursive;--iron:#1f1a14;--fell:'IM Fell English',serif;--fellsc:'IM Fell English SC',serif}
+.decl{width:min(620px,88vw);padding:clamp(28px,4vw,52px) clamp(28px,4.2vw,58px) clamp(22px,3vw,40px);color:var(--iron);text-align:left;transform:rotate(-.6deg);
+  background:radial-gradient(ellipse at 30% 20%,rgba(255,252,242,.9),rgba(0,0,0,0) 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .28  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23p)'/%3E%3C/svg%3E"),
+    linear-gradient(175deg,#f3ead6,#e9dcc0);
+  box-shadow:0 1px 2px rgba(60,40,20,.18),0 18px 40px -18px rgba(60,40,20,.35)}
+.decl .place{font:clamp(17px,1.5vw,22px)/1.2 var(--hand);text-align:right;margin:0 0 clamp(18px,2.4vw,30px)}
+.type{font:clamp(19px,1.75vw,27px)/1.62 var(--hand);text-shadow:0 0 .7px rgba(31,26,20,.55)}   /* ink sits a little into the paper */
+.type p{margin:0 0 .5em}
+.type .w{display:inline-block}
+.type .c{opacity:0;filter:blur(1.4px)}.type .c.t{opacity:1;filter:none;transition:opacity .35s,filter .6s}   /* each letter darkens as the pen leaves it */
+.type .caret{display:none}
+.sign{display:flex;flex-direction:column;align-items:flex-end;margin-top:clamp(6px,1vw,14px);font:clamp(36px,3.4vw,58px)/1.05 var(--sig);opacity:0;transition:opacity 1.6s}
+.sign.on{opacity:1}
+.decl .lh{text-align:center;padding-bottom:12px;margin-bottom:clamp(16px,2.2vw,26px);border-bottom:3px double rgba(31,26,20,.55)}
+.lh1{font:clamp(20px,2vw,30px)/1.05 var(--fellsc);letter-spacing:.06em}
+.lh2{margin-top:4px;font:italic clamp(11px,.9vw,13px)/1.3 var(--fell);opacity:.8}
 @media(max-width:560px){#tools{left:8px;right:8px;justify-content:center}#figure{bottom:66px}}
 @media(pointer:coarse){[data-state=fly] #tools{opacity:.8}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -50,7 +66,17 @@ if(Date.now()<Date.parse('2027-01-25T12:00:00+02:00')&&!/[?&]preview/.test(locat
 </script>
 <canvas id="view" aria-label="A glider over the dunes and the sea"></canvas>
 <div id="pre" aria-live="polite"><div id="preQuote">Everything is possible<br>if you try</div>
-  <div id="preLetter">We are Wilbur and Orville Wright. We build bicycles.<br>For some years we have been afflicted with the belief that flight is possible to man.<br>We fell, we mended, and we tried again. Now we have built a machine. Come and see it.<span class="sg">Wilbur &amp; Orville Wright</span></div></div>
+  <div id="preLetter" class="decl">
+    <div class="lh"><div class="lh1">The Wright Cycle Company</div><div class="lh2">Manufacturers of Bicycles &nbsp;·&nbsp; 1127 West Third Street &nbsp;·&nbsp; Dayton, Ohio</div></div>
+    <div class="place">Dayton, Ohio, Dec. 1902</div>
+    <div class="type">
+      <p>We are Wilbur and Orville Wright. We build bicycles.</p>
+      <p>For some years we have been afflicted with the belief that flight is possible to man.</p>
+      <p>We tested two hundred wings in a box of wind. We glided more than a thousand times. We fell, we mended, and we tried again.</p>
+      <p>Now we have built a machine. We will not describe it. Come and see it.</p>
+    </div>
+    <div class="sign"><span>Orville Wright</span><span>Wilbur Wright</span></div>
+  </div></div>
 <main id="words">
   <h1 id="say" aria-live="polite">Anyone want to fly?</h1>
   <p id="sub"></p>
