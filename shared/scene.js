@@ -41,22 +41,22 @@ WB.makeScene=function(canvas,cfg){
   const vd=FIN-CZ,vh=2*vd*Math.tan(VFOV*Math.PI/360),vw=vh*16/9;   /* the part of the cloth that fills the last view */
   const vu0=.5-vw/CW/2,vu1=.5+vw/CW/2,vv0=.5-vh/CH/2,vv1=.5+vh/CH/2;
   let RSVPZ;
-  function printIt(){const W=PC.width,H=PC.height,x=pctx,Fn='"Cormorant Garamond",Georgia,serif',M='"IBM Plex Mono","Courier New",monospace';
+  function printIt(){const W=PC.width,H=PC.height,x=pctx,Fn='"IM Fell English",Georgia,serif',M='"IM Fell English SC",Georgia,serif';   /* letterpress of the period */
     const X=u=>W*(vu0+u*(vu1-vu0)),Y=v=>H*(1-vv1+v*(vv1-vv0));   /* lay out inside the visible part */
     x.clearRect(0,0,W,H);x.fillStyle='#141414';x.textAlign='center';x.textBaseline='alphabetic';const cx=X(.5),u=(vu1-vu0)*W,hh=(vv1-vv0)*H;
     const who=(document.getElementById('who')||{}).textContent||'You are';
-    const sp=(s,pxs,y,track)=>{x.font=`500 ${pxs}px ${M}`;const cs=[...s.toUpperCase()],w=cs.reduce((a,c)=>a+x.measureText(c).width+track,-track);let p=cx-w/2;x.textAlign='left';for(const c of cs){x.fillText(c,p,y);p+=x.measureText(c).width+track}x.textAlign='center';return w};
+    const sp=(s,pxs,y,track)=>{x.font=`400 ${pxs*1.25}px ${M}`;const cs=[...s.toUpperCase()],w=cs.reduce((a,c)=>a+x.measureText(c).width+track,-track);let p=cx-w/2;x.textAlign='left';for(const c of cs){x.fillText(c,p,y);p+=x.measureText(c).width+track}x.textAlign='center';return w};
     const k=u/1600;
     sp('Kitty Hawk',26*k,Y(.2),9*k);sp(who+' invited',26*k,Y(.2)+40*k,9*k);
-    x.font=`italic 300 ${Math.round(hh*.105)}px ${Fn}`;x.fillText('The launch of',cx,Y(.39));x.fillText('the first Flying Machine',cx,Y(.39)+hh*.115);
+    x.font=`italic 400 ${Math.round(hh*.1)}px ${Fn}`;x.fillText('The launch of',cx,Y(.39));x.fillText('the first Flying Machine',cx,Y(.39)+hh*.115);
     sp('Monday 25.01.2027',26*k,Y(.62),9*k);
     const s=Math.max(0,(LAUNCH-Date.now())/1e3|0),d=s/86400|0,h2=String(s%86400/3600|0).padStart(2,'0'),mm=String(s%3600/60|0).padStart(2,'0'),se=String(s%60).padStart(2,'0');
-    x.font=`italic 300 ${Math.round(hh*.045)}px ${Fn}`;x.fillText(`${d} days · ${h2}:${mm}:${se}`,cx,Y(.69));
+    x.font=`italic 400 ${Math.round(hh*.04)}px ${Fn}`;x.fillText(`${d} days · ${h2}:${mm}:${se}`,cx,Y(.69));
     const said=document.getElementById('rsvp')&&document.getElementById('rsvp').classList.contains('done');
     let bw;const sig=window.WB_SIGN;
     if(said&&sig&&sig.complete&&sig.naturalWidth){const h=hh*.13,w=h*sig.naturalWidth/sig.naturalHeight;x.drawImage(sig,cx-w/2,Y(.8)-h*.78,w,h);bw=w;   /* the guest's own signature, printed on the cloth */
       sp('Signed · see you on the 25th',20*k,Y(.8)+28*k,8*k)}
-    else{bw=sp(said?"You're in · see you on the 25th":"I'll be there \u2192",32*k,Y(.8),10*k);if(!said)x.fillRect(cx-bw/2,Y(.8)+16*k,bw,3*k)}
+    else{bw=sp(said?"You're in · see you on the 25th":"I shall be there",32*k,Y(.8),10*k);if(!said)x.fillRect(cx-bw/2,Y(.8)+16*k,bw,3*k)}
     RSVPZ={u0:(cx-bw/2)/W,u1:(cx+bw/2)/W,v0:1-(Y(.8)+20*k)/H,v1:1-(Y(.8)-34*k)/H};
     x.globalCompositeOperation='destination-in';x.fillStyle=x.createPattern(grain,'repeat');x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';
     print.needsUpdate=true}

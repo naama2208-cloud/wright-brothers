@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Wright Brothers · You are invited</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Courier+Prime:ital@0;1&family=Saira:wght@300;400&family=IBM+Plex+Mono:wght@400;500&family=La+Belle+Aurore&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Courier+Prime:ital@0;1&family=Saira:wght@300;400&family=IBM+Plex+Mono:wght@400;500&family=La+Belle+Aurore&family=Mrs+Saint+Delafield&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -39,7 +39,8 @@
   <!-- 2 · the declaration (draft — Naama rewrites) -->
   <section class="m" data-at="1" id="m2" aria-label="A declaration from the Wright Brothers">
     <div class="decl">
-      <div class="kick place">Dayton, Ohio, 1127 West Third Street</div>
+      <div class="lh"><div class="lh1">The Wright Cycle Company</div><div class="lh2">Manufacturers of Bicycles &nbsp;·&nbsp; 1127 West Third Street &nbsp;·&nbsp; Dayton, Ohio</div></div>
+      <div class="place">Dayton, Ohio, Dec. 1902</div>
       <div class="type" id="decl">
         <p>We are Wilbur and Orville Wright. We build bicycles.</p>
         <p>For some years we have been afflicted with the belief that flight is possible to man.</p>
@@ -63,11 +64,13 @@
 <!-- the answer: a card you sign, in ink -->
 <div id="sign" role="dialog" aria-modal="true" aria-labelledby="signT" hidden>
   <div class="card">
-    <div class="mono">Kitty Hawk · Monday 25.01.2027</div>
-    <h3 id="signT">I shall be there.</h3>
+    <div class="c1">Kitty Hawk, North Carolina</div>
+    <h3 id="signT">accepts with pleasure</h3>
+    <p class="c2">the kind invitation of Messrs. Wilbur &amp; Orville Wright<br>to witness the launch of the first Flying Machine<br>on Monday, the twenty-fifth of January.</p>
     <canvas id="pad" aria-label="Sign your name here"></canvas>
-    <div class="row"><button type="button" class="mono" id="padClear">Clear</button><button type="button" class="mono" id="padOk" disabled>Sign</button></div>
-    <button type="button" class="mono x" id="signX" aria-label="Close">×</button>
+    <div class="c3">Signature</div>
+    <div class="row"><button type="button" id="padClear">Clear</button><button type="button" id="padOk" disabled>Sign &amp; send</button></div>
+    <button type="button" class="x" id="signX" aria-label="Close">×</button>
   </div>
 </div>
 <div id="teaser" aria-hidden="true"><video src="assets/teaser.mp4" playsinline preload="none"></video><button class="x mono" type="button">Close ×</button></div>

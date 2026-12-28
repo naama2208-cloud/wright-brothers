@@ -72,7 +72,11 @@ html.loading .brand,html.loading #cur{opacity:0}
 #m1.on .quote .w{transition-delay:calc(var(--i)*70ms)}
 
 /* 2 · the brothers' declaration: a letter in their hand, in iron-gall ink on paper, written out as you watch */
-:root{--hand:'La Belle Aurore',cursive;--sig:'Mrs Saint Delafield',cursive;--iron:#1f1a14}
+:root{--hand:'La Belle Aurore',cursive;--sig:'Mrs Saint Delafield',cursive;--iron:#1f1a14;--fell:'IM Fell English',Georgia,serif;--fellsc:'IM Fell English SC',Georgia,serif}
+/* the letter is on the company's printed letterhead, as theirs was; the rest is in their hand */
+.decl .lh{text-align:center;padding-bottom:12px;margin-bottom:clamp(16px,2.2vw,26px);border-bottom:3px double rgba(31,26,20,.55)}
+.lh1{font:clamp(20px,2vw,30px)/1.05 var(--fellsc);letter-spacing:.06em}
+.lh2{margin-top:4px;font:italic clamp(11px,.9vw,13px)/1.3 var(--fell);opacity:.8}
 .decl{width:min(620px,88vw);padding:clamp(28px,4vw,52px) clamp(28px,4.2vw,58px) clamp(22px,3vw,40px);color:var(--iron);text-align:left;transform:rotate(-.6deg);
   background:radial-gradient(ellipse at 30% 20%,rgba(255,252,242,.9),rgba(0,0,0,0) 60%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .28  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23p)'/%3E%3C/svg%3E"),
@@ -98,18 +102,22 @@ html.loading .brand,html.loading #cur{opacity:0}
 #flyq a{display:inline-block;padding:15px 34px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font:13px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase}
 #flyq a:hover{background:#3a3a3a}
 
-/* the answer card: sign your name in ink */
-#sign{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(238,240,242,.55);backdrop-filter:blur(3px);opacity:0;transition:opacity .5s}
+/* the answer card: a reply card of 1902 — printed in letterpress, signed in ink */
+#sign{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(40,30,20,.28);backdrop-filter:blur(3px);opacity:0;transition:opacity .5s}
 #sign.on{opacity:1}#sign[hidden]{display:none}
-#sign .card{position:relative;width:min(520px,90vw);padding:34px 36px 22px;color:var(--iron);text-align:center;
-  background:linear-gradient(175deg,#f3ead6,#e9dcc0);box-shadow:0 18px 50px -20px rgba(60,40,20,.45);transform:rotate(-.4deg)}
-#sign h3{margin:10px 0 6px;font:400 clamp(34px,3.6vw,50px)/1 var(--hand)}
-#pad{display:block;width:100%;height:150px;margin:6px 0 4px;touch-action:none;cursor:crosshair;
-  background:linear-gradient(transparent 78%,rgba(31,26,20,.35) 78% calc(78% + 1px),transparent calc(78% + 1px))}
-#sign .row{display:flex;justify-content:space-between;margin-top:10px}
-#sign button{color:var(--iron);padding:8px 2px}#sign button:disabled{opacity:.35}
+#sign .card{position:relative;width:min(500px,90vw);padding:34px 40px 24px;color:var(--iron);text-align:center;transform:rotate(-.4deg);
+  background:linear-gradient(175deg,#f5eedd,#ebe0c6);box-shadow:0 18px 50px -20px rgba(60,40,20,.5);outline:1px solid rgba(31,26,20,.5);outline-offset:-12px}
+#sign .card::before{content:"";position:absolute;inset:16px;border:1px solid rgba(31,26,20,.3);pointer-events:none}
+#sign .c1{font:15px/1 var(--fellsc);letter-spacing:.12em}
+#sign h3{margin:14px 0 8px;font:italic 400 clamp(26px,2.6vw,34px)/1 var(--fell)}
+#sign .c2{margin:0 0 8px;font:italic 16px/1.45 var(--fell)}
+#pad{display:block;width:100%;height:120px;margin:4px 0 0;touch-action:none;
+  background:linear-gradient(transparent 80%,rgba(31,26,20,.55) 80% calc(80% + 1px),transparent calc(80% + 1px))}
+#sign .c3{font:12px/1 var(--fellsc);letter-spacing:.14em;opacity:.7;text-align:left}
+#sign .row{display:flex;justify-content:space-between;margin-top:16px}
+#sign button{font:italic 17px/1 var(--fell);color:var(--iron);padding:6px 2px}#sign button:disabled{opacity:.35}
 #sign #padOk{border-bottom:1px solid currentColor}
-#sign .x{position:absolute;top:10px;right:14px;font-size:18px}
+#sign .x{position:absolute;top:22px;right:26px;font:20px/1 var(--fell)}
 #sign,#sign *{cursor:auto}#pad{cursor:crosshair}
 
 /* ---------- loader: a plain pale screen until the scene is ready (empty for now, 27.12) ---------- */
