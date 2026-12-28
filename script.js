@@ -61,7 +61,7 @@ addEventListener('click',e=>{if(!ready||e.target.closest('button,a,#teaser,.decl
 
 /* ===== 2 · the brothers type their declaration ===== */
 const decl=$('decl'),chars=[];let typed=false;
-decl.querySelectorAll('p').forEach(p=>{p.innerHTML=p.textContent.split(' ').map(w=>`<span class="w">${[...w].map(c=>`<span class="c">${c}</span>`).join('')}</span>`).join(' ');chars.push(...p.querySelectorAll('.c'))});
+decl.querySelectorAll('p').forEach(p=>{p.innerHTML=p.textContent.split(' ').map(w=>`<span class="w">${[...w].map(c=>`<span class="c">${c}</span>`).join('')}</span>`).join(' ');chars.push(...p.querySelectorAll('.c'))});chars.forEach(c=>c.style.setProperty('--k',(.72+Math.random()*.28).toFixed(2)));
 const caret=document.createElement('span');caret.className='caret';
 function typeDecl(){if(typed)return;typed=true;
  if(still){chars.forEach(c=>c.classList.add('t'));document.querySelector('.sign').classList.add('on');return}
@@ -90,11 +90,15 @@ const ptOf=e=>{const r=pad.getBoundingClientRect();return{x:e.clientX-r.left,y:e
 pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);lastPt=ptOf(e)});
 pad.addEventListener('pointermove',e=>{if(!lastPt)return;const p=ptOf(e),d=Math.hypot(p.x-lastPt.x,p.y-lastPt.y),v=d/Math.max(1,p.t-lastPt.t);
   px_.strokeStyle='#1f1a14';px_.lineCap='round';px_.lineWidth=Math.max(1.1,3.2-v*1.6);   /* a dip pen: slow is thick, fast is thin */
-  px_.beginPath();px_.moveTo(lastPt.x,lastPt.y);px_.lineTo(p.x,p.y);px_.stroke();lastPt=p;if(!inked&&d>0){inked=true;$('padOk').disabled=false}});
+  px_.beginPath();px_.moveTo(lastPt.x,lastPt.y);px_.lineTo(p.x,p.y);px_.stroke();lastPt=p;if(!inked&&d>0){inked=true;bpOk()}});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,()=>lastPt=null));
 $('padClear').onclick=()=>{px_.clearRect(0,0,pad.width,pad.height);inked=false;$('padOk').disabled=true};
 $('signX').onclick=closeSign;SIGN.addEventListener('click',e=>{if(e.target===SIGN)closeSign()});
-$('padOk').onclick=()=>{if(!inked)return;const d=pad.toDataURL('image/png');try{localStorage.setItem('wb-sign',d);localStorage.setItem(KEY,'1')}catch(e){}
+const bpOk=()=>{$('padOk').disabled=!(inked&&$('bpName').value.trim()&&$('bpTel').value.replace(/\D/g,'').length>=7)};
+['bpName','bpTel'].forEach(i=>$(i).addEventListener('input',()=>{bpOk();if(i==='bpName')$('stubName').textContent=$('bpName').value.trim()||'—'}));
+pad.addEventListener('pointerup',bpOk);
+$('bp').onsubmit=e=>{e.preventDefault();$('padOk').click()};
+$('padOk').onclick=()=>{bpOk();if($('padOk').disabled)return;const d=pad.toDataURL('image/png');try{localStorage.setItem('wb-sign',d);localStorage.setItem(KEY,'1');localStorage.setItem('wb-pass',JSON.stringify({name:$('bpName').value.trim(),tel:$('bpTel').value.trim()}))}catch(e){}   /* (the reminder text message is the next step: it needs a sending service) */
   const im=new Image();im.src=d;window.WB_SIGN=im;im.onload=()=>SKY.refresh&&SKY.refresh();accepted();boost=.6;closeSign()};
 if(ROOMS){addEventListener('click',e=>{if(P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))rsvp.click()});
  addEventListener('mousemove',e=>{document.body.classList.toggle('hand',P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))})}
@@ -145,7 +149,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
  if(FLYQ){const k=cl((WREV-.9)/.1,0,1);document.body.classList.toggle('revealed',WREV>.5);FLYQ.style.opacity=k.toFixed(3);FLYQ.style.pointerEvents=k>.5?'auto':'none'}
- if(ROOMS){air.style.opacity=WMIST.toFixed(3);if(WMIST>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,1)}   /* the morning mist the street comes out of */
+ if(SCENE){const u=cl((P-1.95)/.5,0,1),b=1-u*u*(3-2*u);air.style.opacity=b.toFixed(3);document.body.classList.toggle('onblue',b>.5);if(b>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,0)}   /* the blue sky of the opening; it gives way to the fog as you fly in */
+ else if(ROOMS){air.style.opacity=WMIST.toFixed(3);if(WMIST>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,1)}   /* the morning mist the street comes out of */
  else if(ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,WMIST);   /* the air rests while you are inside the photographs */
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
  const z=ready?zone():'';if(z!==dir){dir=z;cur.className=z}

@@ -63,15 +63,25 @@
 
 <!-- the answer: a card you sign, in ink -->
 <div id="sign" role="dialog" aria-modal="true" aria-labelledby="signT" hidden>
-  <div class="card">
-    <div class="c1">Kitty Hawk, North Carolina</div>
-    <h3 id="signT">accepts with pleasure</h3>
-    <p class="c2">the kind invitation of Messrs. Wilbur &amp; Orville Wright<br>to witness the launch of the first Flying Machine<br>on Monday, the twenty-fifth of January.</p>
-    <canvas id="pad" aria-label="Sign your name here"></canvas>
-    <div class="c3">Signature</div>
-    <div class="row"><button type="button" id="padClear">Clear</button><button type="button" id="padOk" disabled>Sign &amp; send</button></div>
-    <button type="button" class="x" id="signX" aria-label="Close">×</button>
-  </div>
+  <form class="card bp" id="bp" autocomplete="on">
+    <div class="main">
+      <div class="head"><span class="c1">The Wright Brothers</span><span class="bpt" id="signT">Boarding Pass</span></div>
+      <div class="route"><span>Dayton</span><i></i><span>Kitty Hawk</span></div>
+      <div class="grid">
+        <label class="wide">Passenger<input id="bpName" name="name" autocomplete="name" required placeholder="Your name"></label>
+        <div class="f">Flight<b>No. 1</b></div>
+        <label class="wide">Telephone, for a reminder<input id="bpTel" name="tel" type="tel" autocomplete="tel" required placeholder="+972 ..."></label>
+        <div class="f">Date<b>Mon, 25 Jan.</b></div>
+      </div>
+      <canvas id="pad" aria-label="Sign your name here"></canvas>
+      <div class="c3">Signature of passenger</div>
+      <div class="row"><button type="button" id="padClear">Clear</button><button type="submit" id="padOk" disabled>Board</button></div>
+      <button type="button" class="x" id="signX" aria-label="Close">×</button>
+    </div>
+    <div class="stub" aria-hidden="true">
+      <div>Flight<b>No. 1</b></div><div>From<b>Dayton</b></div><div>To<b>Kitty Hawk</b></div><div>Date<b>25.01</b></div><div>Passenger<b id="stubName">—</b></div>
+    </div>
+  </form>
 </div>
 <div id="teaser" aria-hidden="true"><video src="assets/teaser.mp4" playsinline preload="none"></video><button class="x mono" type="button">Close ×</button></div>
 <div id="cur" aria-hidden="true"><svg viewBox="0 0 180 34"><path fill="currentColor" fill-rule="evenodd" d="M0 34L90 0L180 34ZM76 34L90 21L104 34Z"/></svg></div>
