@@ -25,7 +25,7 @@ renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.shadowMap.enabl
 const A = { uSky: { value: null }, uNoise: { value: null }, uSunDir: { value: SUN_DIR }, uSunCol: { value: SUN_COL }, uHaze: { value: 1 / 3600 }, uTime: { value: 0 }, uEye: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3(.5, .55, .6) }, uGround: { value: new THREE.Vector3(.24, .24, .22) }, uGust: { value: 0 }, uPlane: { value: new THREE.Vector4() } };
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .12, 14000);
 const sky = createSky(renderer, Q), post = createPost(renderer, Q), body = createBody(), sound = createSound();
-let maps, terrain, sea, glider, F, dust, birds, grass, sun, ready = false;
+let maps, terrain, sea, glider, F, dust, birds, gulls, pelicans, escort, grass, sun, ready = false;
 
 // ---------- small things in the air
 function createDust() {
@@ -38,11 +38,12 @@ function createDust() {
   return { mesh: m, emit(x, y, z, vx, vy, vz, size, alpha, wet, L) { const i = k++ % N; p.set([x, y, z], i * 3); a.set([alpha, size, wet, Math.random()], i * 4); v[i] = [vx, vy, vz, wet, alpha, size, L]; life[i] = L; },
     step(dt) { for (let i = 0; i < N; i++) { if (life[i] <= 0) { a[i * 4] = 0; continue; } life[i] -= dt; const q = v[i], t = Math.max(life[i] / q[6], 0); p[i * 3] += q[0] * dt; p[i * 3 + 1] += q[1] * dt; p[i * 3 + 2] += q[2] * dt; q[1] -= (q[3] ? 7.5 : .7) * dt; q[0] += ((q[3] ? 0 : 1.6) - q[0]) * dt * 1.2; q[2] += ((q[3] ? 0 : 2.4) - q[2]) * dt * 1.2; a[i * 4] = q[4] * t * Math.min(1, (1 - t) * 8); a[i * 4 + 1] = q[5] * (1 + (1 - t) * 2.2); } g.attributes.position.needsUpdate = g.attributes.aA.needsUpdate = true; } };
 }
-function createBirds() {
+const ESC = new THREE.Vector3();
+function createBirds(n = 11, C = [-60, 34, -330], R0 = 28, Rs = 60, Ys = 16, S = 1.05, beat = 1) {   /* a flock circling a centre; the centre can move (uC) */
   const P = [0, 0, -.28, .07, .02, 0, -.07, .02, 0, 0, .04, 0, 0, 0, .30, .33, .0, -.12, .34, 0, .06, .72, 0, .04, -.33, 0, -.12, -.34, 0, .06, -.72, 0, .04, .05, 0, -.1, .05, 0, .1, -.05, 0, -.1, -.05, 0, .1], I = [0, 2, 3, 0, 3, 1, 1, 3, 4, 3, 2, 4, 0, 1, 2, 1, 4, 2, 11, 5, 6, 11, 6, 12, 5, 7, 6, 13, 9, 8, 13, 14, 9, 8, 9, 10];
-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const n = 11, d = new Float32Array(n * 4); for (let i = 0; i < n; i++) d.set([Math.random() * 6.28, 28 + Math.random() * 60, (Math.random() - .5) * 16, .8 + Math.random() * .5], i * 4); g.setAttribute('aI', new THREE.InstancedBufferAttribute(d, 4)); g.instanceCount = n;
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...A, uC: { value: new THREE.Vector3(-60, 34, -330) } }, vertexShader: `attribute vec4 aI;uniform vec3 uC;uniform float uTime;varying vec3 vN;varying float vX;void main(){float a=aI.x+uTime*6.5/aI.y*aI.w;vec3 c=uC+vec3(cos(a)*aI.y,aI.z+sin(uTime*.3+aI.x)*3.,sin(a)*aI.y*.7);
-    float f=sin(uTime*7.*aI.w+aI.x*9.)*smoothstep(.1,.7,sin(uTime*.45+aI.x*3.));vec3 p=position;float ax=abs(p.x);p.y+=ax*(.22+.55*f)-ax*ax*(.25+.35*f);float r=-a;p.xy=mat2(.92,.38,-.38,.92)*p.xy;p.xz=mat2(cos(r),-sin(r),sin(r),cos(r))*p.xz;vX=ax;vec4 w=vec4(c+p*1.05,1.);vN=normalize(vec3(0.,1.,0.));gl_Position=projectionMatrix*viewMatrix*w;}`,
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const d = new Float32Array(n * 4); for (let i = 0; i < n; i++) d.set([Math.random() * 6.28, R0 + Math.random() * Rs, (Math.random() - .5) * Ys, (.8 + Math.random() * .5) * beat], i * 4); g.setAttribute('aI', new THREE.InstancedBufferAttribute(d, 4)); g.instanceCount = n;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...A, uC: { value: new THREE.Vector3(...C) }, uS: { value: S } }, vertexShader: `attribute vec4 aI;uniform vec3 uC;uniform float uTime,uS;varying vec3 vN;varying float vX;void main(){float a=aI.x+uTime*6.5/aI.y*aI.w;vec3 c=uC+vec3(cos(a)*aI.y,aI.z+sin(uTime*.3+aI.x)*3.,sin(a)*aI.y*.7);
+    float f=sin(uTime*7.*aI.w+aI.x*9.)*smoothstep(.1,.7,sin(uTime*.45+aI.x*3.));vec3 p=position;float ax=abs(p.x);p.y+=ax*(.22+.55*f)-ax*ax*(.25+.35*f);float r=-a;p.xy=mat2(.92,.38,-.38,.92)*p.xy;p.xz=mat2(cos(r),-sin(r),sin(r),cos(r))*p.xz;vX=ax;vec4 w=vec4(c+p*uS,1.);vN=normalize(vec3(0.,1.,0.));gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `varying float vX;uniform vec3 uAmb;void main(){vec3 c=mix(vec3(.62),vec3(.05),smoothstep(.52,.62,vX));gl_FragColor=vec4(c*uAmb*(gl_FrontFacing?.8:1.05),1.);}` })); m.frustumCulled = false; return m;
 }
 
@@ -59,7 +60,8 @@ async function build() {
   maps = createLandMaps(renderer); bar(.78); await nextFrame();
   sun = new THREE.DirectionalLight(SUN_COL, 1); sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); const sc = sun.shadow.camera; sc.left = sc.bottom = -8; sc.right = sc.top = 8; sc.near = 1; sc.far = 280; sun.shadow.radius = 3; sun.shadow.bias = -.00016; sun.shadow.normalBias = .02; scene.add(sun, sun.target);
   terrain = createTerrain(maps, A); sea = createSea(renderer, maps, A, Q); scene.add(skyDome(A), terrain.group, grass = createGrass(maps, A, Q, renderer), createProps(maps, A), sea.mesh); bar(.86); await nextFrame();
-  glider = createGlider(A); scene.add(glider.root); dust = createDust(); birds = createBirds(); scene.add(dust.mesh, birds); bar(.94); await nextFrame();
+  glider = createGlider(A); scene.add(glider.root); dust = createDust(); birds = createBirds(); gulls = createBirds(16, [20, 20, -240], 14, 38, 10, 1.1, 1.1); pelicans = createBirds(5, [0, 5, -300], 70, 25, 3, 1.9, .35); escort = createBirds(6, [0, 30, 0], 9, 16, 6, 1.15, 1.2);
+  scene.add(dust.mesh, birds, gulls, pelicans, escort);   /* gulls over the beach, pelicans low over the waves, a few that keep you company */ bar(.94); await nextFrame();
   F = createFlight(maps); F.s.up.set(0, 1, 0); resize(); frame(1 / 60, true); bar(1); ready = true; await nextFrame();
   document.body.dataset.state = 'intro'; loop.last = performance.now(); if (!still) requestAnimationFrame(loop);
 }
@@ -103,7 +105,7 @@ function frame(dt, snap) {
   const control = document.body.dataset.state === 'fly' || document.body.dataset.state === 'done';
   for (let i = 0; i < n; i++) { F.step(dt / n, control ? inp.x : inp.x * .7, control ? inp.y : 0); if (F.s.event) ev = F.s.event; }
   const s = F.s; if (ev) onEvent(ev);
-  glider.root.position.copy(s.p); glider.root.quaternion.copy(s.q); glider.set(s.warp, s.flex, s.warp); glider.cut.value = view === 'cradle' && s.state !== 'ready' ? 1 : 0;
+  glider.root.position.copy(s.p); glider.root.quaternion.copy(s.q); if (escort) { const e = escort.material.uniforms.uC.value; if (!e.ready) { e.copy(s.p); e.ready = 1; } e.lerp(ESC.set(s.p.x, s.p.y + 4, s.p.z), .004); }   /* they lag behind, so you pass them and they catch up */ glider.set(s.warp, s.flex, s.warp); glider.cut.value = view === 'cradle' && s.state !== 'ready' ? 1 : 0;
   puff -= dt; if ((s.state === 'run' || s.state === 'slide' || s.state === 'crash') && s.V > 1.5 && puff < 0) { puff = .016; for (const e of [-.43, .43]) { v1.set(e + (Math.random() - .5) * .2, -.38, .6 + Math.random() * .5).applyQuaternion(s.q).add(s.p); dust.emit(v1.x, v1.y + .03, v1.z, s.v.x * .3 + Math.random() - .5, .4 + Math.random() * .8, s.v.z * .3 + Math.random(), .28 + Math.random() * .4, (s.state === 'run' ? .10 : .26) * clamp(s.V / 9, 0, 1), 0, .9 + Math.random()); } }
   if (s.state === 'water' && s.V > 1.5 && s.t < 1.3) for (let i = 0; i < 5; i++) { v1.set((Math.random() - .5) * 7, -.1, (Math.random() - .9) * 1.3).applyQuaternion(s.q).add(s.p); dust.emit(v1.x, .15, v1.z, s.v.x * .35 + (Math.random() - .5) * 3, 1.5 + Math.random() * 3.2, s.v.z * .35 + (Math.random() - .5) * 3, .22 + Math.random() * .4, .42, 1, .7 + Math.random() * .5); }
   dust.step(dt); camera(dt, snap); A.uEye.value.copy(cam.position);
