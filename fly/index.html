@@ -5,7 +5,7 @@
 <title>Fly the Glider</title>
 <meta name="claude:search" content="A photorealistic flight simulator of a muslin and wood biplane glider over foggy sand dunes, beach and ocean. The visitor flies it with open arms in front of a camera, or with the mouse, keyboard or touch, takes off from a dune and tries to land on the sand. Also: glider game, body-controlled flight sim, Three.js 3D flying experience.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,300;1,400&family=La+Belle+Aurore&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* same type as the invitation site: Cormorant Garamond italic for the words, IBM Plex Mono for small lines and buttons, brand-blue ink */
 :root{--ink:#141414;--fog:#dfe2e3;--serif:"Cormorant Garamond",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
@@ -31,6 +31,12 @@ button:hover,button.main{background:var(--ink);color:#fff}button.main:hover{back
 #camBtn{display:none}[data-cam=on] #camBtn{display:block}[data-cam=on][data-state=fly] #tools{opacity:.85}[data-cam=on][data-state=fly] #view{cursor:auto}
 #figure{position:fixed;left:20px;bottom:16px;width:min(200px,30vw);opacity:0;transition:opacity .6s;pointer-events:none;filter:drop-shadow(0 0 5px #ffffffb0)}
 #againTip:empty{display:none}
+/* the prelude (the site before the flight): words in the sky; the flight's own words wait */
+#pre{display:none}body.pre #pre{display:block}body.pre #words,body.pre #tools,body.pre #loading{display:none}
+#pre>div{position:fixed;left:0;right:0;text-align:center;pointer-events:none;transition:opacity .2s}
+#preQuote{top:36vh;font:italic 300 clamp(44px,7vw,120px)/.9 var(--serif);color:#fff;text-shadow:0 2px 30px rgba(10,30,90,.35)}
+#preLetter{top:20vh;opacity:0;margin:0 auto;max-width:min(620px,86vw);font:clamp(20px,1.8vw,28px)/1.6 'La Belle Aurore',cursive;color:#fff;text-align:left;text-shadow:0 2px 20px rgba(10,30,90,.4)}
+#preLetter .sg{display:block;text-align:right;margin-top:10px;font-size:1.3em}
 @media(max-width:560px){#tools{left:8px;right:8px;justify-content:center}#figure{bottom:66px}}
 @media(pointer:coarse){[data-state=fly] #tools{opacity:.8}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -43,6 +49,8 @@ if(Date.now()<Date.parse('2027-01-25T12:00:00+02:00')&&!/[?&]preview/.test(locat
  window.WB_LOCKED=true}
 </script>
 <canvas id="view" aria-label="A glider over the dunes and the sea"></canvas>
+<div id="pre" aria-live="polite"><div id="preQuote">Everything is possible<br>if you try</div>
+  <div id="preLetter">We are Wilbur and Orville Wright. We build bicycles.<br>For some years we have been afflicted with the belief that flight is possible to man.<br>We fell, we mended, and we tried again. Now we have built a machine. Come and see it.<span class="sg">Wilbur &amp; Orville Wright</span></div></div>
 <main id="words">
   <h1 id="say" aria-live="polite">Anyone want to fly?</h1>
   <p id="sub"></p>

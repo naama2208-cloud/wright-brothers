@@ -25,7 +25,7 @@ renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.shadowMap.enabl
 const A = { uSky: { value: null }, uNoise: { value: null }, uSunDir: { value: SUN_DIR }, uSunCol: { value: SUN_COL }, uHaze: { value: 1 / 3600 }, uTime: { value: 0 }, uEye: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3(.5, .55, .6) }, uGround: { value: new THREE.Vector3(.24, .24, .22) }, uGust: { value: 0 }, uPlane: { value: new THREE.Vector4() } };
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .12, 14000);
 const sky = createSky(renderer, Q), post = createPost(renderer, Q), body = createBody(), sound = createSound();
-let maps, terrain, sea, glider, F, dust, birds, gulls, pelicans, escort, grass, sun, ready = false;
+let clouds, maps, terrain, sea, glider, F, dust, birds, gulls, pelicans, escort, grass, sun, ready = false;
 
 // ---------- small things in the air
 function createDust() {
@@ -39,6 +39,28 @@ function createDust() {
     step(dt) { for (let i = 0; i < N; i++) { if (life[i] <= 0) { a[i * 4] = 0; continue; } life[i] -= dt; const q = v[i], t = Math.max(life[i] / q[6], 0); p[i * 3] += q[0] * dt; p[i * 3 + 1] += q[1] * dt; p[i * 3 + 2] += q[2] * dt; q[1] -= (q[3] ? 7.5 : .7) * dt; q[0] += ((q[3] ? 0 : 1.6) - q[0]) * dt * 1.2; q[2] += ((q[3] ? 0 : 2.4) - q[2]) * dt * 1.2; a[i * 4] = q[4] * t * Math.min(1, (1 - t) * 8); a[i * 4 + 1] = q[5] * (1 + (1 - t) * 2.2); } g.attributes.position.needsUpdate = g.attributes.aA.needsUpdate = true; } };
 }
 const ESC = new THREE.Vector3();
+// ---------- the prelude: before the flight, the site — you come down through the clouds to the dune (same world, same sky)
+const PRE = /[?&]prelude\b/.test(location.search);
+function createClouds(G) {
+  const n = 170, d = new Float32Array(n * 4), rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < n; i++) { const t = Math.random(), z = G.z - 1900 + t * 1500, side = (Math.random() < .5 ? -1 : 1) * Math.pow(Math.random(), .7) * 420;
+    d.set([G.x + 200 * (1 - t) + side, rnd(170, 330) - t * 30, z, rnd(40, 110)], i * 4); }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setAttribute('aC', new THREE.InstancedBufferAttribute(d, 4)); g.instanceCount = n;
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...A, uOp: { value: 1 } },
+    vertexShader: `attribute vec4 aC;uniform vec3 uEye;varying vec2 vU;varying float vD,vS;void main(){vU=position.xy;vS=aC.x*.013+aC.z*.007;
+      vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+      vec3 w=aC.xyz+(r*position.x+u*position.y*.62)*aC.w;vD=distance(w,uEye);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader: `uniform vec3 uAmb,uSunCol;uniform float uTime,uOp;varying vec2 vU;varying float vD,vS;
+      float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+      float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+      void main(){vec2 p=vU;float f=fbm(p*1.7+vS+vec2(uTime*.01,0.)),d=length(p*vec2(1.,1.25));
+        float a=smoothstep(1.,.15,d+(f-.5)*.9)*smoothstep(-1.,-.35,p.y+(f-.5)*.5);   /* flat-ish base, billowing top */
+        float lit=clamp(.5+p.y*.45+(f-.5)*.6,0.,1.);vec3 c=uAmb*(.75+.5*lit)+uSunCol*.07*lit*lit;
+        a*=smoothstep(4.,45.,vD)*uOp;if(a<.004)discard;gl_FragColor=vec4(c,a*.92);}` });
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 5; return mesh;
+}
 function createBirds(n = 11, C = [-60, 34, -330], R0 = 28, Rs = 60, Ys = 16, S = 1.05, beat = 1) {   /* a flock circling a centre; the centre can move (uC) */
   const P = [0, 0, -.28, .07, .02, 0, -.07, .02, 0, 0, .04, 0, 0, 0, .30, .33, .0, -.12, .34, 0, .06, .72, 0, .04, -.33, 0, -.12, -.34, 0, .06, -.72, 0, .04, .05, 0, -.1, .05, 0, .1, -.05, 0, -.1, -.05, 0, .1], I = [0, 2, 3, 0, 3, 1, 1, 3, 4, 3, 2, 4, 0, 1, 2, 1, 4, 2, 11, 5, 6, 11, 6, 12, 5, 7, 6, 13, 9, 8, 13, 14, 9, 8, 9, 10];
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const d = new Float32Array(n * 4); for (let i = 0; i < n; i++) d.set([Math.random() * 6.28, R0 + Math.random() * Rs, (Math.random() - .5) * Ys, (.8 + Math.random() * .5) * beat], i * 4); g.setAttribute('aI', new THREE.InstancedBufferAttribute(d, 4)); g.instanceCount = n;
@@ -62,7 +84,7 @@ async function build() {
   terrain = createTerrain(maps, A); sea = createSea(renderer, maps, A, Q); scene.add(skyDome(A), terrain.group, grass = createGrass(maps, A, Q, renderer), createProps(maps, A), sea.mesh); bar(.86); await nextFrame();
   glider = createGlider(A); scene.add(glider.root); dust = createDust(); birds = createBirds(); gulls = createBirds(16, [20, 20, -240], 14, 38, 10, 1.1, 1.1); pelicans = createBirds(5, [0, 5, -300], 70, 25, 3, 1.9, .35); escort = createBirds(6, [0, 30, 0], 9, 16, 6, 1.15, 1.2);
   scene.add(dust.mesh, birds, gulls, pelicans, escort);   /* gulls over the beach, pelicans low over the waves, a few that keep you company */ bar(.94); await nextFrame();
-  F = createFlight(maps); F.s.up.set(0, 1, 0); resize(); frame(1 / 60, true); bar(1); ready = true; await nextFrame();
+  F = createFlight(maps); F.s.up.set(0, 1, 0); if (PRE) { clouds = createClouds(F.s.p.clone()); scene.add(clouds); } resize(); frame(1 / 60, true); bar(1); ready = true; await nextFrame();
   document.body.dataset.state = 'intro'; loop.last = performance.now(); if (!still) requestAnimationFrame(loop);
 }
 
@@ -95,7 +117,34 @@ function camera(dt, snap) {
     C.r += ((done ? 0 : -s.ph * .34) - C.r) * (snap ? 1 : damp(4, dt)); cam.position.copy(C.p); cam.position.x += n(17, 11) * sh; cam.position.y += n(21, 13) * sh;
     cam.quaternion.setFromRotationMatrix(m4.lookAt(cam.position, C.l, UP)); cam.quaternion.multiply(q1.setFromAxisAngle(v2.set(0, 0, 1), C.r + n(9, 7) * sh * .2)); C.f += ((done ? 44 : 50 + fast * 7) - C.f) * (snap ? 1 : damp(2, dt));
   }
+  if (PRE && pre.on) preCam(dt);
   const asp = innerWidth / innerHeight; cam.fov = asp < 1 ? clamp(C.f * 1.35, 40, 84) : C.f; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+}
+// the prelude's flight: scroll carries you from high over the sea, through the clouds, down to the dune where the glider waits
+const pre = { on: PRE, T: 0, P: 0 }, PK = [[0, 260, 330, -1750], [1, 150, 290, -1250], [2, 60, 190, -760], [3, 18, 70, -330], [3.6, 0, 0, 0]];   /* [P, x, y, z] relative to the glider */
+const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pl = new THREE.Vector3();
+function prePos(P, out) { let i = 0; while (i < PK.length - 2 && P > PK[i + 1][0]) i++; const [a, ...A0] = PK[i], [b, ...B0] = PK[i + 1], u = clamp((P - a) / (b - a), 0, 1), e = u * u * (3 - 2 * u), k = .4 * u + .6 * e;
+  return out.set(A0[0] + (B0[0] - A0[0]) * k, A0[1] + (B0[1] - A0[1]) * k, A0[2] + (B0[2] - A0[2]) * k); }
+function preCam(dt) {
+  pre.P += (pre.T - pre.P) * damp(2.2, dt); const P = pre.P, s = F.s, land = clamp((P - 3.05) / .55, 0, 1), L = land * land * (3 - 2 * land);
+  prePos(P, pa).add(s.p); prePos(Math.min(P + .12, 3.6), pb).add(s.p); pb.y -= 14 + 30 * (1 - L);   /* look ahead along the path, a little down */
+  const sway = Math.sin(A.uTime.value * .35) * 2.5 * (1 - L);
+  pa.x += sway; pa.y += Math.sin(A.uTime.value * .27) * 1.4 * (1 - L);
+  cam.position.lerpVectors(pa, C.p, L); pl.lerpVectors(pb, C.l, L);
+  cam.quaternion.setFromRotationMatrix(m4.lookAt(cam.position, pl, UP)); cam.quaternion.multiply(q1.setFromAxisAngle(v2.set(0, 0, 1), Math.sin(A.uTime.value * .3) * .035 * (1 - L)));
+  C.f = 52; post.U.uBlue.value = 1 - clamp((P - 2.7) / .8, 0, 1);   /* the blue sky gives way to the real colours as you land */
+  if (clouds) clouds.material.uniforms.uOp.value = 1 - clamp((P - 3) / .4, 0, 1);
+  preWords(P); if (P > 3.55 && pre.T >= 3.6) endPrelude();
+}
+function preWords(P) { const q = $('preQuote'), l = $('preLetter'); if (!q) return;
+  const vis = (a, b, x) => clamp(Math.min((x - a) / .25, (b - x) / .25), 0, 1);
+  q.style.opacity = vis(-1, .75, P); l.style.opacity = vis(1, 2.1, P); q.style.transform = `translateY(${-P * 30}px)`; }
+function endPrelude() { pre.on = false; post.U.uBlue.value = 0; if (clouds) clouds.visible = false; $('pre')?.remove(); document.body.classList.remove('pre'); }
+if (PRE) { document.body.classList.add('pre');
+  const step = d => { if (pre.on) pre.T = clamp(pre.T + d, 0, 3.6); };
+  addEventListener('wheel', e => { e.preventDefault(); step(e.deltaY / innerHeight * .9); }, { passive: false });
+  let ty = null; addEventListener('touchstart', e => ty = e.touches[0].clientY); addEventListener('touchmove', e => { if (ty == null) return; step((ty - e.touches[0].clientY) / innerHeight * 1.4); ty = e.touches[0].clientY; });
+  addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === ' ') step(.25); if (e.key === 'ArrowUp') step(-.25); });
 }
 
 // ---------- one frame
