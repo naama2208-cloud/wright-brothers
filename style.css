@@ -163,3 +163,35 @@ html.loading .brand,html.loading #cur{opacity:0}
 .bp #pad{height:96px}
 @media (max-width:620px){#sign .card.bp{grid-template-columns:1fr}.bp .main{border-right:0;border-bottom:2px dashed rgba(31,26,20,.45)}.bp .stub{flex-direction:row;flex-wrap:wrap}.bp .grid{grid-template-columns:1fr 1fr}}
 .bp .head{margin-right:22px}#sign .bp .x{top:20px;right:14px}
+
+/* refined (28.12): a thin light sheet floating in the air; a boarding pass in hairlines */
+.decl{width:min(540px,84vw);padding:clamp(40px,5vw,64px) clamp(44px,5.6vw,72px) clamp(34px,4vw,52px);transform:perspective(1400px) rotateX(5deg) rotate(-.5deg);transform-origin:50% 100%;
+  background:linear-gradient(rgba(255,253,248,.55),rgba(255,253,248,.55)),url(assets/sheet.webp) center/cover;
+  box-shadow:0 1px 1px rgba(40,30,20,.08),0 30px 60px -30px rgba(10,20,80,.35)}
+.decl .lh{padding-bottom:10px;margin-bottom:clamp(18px,2.4vw,30px);border-bottom:.5px solid rgba(31,26,20,.35)}
+.decl .lh1{font-size:clamp(13px,1.05vw,15px);letter-spacing:.22em}
+.decl .lh2{font-size:clamp(9px,.7vw,10.5px);letter-spacing:.04em;opacity:.6}
+.decl .place{font-size:clamp(13px,1.05vw,15px);opacity:.75}
+.decl .type{font-size:clamp(17px,1.45vw,22px);line-height:1.45;color:#3a2a1a;text-shadow:0 0 .4px rgba(43,28,15,.4)}
+.decl .type p{margin:0 0 .7em}
+.decl .sign{font-size:clamp(19px,1.6vw,25px);color:#3a2a1a}
+
+#sign{background:rgba(20,22,40,.18);backdrop-filter:blur(6px)}
+#sign .card.bp{width:min(620px,92vw);grid-template-columns:1fr 118px;transform:none;
+  background:linear-gradient(rgba(255,253,248,.7),rgba(255,253,248,.7)),url(assets/sheet.webp) center/cover;box-shadow:0 1px 1px rgba(40,30,20,.08),0 40px 70px -35px rgba(10,20,60,.45)}
+.bp .main{padding:28px 32px 22px;border-right:1px dotted rgba(31,26,20,.4)}
+.bp .stub{padding:28px 16px 22px;gap:12px;font-size:9px;letter-spacing:.2em;color:rgba(31,26,20,.6)}
+.bp .stub b{font-size:15px;color:var(--iron);margin-top:3px}
+.bp .head{border-bottom:.5px solid rgba(31,26,20,.35);padding-bottom:10px;margin-bottom:20px}
+.bp .head .c1{font-size:12px;letter-spacing:.24em}.bp .head .bpt{font-size:9px;letter-spacing:.3em;opacity:.55}
+.bp .route{font-size:21px;gap:16px;margin-bottom:22px}
+.bp .route i{border-top:.5px solid rgba(31,26,20,.4)}.bp .route i::after{font-size:10px;top:-7px;opacity:.7}
+.bp .grid{gap:16px 18px;margin-bottom:18px}
+.bp label,.bp .f{font-size:8.5px;letter-spacing:.24em;gap:5px;color:rgba(31,26,20,.55)}
+.bp .f b{font-size:16px}
+.bp input{font-size:17px;border-bottom:.5px solid rgba(31,26,20,.4);padding:3px 0 4px}
+.bp input::placeholder{color:rgba(31,26,20,.28)}
+.bp #pad{height:78px;background:linear-gradient(transparent 82%,rgba(31,26,20,.4) 82% calc(82% + .5px),transparent calc(82% + .5px))}
+#sign .c3{font-size:8.5px;letter-spacing:.24em;opacity:.55}
+#sign .row{margin-top:18px}#sign button{font-size:14px}#sign #padOk{border-bottom:.5px solid currentColor;letter-spacing:.04em}
+#sign .bp .x{font-size:15px;opacity:.5;top:24px}
