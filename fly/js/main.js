@@ -138,7 +138,7 @@ function preCam(dt) {
 }
 let ink = null;
 function preWords(P) { const q = $('preQuote'), l = $('preLetter'); if (!q) return;
-  if (!ink) { ink = []; l.querySelectorAll('.type p').forEach(p => { p.innerHTML = p.textContent.split(' ').map(w => `<span class="w">${[...w].map(c => `<span class="c">${c}</span>`).join('')}</span>`).join(' '); ink.push(...p.querySelectorAll('.c')); }); }
+  if (!ink) { ink = []; l.querySelectorAll('.type p').forEach(p => { p.innerHTML = p.textContent.split(' ').map(w => `<span class="w">${[...w].map(c => `<span class="c">${c}</span>`).join('')}</span>`).join(' '); ink.push(...p.querySelectorAll('.c')); }); ink.forEach(c => c.style.setProperty('--k', (.72 + Math.random() * .28).toFixed(2))); }   /* the nib carries more or less ink */
   const vis = (a, b, x) => clamp(Math.min((x - a) / .25, (b - x) / .25), 0, 1), lv = vis(.85, 2.45, P);
   q.style.opacity = vis(-1, .75, P); q.style.transform = `translateY(${-P * 30}px)`;
   l.style.opacity = lv; const sc = Math.min(1, innerHeight * .86 / (l.offsetHeight || 1), innerWidth * .92 / (l.offsetWidth || 1));
