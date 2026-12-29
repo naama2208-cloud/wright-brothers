@@ -49,7 +49,7 @@ function place(){M.forEach(el=>{const r=P-(+el.dataset.at),a=Math.abs(r);
  const sc=r<0?Math.pow(2,r*2.6):1+r*r*5+r*1.5,op=r<0?cl(1+r*1.35,0,1):cl(1-r*1.6,0,1),bl=r<0?-r*6:r*18;   /* from deep in the air, then past you */
  el.style.visibility='visible';el.style.opacity=op;el.style.filter=bl>.2?`blur(${bl.toFixed(1)}px)`:'none';
  el.style.transform=`translate3d(0,${(r*-3).toFixed(2)}vh,0) scale(${sc.toFixed(4)})`;
- if(a<.35&&!el.classList.contains('on')){el.classList.add('on');if(el.id==='m2')typeDecl()}else if(a>.6)el.classList.remove('on')});
+ if(a<.35&&!el.classList.contains('on')){el.classList.add('on');if(el.id==='m2')letterArrives()}else if(a>.6&&el.classList.contains('on')){el.classList.remove('on');if(el.id==='m2'&&PL&&!opened)PL.leave()}});
  document.body.classList.toggle('at0',P<.5);if(P>.15)document.body.classList.add('moved')}
 
 /* the cursor is the arrow: it says where a click takes you */
@@ -63,6 +63,13 @@ addEventListener('click',e=>{if(!ready||e.target.closest('button,a,#teaser,.decl
 const decl=$('decl'),chars=[];let typed=false;
 decl.querySelectorAll('p').forEach(p=>{p.innerHTML=p.textContent.split(' ').map(w=>`<span class="w">${[...w].map(c=>`<span class="c">${c}</span>`).join('')}</span>`).join(' ');chars.push(...p.querySelectorAll('.c'))});chars.forEach(c=>c.style.setProperty('--k',(.72+Math.random()*.28).toFixed(2)));
 const caret=document.createElement('span');caret.className='caret';
+/* the letter comes as a paper plane: click it (or keep scrolling) and it unfolds into the letter, then the ink writes (29.12) */
+const PL=window.__PL=SCENE&&WB.makePlane?WB.makePlane($("plane")):null,DECL=document.querySelector('.decl');let opened=!PL;if(PL)DECL.classList.add('sealed');
+function letterArrives(){if(opened)typeDecl();else PL.arrive()}
+function openLetter(){if(opened||!PL)return;PL.open(()=>{const r=DECL.getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height}},()=>{opened=true;DECL.classList.remove('sealed');document.body.classList.remove('hand');typeDecl()})}
+if(PL){addEventListener('click',e=>{if(!opened&&PL.hit(e.clientX,e.clientY)){e.stopImmediatePropagation();e.preventDefault();openLetter()}},true);
+ addEventListener('mousemove',e=>{if(opened)return;const h=PL.hit(e.clientX,e.clientY);PL.hover(h);document.body.classList.toggle('hand',h)});
+ addEventListener('scroll',()=>{if(!opened&&PL.state==='idle'&&scrollY/innerHeight>1.75)openLetter()},{passive:true})}
 function typeDecl(){if(typed)return;typed=true;
  if(still){chars.forEach(c=>c.classList.add('t'));document.querySelector('.sign').classList.add('on');return}
  let i=0;(function k(){if(i<chars.length&&chars[chars.length-1].classList.contains('t'))i=chars.length;if(i>=chars.length){caret.remove();document.querySelector('.sign').classList.add('on');return}
@@ -101,7 +108,7 @@ $('bp').onsubmit=e=>{e.preventDefault();$('padOk').click()};
 $('padOk').onclick=()=>{bpOk();if($('padOk').disabled)return;const d=pad.toDataURL('image/png');try{localStorage.setItem('wb-sign',d);localStorage.setItem(KEY,'1');localStorage.setItem('wb-pass',JSON.stringify({name:$('bpName').value.trim(),tel:$('bpTel').value.trim()}))}catch(e){}   /* (the reminder text message is the next step: it needs a sending service) */
   const im=new Image();im.src=d;window.WB_SIGN=im;im.onload=()=>SKY.refresh&&SKY.refresh();accepted();boost=.6;closeSign()};
 if(ROOMS){addEventListener('click',e=>{if(P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))rsvp.click()});
- addEventListener('mousemove',e=>{document.body.classList.toggle('hand',P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))})}
+ addEventListener('mousemove',e=>{if(P>LAST-1)document.body.classList.toggle('hand',P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))})}
 
 /* ===== teaser: the logo plays the film ===== */
 const tz=$('teaser'),tv=tz.querySelector('video');
