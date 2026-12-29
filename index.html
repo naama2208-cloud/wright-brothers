@@ -58,6 +58,7 @@
     <h2 class="title ink">The launch of the first Flying Machine</h2>
     <div class="when mono ink">Monday 25.01.2027</div>
     <div class="cd ink" aria-label="Time until the launch"></div>
+    <div class="hold mono" id="hold"><span>Hold to launch the glider</span><i></i></div>
     <button class="cta" id="rsvp" type="button"><span>I'll be there</span></button>
   </section>
 </main>
@@ -73,6 +74,7 @@
         <div class="f">Flight<b>No. 1</b></div>
         <label class="wide">Telephone, for a reminder<input id="bpTel" name="tel" type="tel" autocomplete="tel" required placeholder="+972 ..."></label>
         <div class="f">Date<b>Mon, 25 Jan.</b></div>
+        <div class="f rec">Your first flight<b id="bpRec">—</b></div>
       </div>
       <canvas id="pad" aria-label="Sign your name here"></canvas>
       <div class="c3">Signature of passenger</div>
@@ -96,6 +98,7 @@
 <script src="shared/bikewing.js"></script>
 <script src="shared/scene.js"></script>
 <script src="shared/plane.js"></script>
+<script src="shared/dunes.js"></script>
 <script src="src/config.js"></script>
 <script src="shared/journey.js"></script>
 <script src="shared/scrub.js"></script>

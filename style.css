@@ -201,3 +201,16 @@ html.loading .brand,html.loading #cur{opacity:0}
 .decl{transform:none;aspect-ratio:1/1.294;transition:opacity .45s}
 .decl.sealed{opacity:0;pointer-events:none}
 .decl{width:min(500px,84vw,calc(84vh / 1.294))}
+
+/* Kitty Hawk (29.12): the invitation over the dunes; hold to launch the glider */
+body.kh #m3{visibility:visible!important;justify-content:flex-start;padding-top:11vh}
+body.kh #m3 .title{font:italic 400 clamp(34px,4.4vw,64px)/1.02 'Cormorant Garamond',serif;max-width:14em;margin:.25em auto .3em}
+body.kh #m3 .kick,body.kh #m3 .when{font:clamp(11px,.85vw,13px)/1.6 var(--fellsc);letter-spacing:.24em}
+body.kh #m3 .cd{font:italic clamp(14px,1.1vw,17px)/1.4 'Cormorant Garamond',serif;opacity:.75}
+body.kh #rsvp{display:none}body.kh #rsvp.done{display:inline-block;pointer-events:none}
+.hold{display:none}
+body.kh .hold{display:block;position:fixed;left:0;right:0;bottom:9vh;text-align:center;font:clamp(10px,.8vw,12px)/1 var(--fellsc);letter-spacing:.28em;color:var(--fg);opacity:.8}
+body.kh .hold i{display:block;width:120px;height:.5px;margin:10px auto 0;background:currentColor;transform:scaleX(0);transform-origin:0 50%}
+.bp .rec{grid-column:span 3}
+body.kh #m3 .title{max-width:18em;text-shadow:0 0 18px rgba(240,240,236,.9),0 0 40px rgba(240,240,236,.6)}
+body.kh #m3 .kick,body.kh #m3 .when,body.kh #m3 .cd,body.kh .hold{text-shadow:0 0 10px rgba(240,240,236,1),0 0 22px rgba(240,240,236,.8)}

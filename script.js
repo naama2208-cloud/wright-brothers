@@ -3,16 +3,16 @@
    Everything you can tune lives in src/config.js. */
 const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const air=$('air'),A=WB.makeAir(air);let W=innerWidth,H=innerHeight;
-const CFG=WB_CONFIG,HANGAR=CFG.journey.mode==='hangar'||CFG.journey.mode==='scene',SCENE=CFG.journey.mode==='scene',ROOMS=CFG.journey.mode==='rooms'||HANGAR,WORLD=CFG.journey.on!==false&&(CFG.journey.mode==='world'||ROOMS),JON=CFG.journey.on!==false&&!WORLD,
+const CFG=WB_CONFIG,KH=CFG.journey.mode==='kh',HANGAR=CFG.journey.mode==='hangar'||CFG.journey.mode==='scene'||KH,SCENE=CFG.journey.mode==='scene'||KH,ROOMS=CFG.journey.mode==='rooms'||HANGAR,WORLD=CFG.journey.on!==false&&(CFG.journey.mode==='world'||ROOMS),JON=CFG.journey.on!==false&&!WORLD,
  WPH=WORLD&&!ROOMS?CFG.journey.stills.filter(s=>s.world!==false).map((s,i)=>({stop:2+i,src:s.src,depth:s.depth||s.src.replace('.jpg','-depth.png'),relief:s.relief,chapter:s.chapter})):[],
- ST=JON?CFG.stops:HANGAR?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:ROOMS?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:6}:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
+ ST=JON?CFG.stops:KH?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:3}:HANGAR?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:ROOMS?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:6}:WORLD?{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:4}:{quote:0,declaration:1,journeyFrom:99,journeyTo:100,invitation:2},J0=ST.journeyFrom,J1=ST.journeyTo,MODE=CFG.journey.mode;
 /* depth mode reuses the WebGL photo walk, with a straight-ahead path built from the stills */
 if(MODE==='depth'){const s=CFG.journey.stills;WB.BEATS=[{img:0,c:s[0].focus,z:s[0].from,cool:0},{img:0,c:s[0].focus,z:s[0].to,cool:.2,bloom:1},{img:1,c:s[1].focus,z:s[1].from,cool:.2},{img:1,c:s[1].focus,z:s[1].to,cool:.2}]}
-const SKY=SCENE?WB.makeScene($('sky'),CFG.journey):HANGAR?WB.makeHangar($('sky'),CFG.journey):ROOMS?WB.makeRooms($('sky'),CFG.journey):WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
-if(ROOMS)document.body.classList.add('rooms');
+const SKY=KH?WB.makeDunes($('sky'),CFG.journey):SCENE?WB.makeScene($('sky'),CFG.journey):HANGAR?WB.makeHangar($('sky'),CFG.journey):ROOMS?WB.makeRooms($('sky'),CFG.journey):WORLD?WB.makeWorld($('sky'),CFG.journey):WB.makeSky($('sky'),JON?2:3),JR=MODE==='depth'?WB.makeJourney($('jr')):{size(){},draw(){}},SC=WB.makeScrub($('ph'),$('pt'),CFG),SND=WB.makeAudio(CFG);
+if(ROOMS)document.body.classList.add('rooms');if(KH)document.body.classList.add('kh');
 const BW=HANGAR&&!SCENE?WB.makeBikeWing():null;
 /* launch day (or ?launch to preview): the curtain falls on the glider, and one question */
-const FLYQ=ROOMS&&SKY.launched?(()=>{const d=document.createElement('div');d.id='flyq';
+const FLYQ=(ROOMS||KH)&&SKY.launched?(()=>{const d=document.createElement('div');d.id='flyq';
   d.innerHTML=`<p>Anyone want to fly?</p><a class="mono" href="fly/${/[?&]launch\b/.test(location.search)?'?preview':''}">Fly</a>`;document.body.appendChild(d);return d})():null;
 function size(){W=innerWidth;H=innerHeight;A.size(W,H);SKY.size(W,H);JR.size(W,H);SC.size(W,H)}addEventListener('resize',size);size();
 
@@ -33,8 +33,8 @@ $('scroll').style.height=`${(LAST+1+HOLD)*100}vh`;   /* one screen of scroll per
 const stopY=n=>toR(cl(n,0,LAST))*innerHeight;
 function go(n){scrollTo({top:stopY(Math.round(n)),behavior:'smooth'})}
 /* chapter ticks: the line, the declaration, each journey chapter, the invitation */
-const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:HANGAR?[0,1,2,3,4]:ROOMS?[0,1,2,3,4,5,6]:WORLD?[0,1,2,3,4]:[ST.quote,ST.declaration,ST.invitation];
-const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:HANGAR?['The line','The declaration','The bicycle','The hangar','The invitation']:ROOMS?['The line','The declaration','The street','The shop','The back door','The workshop','The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
+const NCH=SC.chapters.length,TICKS=JON?[ST.quote,ST.declaration,...SC.chapters.map((c,i)=>J0+i*(J1-J0)/NCH),ST.invitation]:KH?[0,1,2,3]:HANGAR?[0,1,2,3,4]:ROOMS?[0,1,2,3,4,5,6]:WORLD?[0,1,2,3,4]:[ST.quote,ST.declaration,ST.invitation];
+const rail=$('rail'),labels=JON?['The line','The declaration',...SC.chapters,'The invitation']:KH?['The line','The letter','Kitty Hawk','The invitation']:HANGAR?['The line','The declaration','The bicycle','The hangar','The invitation']:ROOMS?['The line','The declaration','The street','The shop','The back door','The workshop','The invitation']:WORLD?['The line','The declaration','The door','The workshop','The invitation']:['The line','The declaration','The invitation'];
 TICKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.style.top=`${t/LAST*100}%`;b.setAttribute('aria-label',labels[i]);
  b.onclick=e=>{e.stopPropagation();scrollTo({top:toR(t)*innerHeight,behavior:'smooth'})};rail.appendChild(b)});
 const ticks=[...rail.querySelectorAll('button')];
@@ -54,7 +54,7 @@ function place(){M.forEach(el=>{const r=P-(+el.dataset.at),a=Math.abs(r);
 
 /* the cursor is the arrow: it says where a click takes you */
 const cur=$('cur');let mx=W/2,my=H/2,cx=mx,cy=my,mIn=false,dir='';
-function zone(){return P>.5&&mx<W*.28?'back':P<LAST-.5?'fwd':''}
+function zone(){if(KH&&P>LAST-.5)return '';return P>.5&&mx<W*.28?'back':P<LAST-.5?'fwd':''}
 addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;mIn=true});
 document.addEventListener('pointerleave',()=>mIn=false);
 addEventListener('click',e=>{if(!ready||e.target.closest('button,a,#teaser,.decl,#rail'))return;const z=zone();if(z==='fwd')go(Math.round(P)+1);if(z==='back')go(Math.round(P)-1)});
@@ -105,8 +105,16 @@ const bpOk=()=>{$('padOk').disabled=!(inked&&$('bpName').value.trim()&&$('bpTel'
 ['bpName','bpTel'].forEach(i=>$(i).addEventListener('input',()=>{bpOk();if(i==='bpName')$('stubName').textContent=$('bpName').value.trim()||'—'}));
 pad.addEventListener('pointerup',bpOk);
 $('bp').onsubmit=e=>{e.preventDefault();$('padOk').click()};
-$('padOk').onclick=()=>{bpOk();if($('padOk').disabled)return;const d=pad.toDataURL('image/png');try{localStorage.setItem('wb-sign',d);localStorage.setItem(KEY,'1');localStorage.setItem('wb-pass',JSON.stringify({name:$('bpName').value.trim(),tel:$('bpTel').value.trim()}))}catch(e){}   /* (the reminder text message is the next step: it needs a sending service) */
+$('padOk').onclick=()=>{bpOk();if($('padOk').disabled)return;const d=pad.toDataURL('image/png');try{localStorage.setItem('wb-sign',d);localStorage.setItem(KEY,'1');localStorage.setItem('wb-pass',JSON.stringify({name:$('bpName').value.trim(),tel:$('bpTel').value.trim(),flight:REC}))}catch(e){}   /* (the reminder text message is the next step: it needs a sending service) */
   const im=new Image();im.src=d;window.WB_SIGN=im;im.onload=()=>SKY.refresh&&SKY.refresh();accepted();boost=.6;closeSign()};
+/* Kitty Hawk: hold to launch the glider; its flight goes on your boarding pass (29.12) */
+let REC=null;
+if(KH){const hold=$('hold'),bar=hold.querySelector('i'),txt=hold.querySelector('span'),canHold=e=>P>LAST-.25&&SIGN.hidden&&!e.target.closest('button,a,input,#sign,#rail,#teaser,#flyq');
+ addEventListener('pointerdown',e=>{if(canHold(e)){SKY.hold(true);hold.classList.add('on')}});
+ addEventListener('pointerup',()=>{if(SKY.state==='charge'){SKY.hold(false);hold.classList.remove('on');txt.textContent='Up she goes…'}});
+ (function tick(){bar.style.transform=`scaleX(${SKY.state==='charge'?SKY.charge:0})`;requestAnimationFrame(tick)})();
+ SKY.onLand(r=>{REC=r;const s=r.seconds.toFixed(1),f=Math.round(r.feet);txt.textContent=`${s} seconds · ${f} feet. Hold to fly again`;
+  const b=$('bpRec');if(b)b.textContent=`${s} seconds, ${f} feet`;if(!rsvp.classList.contains('done'))setTimeout(()=>{if(SIGN.hidden&&!rsvp.classList.contains('done'))openSign()},1400)})}
 if(ROOMS){addEventListener('click',e=>{if(P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))rsvp.click()});
  addEventListener('mousemove',e=>{if(P>LAST-1)document.body.classList.toggle('hand',P>LAST-.3&&SKY.onCloth(e.clientX,e.clientY))})}
 
@@ -155,7 +163,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  airT+=dt*(still?.1:(.2+gust*.4)+boost*1.4)+(ROOMS?dt*.45:0);   /* the fog keeps drifting even when you stop */   /* between moments the wind rushes */
  pxs+=((mx/W-.5)-pxs)*Math.min(1,dt*2.5);pys+=((.5-my/H)-pys)*Math.min(1,dt*2.5);
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
- if(FLYQ){const k=cl((WREV-.9)/.1,0,1);document.body.classList.toggle('revealed',WREV>.5);FLYQ.style.opacity=k.toFixed(3);FLYQ.style.pointerEvents=k>.5?'auto':'none'}
+ if(FLYQ&&KH){const k=cl((P-(LAST-.15))/.15,0,1);FLYQ.style.opacity=k.toFixed(3);FLYQ.style.pointerEvents=k>.5?'auto':'none'}
+ else if(FLYQ){const k=cl((WREV-.9)/.1,0,1);document.body.classList.toggle('revealed',WREV>.5);FLYQ.style.opacity=k.toFixed(3);FLYQ.style.pointerEvents=k>.5?'auto':'none'}
  if(SCENE){const u=cl((P-1.95)/.5,0,1),b=1-u*u*(3-2*u);air.style.opacity=b.toFixed(3);document.body.classList.toggle('onblue',b>.5);if(b>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,0)}   /* the blue sky of the opening; it gives way to the fog as you fly in */
  else if(ROOMS){air.style.opacity=WMIST.toFixed(3);if(WMIST>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,1)}   /* the morning mist the street comes out of */
  else if(ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,WMIST);   /* the air rests while you are inside the photographs */
