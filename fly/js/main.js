@@ -186,7 +186,7 @@ function loop(t) {
 // ---------- the visit: ask, stand, fly, land
 const say = (a, b = '') => { $('say').textContent = a; $('sub').textContent = b; };
 const setState = s => { document.body.dataset.state = s; }; let hintT = 0, waitT = 0;
-function begin() { say('', ''); setState('fly'); F.launch(); hintT = 7; $('hint').textContent = mode === 'body' ? 'Tilt your arms to turn. Raise them to climb, lower them to land.' : 'Move the mouse to the sides to turn, up to climb, down to land.'; if (matchMedia('(pointer:coarse)').matches && mode !== 'body') $('hint').textContent = 'Drag to the sides to turn, up to climb, down to land.'; }
+function begin() { PATH.length = 0; $('mark')?.classList.remove('on'); say('', ''); setState('fly'); F.launch(); hintT = 7; $('hint').textContent = mode === 'body' ? 'Tilt your arms to turn. Raise them to climb, lower them to land.' : 'Move the mouse to the sides to turn, up to climb, down to land.'; if (matchMedia('(pointer:coarse)').matches && mode !== 'body') $('hint').textContent = 'Drag to the sides to turn, up to climb, down to land.'; }
 async function withBody() {
   sound.start(); setState('calib'); say('Getting the camera ready'); $('bodyBtn').disabled = true;
   document.body.dataset.cam = 'on';
@@ -205,9 +205,42 @@ function onEvent(e) {
   if (e === 'landed') { setState('done'); say('You flew. You landed.', 'It’s true: people can fly.'); }
   if (e === 'crashed') { setState('done'); say('Too hard.', 'Come in slower, with your wings level.'); }
   if (e === 'ditched') { setState('done'); say('In the water.', 'Turn back before you’re low, and land on the sand.'); }
+  if (/landed|crashed|ditched/.test(e)) showMark(e === 'landed' ? '' : e === 'crashed' ? 'a hard landing' : 'in the water');
   if (/landed|crashed|ditched/.test(e)) { waitT = 0; if (mode === 'body') $('againTip').textContent = 'or open your arms to fly again'; else $('againTip').textContent = ''; }
 }
+/* ---------- the mark (30.12): your flight, drawn as one line — your own sign, printed at the end ---------- */
+const PATH = []; let pathT = 0;
+function record(dt) {
+  const s = F.s; if (document.body.dataset.state !== 'fly' || s.state === 'ready') return;
+  pathT -= dt; if (pathT > 0 || PATH.length > 6000) return; pathT = .04; PATH.push([s.p.x, s.p.y - (maps.heightAt ? maps.heightAt(s.p.x, s.p.z) : 0), s.p.z]);
+}
+function markPath(W, H, pad) {   /* drawn like a page of the brothers' notes: the ground track, the flight above it, and the stems of height between */
+  if (PATH.length < 4) return null;
+  const a = PATH[0], b = PATH[PATH.length - 1]; let ux = b[0] - a[0], uz = b[2] - a[2]; const L = Math.hypot(ux, uz) || 1; ux /= L; uz /= L;
+  const P3 = PATH.map(p => { const dx = p[0] - a[0], dz = p[2] - a[2], al = dx * ux + dz * uz, la = -dx * uz + dz * ux; return [al + la * .35, la * .45, Math.max(0, p[1]) * 1.5]; });
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, g, h] of P3) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, g - h, g); y1 = Math.max(y1, g); }
+  const k = Math.min((W - pad * 2) / Math.max(1e-3, x1 - x0), (H - pad * 2) / Math.max(1e-3, y1 - y0)), ox = (W - (x1 - x0) * k) / 2, oy = (H - (y1 - y0) * k) / 2;
+  const G = P3.map(([x, g]) => [ox + (x - x0) * k, oy + (g - y0) * k]), F = P3.map(([x, g, h]) => [ox + (x - x0) * k, oy + (g - h - y0) * k]);
+  const line = q => { let d = `M${q[0][0].toFixed(1)} ${q[0][1].toFixed(1)}`; for (let i = 1; i < q.length - 1; i++) { const mx = (q[i][0] + q[i + 1][0]) / 2, my = (q[i][1] + q[i + 1][1]) / 2; d += ` Q${q[i][0].toFixed(1)} ${q[i][1].toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`; } return d; };
+  let stems = ''; const every = Math.max(1, Math.round(PATH.length / 26)); for (let i = every; i < G.length - 1; i += every) if (F[i][1] < G[i][1] - 1.5) stems += `M${G[i][0].toFixed(1)} ${G[i][1].toFixed(1)}V${F[i][1].toFixed(1)}`;
+  const e = F[F.length - 1];
+  return { fly: line(F), ground: line(G), stems, start: G[0], end: e };
+}
+function showMark(how) {
+  const el = $('mark'); if (!el) return; const M = markPath(300, 190, 16); if (!M) return;
+  let who = ''; try { who = JSON.parse(localStorage.getItem('wb-pass') || '{}').name || ''; } catch (e) { }
+  who = who || decodeURIComponent((location.hash || '').slice(1)) || '';
+  const t = new Date(), date = `${t.getDate()}.${String(t.getMonth() + 1).padStart(2, '0')}.${t.getFullYear()}`;
+  el.querySelector('svg').innerHTML = `<path class="g" d="${M.ground}"/><path class="s" d="${M.stems}"/><path class="f" d="${M.fly}"/>
+    <circle cx="${M.start[0].toFixed(1)}" cy="${M.start[1].toFixed(1)}" r="2.2"/><path class="x" d="M${M.end[0] - 3} ${M.end[1] - 3}l6 6m0 -6l-6 6"/>`;
+  el.querySelector('.mk-who').textContent = who ? `The first flight of ${who}` : 'Your first flight';
+  el.querySelector('.mk-when').textContent = `Kitty Hawk · ${date}${how ? ' · ' + how : ''}`;
+  const p = el.querySelector('.f'), len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
+  el.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transition = 'stroke-dashoffset 3.2s cubic-bezier(.4,0,.2,1)'; p.style.strokeDashoffset = 0; }));
+}
+if (/[?&]preview\b/.test(location.search)) window.__mark = (pts, how) => { PATH.length = 0; PATH.push(...pts); showMark(how); };   /* test hook */
 function flow(dt) {
+  record(dt);
   hintT -= dt; $('hint').style.opacity = document.body.dataset.state === 'fly' && hintT > 0 && F.s.state !== 'ready' ? 1 : 0;
   if (document.body.dataset.state === 'calib' && body.on) { const m = body.m; $('ring').style.transform = `scaleX(${clamp(body.hold / 1.6, 0, 1)})`; if (body.zero) { $('ring').style.transform = 'scaleX(0)'; begin(); } else if (!body.pts) say('Open your arms like wings', 'I can’t see you yet. Stand in front of the camera.'); else if (!m || !m.visible) say('Open your arms like wings', 'Step back until your hands are in the picture.'); else say(m.open ? 'Hold it' : 'Open your arms like wings', ''); }
   if (document.body.dataset.state === 'done' && mode === 'body') { waitT += dt; if (waitT > 4 && body.openFor > 1.2) { waitT = -99; again(); } }
