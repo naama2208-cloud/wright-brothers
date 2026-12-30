@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Wright Brothers — draft</title>
+<style>
+/* Draft (30.12): how a wing works — fine #1414B4 streaklines carried by a real (lattice-Boltzmann) flow past a wing
+   you never see: faster and closer above it, pressed below, rolling up behind. Earlier: a real wind tunnel, abstract. A lattice-Boltzmann flow (as in the December MEASURE tunnel),
+   with nothing to drag: smoke is carried in from the left and streams past a wing you never see — it rolls up,
+   sheds and breaks into soft eddies. Only the smoke is drawn. */
+html,body{margin:0;height:100%;background:#f3f3f1;overflow:hidden}
+#t{position:fixed;inset:0;width:100%;height:100%;display:block}
+#g{position:fixed;inset:0;pointer-events:none;opacity:.16;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+</style>
+</head>
+<body>
+<canvas id="t" aria-hidden="true"></canvas>
+<script>
+(() => {
+  const NX = 400, NY = 225, N = NX * NY;
+  const ex = [0, 1, 0, -1, 0, 1, -1, -1, 1], ey = [0, 0, 1, 0, -1, 1, 1, -1, -1], w = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36], opp = [0, 3, 4, 1, 2, 7, 8, 5, 6];
+  let f = Array.from({ length: 9 }, () => new Float32Array(N)), g = Array.from({ length: 9 }, () => new Float32Array(N));
+  const ux = new Float32Array(N), uy = new Float32Array(N), solid = new Uint8Array(N);
+  let dye = new Float32Array(N), dye2 = new Float32Array(N);
+  const U0 = .1, nu = .0032, omega = 1 / (3 * nu + .5);
+  /* the wing nobody sees: a cambered airfoil at an angle */
+  { const cx = NX * .3, cy = NY * .5, L = NX * .2, a = .26;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const dx = i - cx, dy = j - cy, u = (dx * Math.cos(a) + dy * Math.sin(a)) / L + .5, v = (-dx * Math.sin(a) + dy * Math.cos(a)) / L;
+      if (u < 0 || u > 1) continue; const t = .7 * (.2969 * Math.sqrt(u) - .126 * u - .3516 * u * u + .2843 * u ** 3 - .1015 * u ** 4), cam = .05 * Math.sin(Math.PI * u);
+      if (Math.abs(v + cam) < t) solid[j * NX + i] = 1;
+    } }
+  const feq = (k, r, u, v) => { const eu = ex[k] * u + ey[k] * v; return w[k] * r * (1 + 3 * eu + 4.5 * eu * eu - 1.5 * (u * u + v * v)); };
+  for (let n = 0; n < N; n++) for (let k = 0; k < 9; k++) f[k][n] = feq(k, 1, U0, 0);
+  let T = 0;
+  function step() {
+    T++;
+    for (let n = 0; n < N; n++) {   /* collide */
+      if (solid[n]) continue;
+      let r = 0, u = 0, v = 0; for (let k = 0; k < 9; k++) { const q = f[k][n]; r += q; u += q * ex[k]; v += q * ey[k]; }
+      u /= r; v /= r; ux[n] = u; uy[n] = v;
+      for (let k = 0; k < 9; k++) f[k][n] += omega * (feq(k, r, u, v) - f[k][n]);
+    }
+    for (let k = 0; k < 9; k++) { const gk = g[k], fk = f[k], fo = f[opp[k]], dx = ex[k], dy = ey[k];   /* stream; bounce back off the wing */
+      for (let j = 0; j < NY; j++) { const jj = (j - dy + NY) % NY; for (let i = 0; i < NX; i++) { const ii = i - dx, n = j * NX + i;
+        if (ii < 0 || ii >= NX) { gk[n] = fk[n]; continue; } const m = jj * NX + ii; gk[n] = solid[m] ? fo[n] : fk[m]; } } }
+    const t0 = f; f = g; g = t0;
+    const pulse = 1 + .03 * Math.sin(T * .02);   /* the inlet: steady wind with the faint beat of a fan */
+    for (let j = 0; j < NY; j++) for (let k = 0; k < 9; k++) f[k][j * NX] = feq(k, 1, U0 * pulse, .004 * Math.sin(T * .013 + j * .1));
+    for (let j = 0; j < NY; j++) { const b = .5 + .5 * Math.sin(j * .7 + Math.sin(T * .005 + j * .05) * 2.4); dye[j * NX] = dye[j * NX + 1] = Math.pow(b, 9) * (j > NY * .12 && j < NY * .88 ? 1 : 0); }
+    for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) {   /* smoke carried by the flow, slowly fading */
+      const n = j * NX + i; if (solid[n]) { dye2[n] = 0; continue; }
+      const sx = Math.max(0, Math.min(NX - 2, i - ux[n] * 3.2)), sy = Math.max(0, Math.min(NY - 2, j - uy[n] * 3.2)), i0 = sx | 0, j0 = sy | 0, fx = sx - i0, fy = sy - j0, m = j0 * NX + i0;
+      dye2[n] = ((dye[m] * (1 - fx) + dye[m + 1] * fx) * (1 - fy) + (dye[m + NX] * (1 - fx) + dye[m + NX + 1] * fx) * fy) * .9993;
+    }
+    for (let j = 0; j < NY; j++) { dye2[j * NX] = dye[j * NX]; dye2[j * NX + 1] = dye[j * NX + 1]; }
+    const t1 = dye; dye = dye2; dye2 = t1;
+  }
+  /* the smoke: fine streaklines carried by the real flow (particles keep the lines thin; a dye grid would blur them) */
+  const c = document.getElementById('t'), x = c.getContext('2d');
+  let W, H, sc, ox0, oy0, P = [];
+  function size() { W = c.width = innerWidth; H = c.height = innerHeight; sc = Math.max(W / NX, H / NY); ox0 = (W - NX * sc) / 2; oy0 = (H - NY * sc) / 2; x.fillStyle = '#f3f3f1'; x.fillRect(0, 0, W, H); P = []; }
+  addEventListener('resize', size); size();
+  const ROWS = 110;
+  function vAt(px, py) { const i = Math.max(0, Math.min(NX - 2, px)) | 0, j = Math.max(0, Math.min(NY - 2, py)) | 0, fx = px - i, fy = py - j, n = j * NX + i;
+    if (solid[n]) return [0, 0];
+    const u = (ux[n] * (1 - fx) + ux[n + 1] * fx) * (1 - fy) + (ux[n + NX] * (1 - fx) + ux[n + NX + 1] * fx) * fy, v = (uy[n] * (1 - fx) + uy[n + 1] * fx) * (1 - fy) + (uy[n + NX] * (1 - fx) + uy[n + NX + 1] * fx) * fy; return [u, v]; }
+  function emit() { for (let r = 0; r < ROWS; r++) P.push({ x: .5, y: NY * .1 + r * NY * .8 / (ROWS - 1) }); }
+  function move(steps, draw) {
+    if (draw) { x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(243,243,241,.07)'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(20,20,180,.5)'; x.lineWidth = .8; x.lineCap = 'round'; x.beginPath(); }
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i], [u, v] = vAt(p.x, p.y), nx = p.x + u * steps, ny = p.y + v * steps;
+      if (draw) { x.moveTo(ox0 + p.x * sc, oy0 + p.y * sc); x.lineTo(ox0 + nx * sc, oy0 + ny * sc); }
+      p.x = nx; p.y = ny; if (p.x > NX - 1 || p.y < 1 || p.y > NY - 2 || (u === 0 && v === 0)) P.splice(i, 1); }
+    if (draw) x.stroke();
+  }
+  for (let i = 0; i < 1400; i++) step();   /* run until the wake has formed */
+  for (let i = 0; i < 900; i++) { step(); if (i % 2 === 0) emit(); move(3.2, i > 760); }
+  let k = 0; (function tick() { requestAnimationFrame(tick); for (let i = 0; i < 3; i++) { step(); if (k++ % 2 === 0) emit(); move(3.2, true); } })();
+})();
+</script>
+</body>
+</html>
