@@ -245,7 +245,7 @@ function showMark(how) {
   }
   const c = el.querySelector('canvas'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
   c.width = cw * dpr; c.height = ch * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const RAKE = 34, parts = [];
+  const RAKE = 60, parts = []; let Y0 = 1e9, Y1 = -1e9; for (const o of O) { Y0 = Math.min(Y0, o.y); Y1 = Math.max(Y1, o.y); } Y0 = Math.max(10, Y0 - 34); Y1 = Math.min(ch - 10, Y1 + 34);   /* only the air the flight touched */
   function vel(px, py, T) {
     let vx = 1.6, vy = 0, wake = 0;
     for (const o of O) {
@@ -265,18 +265,18 @@ function showMark(how) {
   }
   function step(dt) {
     T += dt;
-    x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(${BG},.06)`; x.fillRect(0, 0, cw, ch);          /* the smoke fades behind itself */
-    for (let k = 0; k < RAKE; k++) if (Math.random() < .55) parts.push({ x: 0, y: 14 + k * (ch - 28) / (RAKE - 1) + (Math.random() - .5) * 1.2, a: 1 });
-    x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(120,165,255,.22)'; x.lineWidth = 1.6; x.beginPath();   /* glowing blue smoke, as in the tunnel photographs */
+    x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(${BG},.05)`; x.fillRect(0, 0, cw, ch);          /* the smoke fades behind itself */
+    for (let k = 0; k < RAKE; k++) if (Math.random() < .7) parts.push({ x: 0, y: Y0 + k * (Y1 - Y0) / (RAKE - 1) + (Math.random() - .5) * 2.5, a: 1 });
+    x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(140,175,255,.06)'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath();   /* glowing blue smoke, as in the tunnel photographs */
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i], [vx, vy] = vel(p.x, p.y, T), nx = p.x + vx * 60 * dt, ny = p.y + vy * 60 * dt;
       x.moveTo(p.x, p.y); x.lineTo(nx, ny); p.x = nx; p.y = ny;
       if (p.x > cw + 4 || p.y < -20 || p.y > ch + 20) parts.splice(i, 1);
     }
     x.stroke();
-    x.globalCompositeOperation = 'source-over'; x.strokeStyle = 'rgba(40,46,56,1)'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); src.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke();   /* the path itself, in the stream */
+    /* the path itself is not drawn: only the air it moved */
   }
-  for (let i = 0; i < 260; i++) step(1 / 30);   /* the tunnel is already running when you see it */
+  for (let i = 0; i < 360; i++) step(1 / 30);   /* the tunnel is already running when you see it */
   FLOW.on = true; cancelAnimationFrame(FLOW.raf); FLOW.raf = requestAnimationFrame(tick);
   el.classList.add('on');
 }
