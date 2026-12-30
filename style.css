@@ -214,3 +214,8 @@ body.kh .hold i{display:block;width:120px;height:.5px;margin:10px auto 0;backgro
 .bp .rec{grid-column:span 3}
 body.kh #m3 .title{max-width:18em;text-shadow:0 0 18px rgba(240,240,236,.9),0 0 40px rgba(240,240,236,.6)}
 body.kh #m3 .kick,body.kh #m3 .when,body.kh #m3 .cd,body.kh .hold{text-shadow:0 0 10px rgba(240,240,236,1),0 0 22px rgba(240,240,236,.8)}
+
+/* the opening as one field of fine blue lines (30.12): the quote is written by the lines (its HTML stays for readers, unseen) */
+#lines{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none;opacity:0;background:#f3f3f1}
+body.lines #quote,body.lines #quote .w{color:transparent}
+body.lines #m1 .kick{color:#1414B4}

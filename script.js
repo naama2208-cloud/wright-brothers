@@ -64,6 +64,7 @@ const decl=$('decl'),chars=[];let typed=false;
 decl.querySelectorAll('p').forEach(p=>{p.innerHTML=p.textContent.split(' ').map(w=>`<span class="w">${[...w].map(c=>`<span class="c">${c}</span>`).join('')}</span>`).join(' ');chars.push(...p.querySelectorAll('.c'))});chars.forEach(c=>c.style.setProperty('--k',(.72+Math.random()*.28).toFixed(2)));
 const caret=document.createElement('span');caret.className='caret';
 /* the letter comes as a paper plane: click it (or keep scrolling) and it unfolds into the letter, then the ink writes (29.12) */
+const LINES=SCENE&&WB.makeLines?WB.makeLines($('lines'),'#quote .w'):null;if(LINES)document.body.classList.add('lines');
 const PL=window.__PL=SCENE&&WB.makePlane?WB.makePlane($("plane")):null,DECL=document.querySelector('.decl');let opened=!PL;if(PL)DECL.classList.add('sealed');
 function letterArrives(){if(opened)typeDecl();else PL.arrive()}
 function openLetter(){if(opened||!PL)return;PL.open(()=>{const r=DECL.getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height}},()=>{opened=true;DECL.classList.remove('sealed');document.body.classList.remove('hand');typeDecl()})}
@@ -165,7 +166,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
  zf+=dt*.022+(P-P0)*4.2;   /* each moment is far away: a real stretch of flying between them */   /* always flying in; scrolling flies further (or back) */
  if(FLYQ&&KH){const k=cl((P-(LAST-.15))/.15,0,1);FLYQ.style.opacity=k.toFixed(3);FLYQ.style.pointerEvents=k>.5?'auto':'none'}
  else if(FLYQ){const k=cl((WREV-.9)/.1,0,1);document.body.classList.toggle('revealed',WREV>.5);FLYQ.style.opacity=k.toFixed(3);FLYQ.style.pointerEvents=k>.5?'auto':'none'}
- if(SCENE){const u=cl((P-1.95)/.5,0,1),b=1-u*u*(3-2*u);air.style.opacity=b.toFixed(3);document.body.classList.toggle('onblue',b>.5);if(b>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,0)}   /* the blue sky of the opening; it gives way to the fog as you fly in */
+ if(SCENE){const u=cl((P-1.95)/.5,0,1),b=1-u*u*(3-2*u);air.style.opacity=0;document.body.classList.remove('onblue');LINES&&LINES.draw(performance.now()/1000,b)}   /* the opening is the field of blue lines now (30.12) */   /* the blue sky of the opening; it gives way to the fog as you fly in */
  else if(ROOMS){air.style.opacity=WMIST.toFixed(3);if(WMIST>.002)A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,1)}   /* the morning mist the street comes out of */
  else if(ja<1&&!(WORLD&&P>2.34&&P<3.38))A.draw(airT,K,{x:0,y:0,rx:0,ry:0},{x:cx,y:cy,on:mIn},zf,pxs,pys,WMIST);   /* the air rests while you are inside the photographs */
  cx+=(mx-cx)*Math.min(1,dt*18);cy+=(my-cy)*Math.min(1,dt*18);cur.style.transform=`translate(${cx}px,${cy}px)`;
