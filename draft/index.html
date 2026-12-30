@@ -7,110 +7,94 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
-/* Draft (30.12): the Wright Brothers today — technological, clean, minimal, and an experience, not a website.
-   One image: Kitty Hawk, live. Something has just flown over: only its shadow crosses the sand.
-   Scroll and you leave the ground. */
-:root{--fg:#0d0f12;--mono:'IBM Plex Mono',monospace;--sans:'Inter Tight',system-ui,sans-serif}
+/* Draft (30.12): the home screen is a wind tunnel. Smoke streams through the dark and parts around something
+   you cannot see — the product, before its launch. Move your hand through the stream and the air parts around it too. */
+:root{--fg:#dfe8ff;--mono:'IBM Plex Mono',monospace;--sans:'Inter Tight',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
-html,body{background:#d9dde0;color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
-#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
-#scroll{height:300vh}
+html,body{height:100%;background:#05070b;color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden;cursor:crosshair}
+#t{position:fixed;inset:0;width:100%;height:100%;display:block;filter:blur(.5px) contrast(1.1)}
 .ui{position:fixed;inset:0;pointer-events:none}
-.top{position:absolute;top:28px;left:32px;right:32px;display:flex;justify-content:space-between;align-items:baseline;font:11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
-.top b{font:500 13px/1 var(--sans);letter-spacing:.02em;text-transform:none}
-.hero{position:absolute;left:32px;bottom:92px;max-width:min(920px,80vw);transition:opacity .2s}
-.hero h1{font:300 clamp(44px,6.4vw,104px)/.95 var(--sans);letter-spacing:-.035em}
-.hero p{margin-top:22px;font:400 13px/1.5 var(--mono);letter-spacing:.04em;max-width:34em;opacity:.75}
-.hud{position:absolute;left:32px;right:32px;bottom:28px;display:flex;gap:40px;font:10.5px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;opacity:.8;border-top:1px solid rgba(13,15,18,.25);padding-top:12px}
-.hud span{display:flex;flex-direction:column;gap:3px}.hud i{font-style:normal;opacity:.5}
-.hud .r{margin-left:auto;text-align:right}
-.next{position:absolute;left:32px;top:50%;transform:translateY(-50%);max-width:min(760px,84vw);opacity:0}
-.next .k{font:10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;opacity:.6;margin-bottom:22px}
-.next h2{font:300 clamp(36px,4.6vw,72px)/1 var(--sans);letter-spacing:-.03em}
-.next .spec{display:grid;grid-template-columns:repeat(4,auto);gap:28px;margin-top:40px;font:11px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;width:max-content;max-width:100%}
-.next .spec i{display:block;font-style:normal;opacity:.5}
+.row{position:absolute;left:32px;right:32px;display:flex;justify-content:space-between;align-items:baseline;font:10.5px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.top{top:26px}.top b{font:500 13px/1 var(--sans);letter-spacing:.01em;text-transform:none}
+.bot{bottom:28px;align-items:flex-end;border-top:1px solid rgba(160,190,255,.18);padding-top:14px}
+.bot i{display:block;font-style:normal;opacity:.45}
+.bot .r{text-align:right}
+.tag{position:absolute;font:10px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.55;white-space:nowrap}
+.tag::before{content:"";position:absolute;left:-26px;top:.7em;width:18px;height:1px;background:currentColor}
+.inv{position:absolute;left:32px;bottom:96px;max-width:min(640px,80vw)}
+.inv h1{font:300 clamp(30px,3.4vw,54px)/1.02 var(--sans);letter-spacing:-.03em}
+.inv p{margin-top:16px;font:12px/1.6 var(--mono);letter-spacing:.04em;opacity:.7;max-width:36em}
+.fly{pointer-events:auto;position:absolute;right:32px;bottom:96px;font:11px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--fg);background:none;border:1px solid rgba(160,190,255,.45);padding:16px 26px;cursor:pointer;transition:background .3s,color .3s}
+.fly:hover{background:var(--fg);color:#05070b}
 </style>
 </head>
 <body>
-<canvas id="gl" aria-hidden="true"></canvas>
-<div id="scroll"></div>
+<canvas id="t" aria-hidden="true"></canvas>
 <div class="ui">
-  <div class="top"><b>The Wright Brothers</b><span>Launch · 25.01.2027</span></div>
-  <div class="hero" id="hero">
-    <h1>Everything is possible<br>if you try.</h1>
-    <p>Kitty Hawk, North Carolina. Something has just left the ground.</p>
+  <div class="row top"><b>The Wright Brothers</b><span>Wind tunnel · Dayton, Ohio</span><span>Kitty Hawk, N.C.</span></div>
+  <div class="tag" id="tag">Object 001 · undisclosed</div>
+  <div class="inv">
+    <h1>The launch of the first<br>Flying Machine.</h1>
+    <p>You are invited. Fly once, and your flight becomes your ticket.</p>
   </div>
-  <div class="next" id="next">
-    <div class="k">01 — The Flying Machine</div>
-    <h2>A machine heavier than air, that flies. Under its own control.</h2>
-    <div class="spec"><span><i>Span</i>12.3 m</span><span><i>Weight</i>274 kg</span><span><i>Control</i>Three-axis</span><span><i>First flight</i>12 s</span></div>
-  </div>
-  <div class="hud" id="hud">
-    <span><i>Location</i>36°01′N 75°40′W</span>
-    <span><i>Wind</i><b id="wind">—</b></span>
-    <span><i>Altitude</i><b id="alt">0.0 m</b></span>
+  <button class="fly" type="button">Fly</button>
+  <div class="row bot">
+    <span><i>Wind</i><b id="w">—</b></span>
+    <span><i>Lift</i><b id="l">—</b></span>
+    <span><i>Launch</i>Monday 25.01.2027</span>
     <span class="r"><i>Until launch</i><b id="cd">—</b></span>
   </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-  const cv = document.getElementById('gl'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .1, 400);
-  const ss = t => t * t * (3 - 2 * t), cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  const ZP = 30, TAN = Math.tan(23 * Math.PI / 180), PH = 2 * ZP * TAN * 1.3, PW = PH * 16 / 9;
-  const pg = new THREE.PlaneGeometry(PW, PH, 192, 108), photo = new THREE.TextureLoader().load('../assets/journey/dunes.jpg');
-  const dimg = new Image(); dimg.src = '../assets/journey/dunes-depth.png';
-  dimg.onload = () => {
-    const c = document.createElement('canvas'); c.width = dimg.width; c.height = dimg.height; const g = c.getContext('2d'); g.drawImage(dimg, 0, 0);
-    const d = g.getImageData(0, 0, c.width, c.height).data, p = pg.attributes.position, uv = pg.attributes.uv;
-    for (let i = 0; i < p.count; i++) { const u = uv.getX(i), v = uv.getY(i), x = Math.min(c.width - 1, u * c.width | 0), y = Math.min(c.height - 1, (1 - v) * c.height | 0); p.setZ(i, d[(y * c.width + x) * 4] / 255 * 11 * (1 - ss(cl((v - .55) / .08, 0, 1)))); }
-    p.needsUpdate = true;
-  };
-  /* the photo, graded cool and quiet; cloud shadows drift over it; the shadow of something flying crosses the sand */
-  const M = new THREE.ShaderMaterial({
-    uniforms: { map: { value: photo }, T: { value: 0 }, S: { value: new THREE.Vector3(-1, .2, 0) }, lift: { value: 0 } },
-    vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform sampler2D map;uniform float T,lift;uniform vec3 S;varying vec2 vU;
-      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-      float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p*=2.;a*=.5;}return s;}
-      float glider(vec2 q){                                       /* a biplane seen from above, very soft: two long wings, a small elevator in front */
-        float w=smoothstep(.5,.42,abs(q.x))*smoothstep(.075,.04,abs(q.y));
-        float e=smoothstep(.13,.09,abs(q.x))*smoothstep(.03,.012,abs(q.y-.16));
-        return max(w,e);}
-      void main(){vec3 c=texture2D(map,vU).rgb;float L=dot(c,vec3(.299,.587,.114));
-        c=mix(vec3(L),c,.55);c=mix(c,c*vec3(.94,.97,1.02),.5);                          /* desaturated, a touch cool */
-        float ground=1.-smoothstep(.5,.6,vU.y);
-        float cs=smoothstep(.45,.75,fbm(vU*vec2(3.,5.)+vec2(T*.012,T*.004)));c*=1.-cs*.16*ground;   /* cloud shadows drifting */
-        vec2 q=(vU-S.xy)*vec2(1.,1.7);q*=mat2(.96,-.28,.28,.96);float g=glider(q*2.4)*S.z;          /* the passing shadow */
-        c*=1.-g*.32*ground;
-        c=mix(c,vec3(.86,.89,.91),lift*.85);
-        gl_FragColor=vec4(c,1.);}`
-  });
-  const dunes = new THREE.Mesh(pg, M); dunes.position.set(0, PH * .06, -ZP); scene.add(dunes);
-  function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; const a = Math.max(1, (16 / 9) / cam.aspect); cam.fov = 2 * Math.atan(TAN * a) * 180 / Math.PI; cam.updateProjectionMatrix(); }
-  addEventListener('resize', size); size();
-  let mx = 0, my = 0, px = 0, py = 0, P = 0; addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
-  const L = Date.parse('2027-01-25T12:00:00+02:00'), $ = id => document.getElementById(id);
-  let shT = -4;
-  function frame(now) {
-    requestAnimationFrame(frame); const T = now / 1000;
-    px += (mx - px) * .04; py += (my - py) * .04; P += (scrollY / innerHeight - P) * .08;
-    const lift = ss(cl(P / 1.4, 0, 1));
-    /* you leave the ground: the eye rises and the dunes fall away under you */
-    cam.position.set(px * .6, -1.2 + lift * 4 + py * -.3, 2 - lift * 3); cam.lookAt(px * 1.2, -1.6 - lift * 5, -24); cv.style.opacity = (1 - lift * .92).toFixed(3);
-    /* every eleven seconds a shadow crosses the sand, low on the right to high on the left */
-    const k = (T - shT) / 4.2; if (k > 2.6) shT = T; const kk = cl(k, 0, 1);
-    M.uniforms.S.value.set(1.15 - kk * 1.5, .1 + kk * .22, k > 0 && k < 1 ? 1 : 0); M.uniforms.T.value = T; M.uniforms.lift.value = lift;
-    R.render(scene, cam);
-    $('hero').style.opacity = 1 - cl(P / .5, 0, 1);
-    const nx = cl((P - .7) / .4, 0, 1) * (1 - cl((P - 1.7) / .3, 0, 1)); $('next').style.opacity = nx; $('next').style.transform = `translateY(calc(-50% + ${(1 - nx) * 24}px))`;
-    $('wind').textContent = (21 + Math.sin(T * .7) * 3 + Math.sin(T * 1.9) * 1.2).toFixed(1) + ' mph';
-    $('alt').textContent = (lift * 152.4).toFixed(1) + ' m';
-    const s = Math.max(0, (L - Date.now()) / 1000) | 0; $('cd').textContent = `${s / 86400 | 0}d ${String((s % 86400) / 3600 | 0).padStart(2, '0')}h ${String((s % 3600) / 60 | 0).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`;
+  const c = document.getElementById('t'), x = c.getContext('2d'), $ = id => document.getElementById(id);
+  let W, H, O = [], Y0, Y1, parts = [];
+  const RAKE = 80, BG = '5,7,11';
+  /* the hidden object: an airfoil-like body (thick, cambered); only its air is ever drawn */
+  /* the hidden object, as a real potential flow: sources along the front of the chord, sinks along the back
+     (they cancel, so the body closes), a vortex for lift, and a wake that breaks up behind */
+  let CX, CY, L, G;
+  function body() {
+    O = []; CX = W * .52; CY = H * .4; L = Math.min(W * .44, 720); const n = 16;
+    for (let i = 0; i < n; i++) { const u = (i + .5) / n, k = Math.cos(u * Math.PI); O.push({ x: CX - L / 2 + u * L, y: CY - Math.sin(u * Math.PI) * L * .035, m: k * L * .022 }); }
+    G = L * .9; Y0 = CY - H * .22; Y1 = CY + H * .22;
+    const tg = $('tag'); tg.style.left = (CX + L * .2) + 'px'; tg.style.top = (CY - H * .27) + 'px';
   }
-  requestAnimationFrame(frame);
+  function size() { W = innerWidth; H = innerHeight; c.width = W; c.height = H; x.fillStyle = `rgb(${BG})`; x.fillRect(0, 0, W, H); parts = []; body(); }
+  addEventListener('resize', size); size();
+  let mx = -999, my = -999, mvx = 0, mvy = 0; addEventListener('pointermove', e => { mvx = e.clientX - mx; mvy = e.clientY - my; mx = e.clientX; my = e.clientY; });
+  let T = 0, wind = 1;
+  function vel(px, py) {
+    let vx = 1.9 * wind, vy = 0;
+    for (const o of O) { const dx = px - o.x, dy = py - o.y, r2 = dx * dx + dy * dy + 30; vx += o.m * dx / r2 * wind; vy += o.m * dy / r2 * wind; }
+    { const dx = px - CX, dy = py - CY, r2 = dx * dx + dy * dy + L * L * .02, f = Math.exp(-r2 / (L * L * .5)); vx += -G * dy / r2 * .07 * f * wind; vy += G * dx / r2 * .07 * f * wind; }   /* circulation: lift */
+    const bx = px - (CX + L / 2), wake = bx > 0 ? Math.exp(-((py - CY) ** 2) / (L * L * .004 + bx * 18)) * Math.exp(-bx / (W * .5)) : 0;
+    vy += Math.sin(bx * .035 - T * 4.2) * 1.1 * wake * wind + Math.sin(bx * .011 + T * 1.3) * .35 * wake;   /* the wake breaks up behind it */
+    const hx = px - mx, hy = py - my, h2 = hx * hx + hy * hy + 60, hw = Math.exp(-h2 / 3200);    /* your hand in the stream */
+    vx += hx / Math.sqrt(h2) * hw * 2.2 + mvx * hw * .04; vy += hy / Math.sqrt(h2) * hw * 2.2 + mvy * hw * .04;
+    const sp = Math.hypot(vx, vy); if (sp > 5) { vx *= 5 / sp; vy *= 5 / sp; }
+    return [vx, vy];
+  }
+  function step(dt) {
+    T += dt; wind = 1 + Math.sin(T * .37) * .12;
+    x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(${BG},.045)`; x.fillRect(0, 0, W, H);
+    for (let k = 0; k < RAKE; k++) if (Math.random() < .4) parts.push({ x: -2, y: Y0 + k * (Y1 - Y0) / (RAKE - 1) + (Math.random() - .5) * 2 });
+    x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(140,175,255,.08)'; x.lineWidth = 2.4; x.lineCap = 'round'; x.beginPath();
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i], [vx, vy] = vel(p.x, p.y), nx = p.x + vx * 60 * dt, ny = p.y + vy * 60 * dt;
+      x.moveTo(p.x, p.y); x.lineTo(nx, ny); p.x = nx; p.y = ny;
+      if (p.x > W + 4 || p.y < -30 || p.y > H + 30) parts.splice(i, 1);
+    }
+    x.stroke(); mvx *= .85; mvy *= .85;
+  }
+  for (let i = 0; i < 300; i++) step(1 / 24);   /* the tunnel is already running */
+  let last = performance.now();
+  const LAUNCH = Date.parse('2027-01-25T12:00:00+02:00');
+  (function tick(now) {
+    requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt);
+    $('w').textContent = (wind * 27).toFixed(1) + ' mph'; $('l').textContent = (wind * wind * .33).toFixed(2);
+    const s = Math.max(0, (LAUNCH - Date.now()) / 1000) | 0; $('cd').textContent = `${s / 86400 | 0}d ${String((s % 86400) / 3600 | 0).padStart(2, '0')}h ${String((s % 3600) / 60 | 0).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`;
+  })(last);
 })();
 </script>
 </body>
