@@ -4,97 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Wright Brothers — draft</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
-/* Draft (30.12): the home screen is a wind tunnel. Smoke streams through the dark and parts around something
-   you cannot see — the product, before its launch. Move your hand through the stream and the air parts around it too. */
-:root{--fg:#dfe8ff;--mono:'IBM Plex Mono',monospace;--sans:'Inter Tight',system-ui,sans-serif}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%;background:#05070b;color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden;cursor:crosshair}
-#t{position:fixed;inset:0;width:100%;height:100%;display:block;filter:blur(.5px) contrast(1.1)}
-.ui{position:fixed;inset:0;pointer-events:none}
-.row{position:absolute;left:32px;right:32px;display:flex;justify-content:space-between;align-items:baseline;font:10.5px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase}
-.top{top:26px}.top b{font:500 13px/1 var(--sans);letter-spacing:.01em;text-transform:none}
-.bot{bottom:28px;align-items:flex-end;border-top:1px solid rgba(160,190,255,.18);padding-top:14px}
-.bot i{display:block;font-style:normal;opacity:.45}
-.bot .r{text-align:right}
-.tag{position:absolute;font:10px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.55;white-space:nowrap}
-.tag::before{content:"";position:absolute;left:-26px;top:.7em;width:18px;height:1px;background:currentColor}
-.inv{position:absolute;left:32px;bottom:96px;max-width:min(640px,80vw)}
-.inv h1{font:300 clamp(30px,3.4vw,54px)/1.02 var(--sans);letter-spacing:-.03em}
-.inv p{margin-top:16px;font:12px/1.6 var(--mono);letter-spacing:.04em;opacity:.7;max-width:36em}
-.fly{pointer-events:auto;position:absolute;right:32px;bottom:96px;font:11px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--fg);background:none;border:1px solid rgba(160,190,255,.45);padding:16px 26px;cursor:pointer;transition:background .3s,color .3s}
-.fly:hover{background:var(--fg);color:#05070b}
+/* Draft (30.12): only the air. Smoke in a wind tunnel, abstract — no lines, no words: a soft form of moving air,
+   wisps that stream, curl into a slow vortex and come apart. */
+html,body{margin:0;height:100%;background:#1a1b1d;overflow:hidden}
+#t{position:fixed;inset:0;width:100%;height:100%;display:block;filter:blur(.7px)}
+#g{position:fixed;inset:0;pointer-events:none;opacity:.18;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
-<canvas id="t" aria-hidden="true"></canvas>
-<div class="ui">
-  <div class="row top"><b>The Wright Brothers</b><span>Wind tunnel · Dayton, Ohio</span><span>Kitty Hawk, N.C.</span></div>
-  <div class="tag" id="tag">Object 001 · undisclosed</div>
-  <div class="inv">
-    <h1>The launch of the first<br>Flying Machine.</h1>
-    <p>You are invited. Fly once, and your flight becomes your ticket.</p>
-  </div>
-  <button class="fly" type="button">Fly</button>
-  <div class="row bot">
-    <span><i>Wind</i><b id="w">—</b></span>
-    <span><i>Lift</i><b id="l">—</b></span>
-    <span><i>Launch</i>Monday 25.01.2027</span>
-    <span class="r"><i>Until launch</i><b id="cd">—</b></span>
-  </div>
-</div>
+<canvas id="t" aria-hidden="true"></canvas><div id="g"></div>
 <script>
 (() => {
-  const c = document.getElementById('t'), x = c.getContext('2d'), $ = id => document.getElementById(id);
-  let W, H, O = [], Y0, Y1, parts = [];
-  const RAKE = 80, BG = '5,7,11';
-  /* the hidden object: an airfoil-like body (thick, cambered); only its air is ever drawn */
-  /* the hidden object, as a real potential flow: sources along the front of the chord, sinks along the back
-     (they cancel, so the body closes), a vortex for lift, and a wake that breaks up behind */
-  let CX, CY, L, G;
-  function body() {
-    O = []; CX = W * .52; CY = H * .4; L = Math.min(W * .44, 720); const n = 16;
-    for (let i = 0; i < n; i++) { const u = (i + .5) / n, k = Math.cos(u * Math.PI); O.push({ x: CX - L / 2 + u * L, y: CY - Math.sin(u * Math.PI) * L * .035, m: k * L * .022 }); }
-    G = L * .9; Y0 = CY - H * .22; Y1 = CY + H * .22;
-    const tg = $('tag'); tg.style.left = (CX + L * .2) + 'px'; tg.style.top = (CY - H * .27) + 'px';
-  }
-  function size() { W = innerWidth; H = innerHeight; c.width = W; c.height = H; x.fillStyle = `rgb(${BG})`; x.fillRect(0, 0, W, H); parts = []; body(); }
+  const c = document.getElementById('t'), x = c.getContext('2d');
+  let W, H, S, parts = [];
+  /* value noise → curl noise: the soft, wandering turbulence of smoke */
+  const P = new Uint8Array(512); { const p = [...Array(256).keys()].sort(() => Math.random() - .5); for (let i = 0; i < 512; i++) P[i] = p[i & 255]; }
+  const h = (i, j) => P[(P[i & 255] + j) & 255] / 255, sm = t => t * t * (3 - 2 * t);
+  function n2(px, py) { const i = Math.floor(px), j = Math.floor(py), fx = sm(px - i), fy = sm(py - j); return (h(i, j) * (1 - fx) + h(i + 1, j) * fx) * (1 - fy) + (h(i, j + 1) * (1 - fx) + h(i + 1, j + 1) * fx) * fy; }
+  const fb = (px, py) => n2(px, py) + .5 * n2(px * 2.1 + 7, py * 2.1 + 3);
+  function size() { W = innerWidth; H = innerHeight; S = Math.min(W, H); c.width = W; c.height = H; x.fillStyle = '#1a1b1d'; x.fillRect(0, 0, W, H); parts = []; }
   addEventListener('resize', size); size();
-  let mx = -999, my = -999, mvx = 0, mvy = 0; addEventListener('pointermove', e => { mvx = e.clientX - mx; mvy = e.clientY - my; mx = e.clientX; my = e.clientY; });
-  let T = 0, wind = 1;
+  let T = 0;
   function vel(px, py) {
-    let vx = 1.9 * wind, vy = 0;
-    for (const o of O) { const dx = px - o.x, dy = py - o.y, r2 = dx * dx + dy * dy + 30; vx += o.m * dx / r2 * wind; vy += o.m * dy / r2 * wind; }
-    { const dx = px - CX, dy = py - CY, r2 = dx * dx + dy * dy + L * L * .02, f = Math.exp(-r2 / (L * L * .5)); vx += -G * dy / r2 * .07 * f * wind; vy += G * dx / r2 * .07 * f * wind; }   /* circulation: lift */
-    const bx = px - (CX + L / 2), wake = bx > 0 ? Math.exp(-((py - CY) ** 2) / (L * L * .004 + bx * 18)) * Math.exp(-bx / (W * .5)) : 0;
-    vy += Math.sin(bx * .035 - T * 4.2) * 1.1 * wake * wind + Math.sin(bx * .011 + T * 1.3) * .35 * wake;   /* the wake breaks up behind it */
-    const hx = px - mx, hy = py - my, h2 = hx * hx + hy * hy + 60, hw = Math.exp(-h2 / 3200);    /* your hand in the stream */
-    vx += hx / Math.sqrt(h2) * hw * 2.2 + mvx * hw * .04; vy += hy / Math.sqrt(h2) * hw * 2.2 + mvy * hw * .04;
-    const sp = Math.hypot(vx, vy); if (sp > 5) { vx *= 5 / sp; vy *= 5 / sp; }
+    const e = 1.5, k = .0032, z = T * .05;
+    const cx = (fb(px * k, (py + e) * k + z) - fb(px * k, (py - e) * k + z)) / (2 * e), cy = -(fb((px + e) * k, py * k + z) - fb((px - e) * k, py * k + z)) / (2 * e);
+    let vx = 1.9 + cy * 380, vy = -cx * 380;
+    /* one slow vortex, low on the left, as in the tunnel photographs */
+    const ox = W * .34, oy = H * .56, dx = px - ox, dy = py - oy, r2 = dx * dx + dy * dy + S * S * .01, f = Math.exp(-r2 / (S * S * .16));
+    vx += -dy / Math.sqrt(r2) * 2.6 * f; vy += dx / Math.sqrt(r2) * 2.6 * f;
+    const sp = Math.hypot(vx, vy); if (sp > 9) { vx *= 9 / sp; vy *= 9 / sp; }
     return [vx, vy];
   }
   function step(dt) {
-    T += dt; wind = 1 + Math.sin(T * .37) * .12;
-    x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(${BG},.045)`; x.fillRect(0, 0, W, H);
-    for (let k = 0; k < RAKE; k++) if (Math.random() < .4) parts.push({ x: -2, y: Y0 + k * (Y1 - Y0) / (RAKE - 1) + (Math.random() - .5) * 2 });
-    x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(140,175,255,.08)'; x.lineWidth = 2.4; x.lineCap = 'round'; x.beginPath();
-    for (let i = parts.length - 1; i >= 0; i--) {
-      const p = parts[i], [vx, vy] = vel(p.x, p.y), nx = p.x + vx * 60 * dt, ny = p.y + vy * 60 * dt;
-      x.moveTo(p.x, p.y); x.lineTo(nx, ny); p.x = nx; p.y = ny;
-      if (p.x > W + 4 || p.y < -30 || p.y > H + 30) parts.splice(i, 1);
+    T += dt;
+    x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(26,27,29,.028)'; x.fillRect(0, 0, W, H);
+    for (let k = 0; k < 34; k++) parts.push({ x: -4 + Math.random() * 30, y: H * (.18 + Math.random() * .64) });   /* smoke drawn in at random, not a rake */
+    x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+    for (const p of parts) { const [vx, vy] = vel(p.x, p.y); p.nx = p.x + vx * 60 * dt; p.ny = p.y + vy * 60 * dt; }
+    for (const [lw, al] of [[2.6, .012], [.8, .05]]) {   /* a soft body of smoke, and fine wisps in it */
+      x.lineWidth = lw; x.strokeStyle = `rgba(215,220,226,${al})`; x.beginPath();
+      for (const p of parts) { x.moveTo(p.x, p.y); x.lineTo(p.nx, p.ny); }
+      x.stroke();
     }
-    x.stroke(); mvx *= .85; mvy *= .85;
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x = p.nx; p.y = p.ny; if (p.x > W + 6 || p.x < -40 || p.y < -40 || p.y > H + 40 || Math.random() < .0008) parts.splice(i, 1); }
   }
-  for (let i = 0; i < 300; i++) step(1 / 24);   /* the tunnel is already running */
+  for (let i = 0; i < 520; i++) step(1 / 30);
   let last = performance.now();
-  const LAUNCH = Date.parse('2027-01-25T12:00:00+02:00');
-  (function tick(now) {
-    requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt);
-    $('w').textContent = (wind * 27).toFixed(1) + ' mph'; $('l').textContent = (wind * wind * .33).toFixed(2);
-    const s = Math.max(0, (LAUNCH - Date.now()) / 1000) | 0; $('cd').textContent = `${s / 86400 | 0}d ${String((s % 86400) / 3600 | 0).padStart(2, '0')}h ${String((s % 3600) / 60 | 0).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`;
-  })(last);
+  (function tick(now) { requestAnimationFrame(tick); step(Math.min(.05, (now - last) / 1000)); last = now; })(last);
 })();
 </script>
 </body>
