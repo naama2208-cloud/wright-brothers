@@ -186,7 +186,7 @@ function loop(t) {
 // ---------- the visit: ask, stand, fly, land
 const say = (a, b = '') => { $('say').textContent = a; $('sub').textContent = b; };
 const setState = s => { document.body.dataset.state = s; }; let hintT = 0, waitT = 0;
-function begin() { PATH.length = 0; $('mark')?.classList.remove('on'); say('', ''); setState('fly'); F.launch(); hintT = 7; $('hint').textContent = mode === 'body' ? 'Tilt your arms to turn. Raise them to climb, lower them to land.' : 'Move the mouse to the sides to turn, up to climb, down to land.'; if (matchMedia('(pointer:coarse)').matches && mode !== 'body') $('hint').textContent = 'Drag to the sides to turn, up to climb, down to land.'; }
+function begin() { PATH.length = 0; FLOW.on = false; $('mark')?.classList.remove('on'); say('', ''); setState('fly'); F.launch(); hintT = 7; $('hint').textContent = mode === 'body' ? 'Tilt your arms to turn. Raise them to climb, lower them to land.' : 'Move the mouse to the sides to turn, up to climb, down to land.'; if (matchMedia('(pointer:coarse)').matches && mode !== 'body') $('hint').textContent = 'Drag to the sides to turn, up to climb, down to land.'; }
 async function withBody() {
   sound.start(); setState('calib'); say('Getting the camera ready'); $('bodyBtn').disabled = true;
   document.body.dataset.cam = 'on';
@@ -224,19 +224,61 @@ function markPath(W, H, pad) {   /* drawn like a page of the brothers' notes: th
   const line = q => { let d = `M${q[0][0].toFixed(1)} ${q[0][1].toFixed(1)}`; for (let i = 1; i < q.length - 1; i++) { const mx = (q[i][0] + q[i + 1][0]) / 2, my = (q[i][1] + q[i + 1][1]) / 2; d += ` Q${q[i][0].toFixed(1)} ${q[i][1].toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`; } return d; };
   let stems = ''; const every = Math.max(1, Math.round(PATH.length / 26)); for (let i = every; i < G.length - 1; i += every) if (F[i][1] < G[i][1] - 1.5) stems += `M${G[i][0].toFixed(1)} ${G[i][1].toFixed(1)}V${F[i][1].toFixed(1)}`;
   const e = F[F.length - 1];
-  return { fly: line(F), ground: line(G), stems, start: G[0], end: e };
+  return { fly: line(F), ground: line(G), stems, start: G[0], end: e, F };
 }
+/* the flight in the wind tunnel (30.12): smoke lines stream from a rake on the left; the path you flew sits in the stream,
+   the air parts around it, curls where you turned, and boils where you dropped. It keeps moving, like the tunnel. */
+const FLOW = { on: false, raf: 0 };
 function showMark(how) {
-  const el = $('mark'); if (!el) return; const M = markPath(300, 190, 16); if (!M) return;
+  const el = $('mark'); if (!el) return; const cw = 640, ch = 360, M = markPath(cw, ch, 70); if (!M) return;
   let who = ''; try { who = JSON.parse(localStorage.getItem('wb-pass') || '{}').name || ''; } catch (e) { }
   who = who || decodeURIComponent((location.hash || '').slice(1)) || '';
   const t = new Date(), date = `${t.getDate()}.${String(t.getMonth() + 1).padStart(2, '0')}.${t.getFullYear()}`;
-  el.querySelector('svg').innerHTML = `<path class="g" d="${M.ground}"/><path class="s" d="${M.stems}"/><path class="f" d="${M.fly}"/>
-    <circle cx="${M.start[0].toFixed(1)}" cy="${M.start[1].toFixed(1)}" r="2.2"/><path class="x" d="M${M.end[0] - 3} ${M.end[1] - 3}l6 6m0 -6l-6 6"/>`;
   el.querySelector('.mk-who').textContent = who ? `The first flight of ${who}` : 'Your first flight';
   el.querySelector('.mk-when').textContent = `Kitty Hawk · ${date}${how ? ' · ' + how : ''}`;
-  const p = el.querySelector('.f'), len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
-  el.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transition = 'stroke-dashoffset 3.2s cubic-bezier(.4,0,.2,1)'; p.style.strokeDashoffset = 0; }));
+  /* the path as obstacles: ~70 points, each with its own swirl from how sharply you turned or dropped there */
+  const src = M.F, n = Math.min(70, src.length), O = [];
+  for (let i = 0; i < n; i++) {
+    const j = Math.round(i / (n - 1) * (src.length - 1)), p = src[j], a = src[Math.max(0, j - 3)], b = src[Math.min(src.length - 1, j + 3)];
+    const t1x = p[0] - a[0], t1y = p[1] - a[1], t2x = b[0] - p[0], t2y = b[1] - p[1], turn = (t1x * t2y - t1y * t2x) / ((Math.hypot(t1x, t1y) * Math.hypot(t2x, t2y)) || 1);
+    O.push({ x: p[0], y: p[1], g: turn * 900 + (b[1] - a[1]) * 2.2 });
+  }
+  const c = el.querySelector('canvas'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = cw * dpr; c.height = ch * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const RAKE = 34, parts = [];
+  function vel(px, py, T) {
+    let vx = 1.6, vy = 0, wake = 0;
+    for (const o of O) {
+      const dx = px - o.x, dy = py - o.y, r2 = dx * dx + dy * dy + 220, r = Math.sqrt(r2), w = Math.exp(-r2 / 700);
+      vx += dx / r * w * 1.1; vy += dy / r * w * 1.1;                                                  /* the air parts around the path */
+      const s = clamp(o.g, -6, 6) * Math.exp(-r2 / 1800) / r2 * 9; vx += -dy * s; vy += dx * s;          /* and curls where you turned or fell */
+      if (dx > 0) wake = Math.max(wake, Math.exp(-(dy * dy) / 260) * Math.exp(-dx / 260));
+    }
+    vy += Math.sin(px * .045 - T * 3.1 + py * .02) * .55 * wake + Math.sin(px * .012 + T * .9) * .05;   /* the wake breaks up behind you */
+    const sp = Math.hypot(vx, vy); if (sp > 3) { vx *= 3 / sp; vy *= 3 / sp; }
+    return [vx, vy];
+  }
+  const BG = '5,7,11'; x.fillStyle = `rgb(${BG})`; x.fillRect(0, 0, cw, ch);
+  let T = 0, last = performance.now();
+  function tick(now) {
+    if (!FLOW.on) return; FLOW.raf = requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt);
+  }
+  function step(dt) {
+    T += dt;
+    x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(${BG},.06)`; x.fillRect(0, 0, cw, ch);          /* the smoke fades behind itself */
+    for (let k = 0; k < RAKE; k++) if (Math.random() < .55) parts.push({ x: 0, y: 14 + k * (ch - 28) / (RAKE - 1) + (Math.random() - .5) * 1.2, a: 1 });
+    x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(120,165,255,.22)'; x.lineWidth = 1.6; x.beginPath();   /* glowing blue smoke, as in the tunnel photographs */
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i], [vx, vy] = vel(p.x, p.y, T), nx = p.x + vx * 60 * dt, ny = p.y + vy * 60 * dt;
+      x.moveTo(p.x, p.y); x.lineTo(nx, ny); p.x = nx; p.y = ny;
+      if (p.x > cw + 4 || p.y < -20 || p.y > ch + 20) parts.splice(i, 1);
+    }
+    x.stroke();
+    x.globalCompositeOperation = 'source-over'; x.strokeStyle = 'rgba(40,46,56,1)'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); src.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke();   /* the path itself, in the stream */
+  }
+  for (let i = 0; i < 260; i++) step(1 / 30);   /* the tunnel is already running when you see it */
+  FLOW.on = true; cancelAnimationFrame(FLOW.raf); FLOW.raf = requestAnimationFrame(tick);
+  el.classList.add('on');
 }
 if (/[?&]preview\b/.test(location.search)) window.__mark = (pts, how) => { PATH.length = 0; PATH.push(...pts); showMark(how); };   /* test hook */
 function flow(dt) {
