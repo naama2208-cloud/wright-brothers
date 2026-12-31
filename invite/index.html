@@ -40,7 +40,7 @@ h1,h2{margin:0;font:italic 300 1em/.88 var(--serif);letter-spacing:-.025em;color
 /* the invitation */
 #invite h2,#after h2{font-size:clamp(46px,7.2vw,132px);max-width:10em;margin:.32em auto .42em}
 p{margin:0}
-.b{display:inline-block;min-height:52px;padding:14px 28px;border:1px solid var(--light);background:transparent;color:var(--light);font:400 16px/1.4 var(--mono);cursor:pointer;transition:background .25s,color .25s}
+.b{display:inline-block;min-height:52px;padding:14px 30px;border:1px solid var(--light);border-radius:999px;background:transparent;color:var(--light);font:400 16px/1.4 var(--mono);cursor:pointer;transition:background .25s,color .25s}
 .b:hover,.b[aria-pressed=true]{background:var(--light);color:var(--ink)}
 #invite .b{margin-top:7vh}
 :focus-visible{outline:2px solid #fff;outline-offset:4px}
@@ -53,7 +53,7 @@ fieldset{border:0;padding:0;margin:40px 0 0}legend{padding:0;margin-bottom:14px}
 .r{display:flex;gap:12px;flex-wrap:wrap}
 #guestBox[hidden]{display:none}
 .c{display:flex;gap:14px;align-items:flex-start;margin-top:38px;cursor:pointer}
-.c input{appearance:none;flex:none;width:22px;height:22px;margin:2px 0 0;border:1px solid var(--light);cursor:pointer}.c input:checked{background:var(--light);box-shadow:inset 0 0 0 4px var(--ink)}
+.c input{appearance:none;border-radius:7px;flex:none;width:22px;height:22px;margin:2px 0 0;border:1px solid var(--light);cursor:pointer}.c input:checked{background:var(--light);box-shadow:inset 0 0 0 4px var(--ink)}
 .err{min-height:1.6em;margin-top:8px;color:#fff}
 form .b{margin-top:22px}
 /* the real world: dark words on its light sky, blue drawings on paper */
@@ -76,11 +76,12 @@ form .b{margin-top:22px}
 #card>*{position:absolute}#card h2{left:6.7vw;top:33.5vh;font-weight:400;font-size:min(7.8vw,13vh);line-height:.84;color:var(--light)}
 #cNo{right:6.1vw;top:16.5vh;writing-mode:vertical-rl;font:italic 400 min(2.8vw,4.6vh)/1 var(--serif)}
 #cRun{right:calc(6.1vw + min(2.8vw,4.6vh) + 24px);top:23vh;text-align:right;white-space:pre-line}
-#cLow{left:6.7vw;right:6.1vw;bottom:5vh;color:var(--ink);display:grid;grid-template-columns:19vw 20vw 17vw 1fr;align-items:start}
+#cLow{left:6.7vw;right:6.1vw;bottom:5vh;color:var(--ink);display:grid;grid-template-columns:19vw 19vw 16vw 1fr;padding-right:150px;align-items:start}
 #cLow b{font:italic 400 min(2.4vw,4vh)/.9 var(--serif)}
+#share{right:6.1vw;bottom:5vh;min-height:46px;padding:10px 26px;border-color:var(--ink);color:var(--ink);font-size:inherit}#share:hover{background:var(--ink);color:var(--light)}#share:disabled{cursor:default}#card :focus-visible{outline-color:var(--ink)}
 #next{position:fixed;left:50%;bottom:3.4vh;width:64px;height:48px;margin-left:-32px;border:0;background:none;color:var(--light);cursor:pointer;opacity:0;visibility:hidden;transition:opacity .8s}
 #next.on{opacity:.9;visibility:visible}#next svg{display:block;margin:auto}
-@media (orientation:portrait){.land .top br{display:none}.how{gap:3vw}.how li{width:28vw;font-size:13px}.how svg{width:100%;height:auto}.land h2{font-size:14vw}#card{font-size:14px}#card h2{font-size:17vw;top:42vh}#cNo{font-size:7vw}#cRun{right:calc(6.1vw + 7vw + 16px)}#cLow{grid-template-columns:1fr 1fr;gap:12px 20px}#cLow b{font-size:7vw}.flying #figure{left:90px;width:130px}#entry h1{font-size:14.2vw}#entry h1 br{display:none}#entry h1 span:nth-of-type(3){display:block}#invite h2,#after h2{font-size:13vw}}
+@media (orientation:portrait){.land .top br{display:none}.how{gap:3vw}.how li{width:28vw;font-size:13px}.how svg{width:100%;height:auto}.land h2{font-size:14vw}#card{font-size:14px}#card h2{font-size:17vw;top:42vh}#cNo{font-size:7vw}#cRun{right:calc(6.1vw + 7vw + 16px)}#cLow{padding:0;grid-template-columns:1fr 1fr;gap:12px 20px}#cLow b{font-size:7vw}#cLow{bottom:calc(4vh + 66px)}#share{left:6.7vw;right:auto;bottom:4vh}.flying #figure{left:90px;width:130px}#entry h1{font-size:14.2vw}#entry h1 br{display:none}#entry h1 span:nth-of-type(3){display:block}#invite h2,#after h2{font-size:13vw}}
 @media (prefers-reduced-motion:reduce){.s,.s.on{transform:none}#entry h1 span{animation-duration:.01s;animation-delay:0s;transform:none}#ink .ln,#ink .hw,#ink .fade{animation:none!important;stroke-dashoffset:0;clip-path:none;opacity:.9}}
 </style>
 </head>
@@ -104,7 +105,7 @@ form .b{margin-top:22px}
 <section class="s land" id="number"><div class="top"><h2 id="no">Flight No. 14</h2><p>This is your flight, and your seat at the launch.</p></div>
   <div class="low"><p id="pose" role="status">Open your arms to take off</p><div id="hold"><i></i></div></div></section>
 <section class="s" id="fly" aria-label="You are flying"></section>
-<section class="s" id="card"><h2>everything<br>is<br>possible</h2><p id="cNo"></p><p id="cRun"></p><div id="cLow"><b>The Wright<br>Brothers</b><span>Monday<br>25.01.2027</span><span id="cSeat"></span><span id="cName"></span></div></section>
+<section class="s" id="card"><h2>everything<br>is<br>possible</h2><p id="cNo"></p><p id="cRun"></p><div id="cLow"><b>The Wright<br>Brothers</b><span>Monday<br>25.01.2027</span><span id="cSeat"></span><span id="cName"></span></div><button class="b" type="button" id="share" aria-live="polite">Share</button></section>
 </main>
 <canvas id="figure" width="400" height="300" aria-hidden="true"></canvas><div id="wait" role="progressbar" aria-label="Loading the dunes"><i></i></div>
 <button id="next" type="button" aria-label="Next"><svg width="34" height="14" viewBox="0 0 34 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 1L17 12L33 1"/></svg></button>
@@ -166,7 +167,7 @@ void main(){
   }else{
     float base=.06-.10*(g.z-.5),low=v.w;col=air(q,base,t);
     for(int f=0;f<${F};f++){                                                           /* after: the same sky, laid over itself in folds. Every fold is one piece of your flight */
-      float k=float(f),y0=1.06-(k+.55)*(1.06-low*.55)/${F}.,x=p.x,sway=.10*sin(x*2.3+k*1.7+t*.07)+.05*sin(x*4.1-k*2.3-t*.05);
+      float k=float(f),y0=1.06-(k+.55)*(1.06-low*.55)/${F}.,x=p.x,sway=.42*sin(x*2.3+k*1.7+t*.085)+.20*sin(x*4.1-k*2.3-t*.060)+.16*sin(k*2.6+t*.050);   /* the folds breathe in the wind */
       float y=y0+(curve(f,x)+sway)*g.x*mix(.0,1.,am),d=y-p.y;                              /* d: how deep below the edge of the fold */
       float sl=(curve(f,x+.01)-curve(f,x-.01))*g.x*50./1.;d/=sqrt(1.+sl*sl*.5);
       float melt=n(vec2(x*2.1+k*5.3+s.z*30.,k*3.7+t*.03)),soft=mix(.20,mix(.006,.085,melt*melt),am);   /* one edge, sometimes clear and sometimes gone */
@@ -209,16 +210,17 @@ window.POSE = (() => { const get = async (u, t) => { const r = await fetch(u); i
 /* One sky. Each screen is a place in it: `at` is where the air has drifted to, `calm` keeps it dark behind the words. */
 const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SCREENS = [
-  { id: 'entry',   at: 4,   calm: [[.5, .5, .46, .30], [.5, .5, .46, .30]] },
-  { id: 'letter',  at: 26,  calm: [[.30, .5, .75, .75], [.75, .5, .5, .4]] },
+  { id: 'entry',   at: 4,   calm: [[.5, .5, .62, .40], [.5, .5, .62, .40]] },
+  { id: 'letter',  at: 26,  calm: [[.30, .5, .75, .75], [.75, .5, .5, .4]], tall: [[.5, .5, 1.1, .8], [.5, .5, 1.1, .8]] },
   { id: 'invite',  at: 60,  calm: [[.5, .46, .85, .75], [.5, .3, .7, .5]] },
-  { id: 'details', at: 82,  calm: [[.5, .5, .6, .8], [.5, .5, .6, .8]] },
+  { id: 'details', at: 82,  calm: [[.5, .5, .6, .8], [.5, .5, .6, .8]], tall: [[.5, .5, 1.3, 1.1], [.5, .5, 1.3, 1.1]] },
   { id: 'try',     at: 104, calm: [[.5, .5, 0, 0], [.5, .5, 0, 0]] },
   { id: 'number',  at: 104, calm: [[.5, .5, 0, 0], [.5, .5, 0, 0]] },
   { id: 'fly',     at: 104, calm: [[.5, .5, 0, 0], [.5, .5, 0, 0]] },
-  { id: 'card',    at: 104, calm: [[.24, .50, .34, .22], [.90, .74, .26, .18]] }
+  { id: 'card',    at: 104, calm: [[.21, .50, .40, .36], [.90, .74, .28, .22]], tall: [[.34, .47, .85, .24], [.80, .75, .60, .22]] }
 ];
-let cur = -1, busy = 0, from = SCREENS[0], moved = 0;
+const calmOf = s => innerHeight > innerWidth && s.tall || s.calm;
+let cur = -1, busy = 0, from = { at: SCREENS[0].at, calm: calmOf(SCREENS[0]) }, moved = 0;
 const World = window.World;
 function go(i, jump) {
   i = Math.max(0, Math.min(SCREENS.length - 1, i)); if (i === cur) return;
@@ -230,8 +232,8 @@ function go(i, jump) {
 }
 const ease = v => v * v * (3 - 2 * v), mix = (a, b, k) => a + (b - a) * k;
 function where() {   /* between two screens the air really moves: the sky drifts from one place to the other */
-  if (cur < 0) return SCREENS[0]; const to = SCREENS[cur], k = still ? 1 : ease(Math.min(1, (performance.now() - moved) / 2200));
-  return { at: mix(from.at, to.at, k), calm: to.calm.map((c, n) => c.map((v, j) => mix(from.calm[n][j], v, k))) };
+  if (cur < 0) return { at: SCREENS[0].at, calm: calmOf(SCREENS[0]) }; const to = SCREENS[cur], k = still ? 1 : ease(Math.min(1, (performance.now() - moved) / 2200));
+  return { at: mix(from.at, to.at, k), calm: calmOf(to).map((c, n) => c.map((v, j) => mix(from.calm[n][j], v, k))) };
 }
 /* one gesture, one screen */
 let sum = 0, last = 0, ty = null; const free = () => performance.now() > busy;
@@ -295,9 +297,38 @@ function fold(path, seconds) {
   let who = ''; try { who = JSON.parse(localStorage.getItem('wb-guest') || '{}').name || ''; } catch (_) { } who = $('name').value.trim() || who;
   const ft = m => Math.round(m * 3.281).toLocaleString('en-US');
   $('cNo').textContent = `Flight No. ${seat}`; $('cSeat').innerHTML = `Kitty Hawk<br>Seat ${seat}`; $('cName').textContent = who; $('cRun').textContent = `You flew ${ft(run)} ft\nin ${Math.round(seconds)} seconds,\n${ft(top)} ft up`;
-  folds = Sky.read({ guest: who || 'Guest', path, seconds }); foldAt = performance.now(); q = Math.max(q, .8); go(7); veilTo(0, 5); if (World) { World.hush(); World.stopCamera(); later(() => World.show(false), 5200); }
+  flown = { who, lines: $('cRun').textContent.split('\n') }; picture = null; $('share').textContent = 'Share';
+  folds = flown.folds = Sky.read({ guest: who || 'Guest', path, seconds }); foldAt = performance.now(); later(() => ready().catch(() => { }), 8000);   /* made ahead, so that Share opens at once */
+  q = Math.max(q, .8); go(7); veilTo(0, 5); if (World) { World.hush(); World.stopCamera(); later(() => World.show(false), 5200); }
 }
+/* ---------- the card to keep and send: upright, 2:3, laid out as in Naama's Figma */
+let flown = null, picture = null;
+async function portrait() {
+  const W = 1600, H = 2400, g = document.createElement('canvas'), c = document.createElement('canvas'), f = flown; g.width = c.width = W; g.height = c.height = H;
+  await Promise.all(["italic 400 40px 'Cormorant Garamond'", "400 17px 'IBM Plex Mono'"].map(x => document.fonts.load(x)));
+  Sky.create(g).draw({ t: 22, folds: f.folds, amount: 1, paper: .17, calm: [[.24, .36, .46, .15], [.10, .90, .42, .17], [.90, .665, .42, .12]] });
+  const x = c.getContext('2d'), SERIF = "'Cormorant Garamond',serif", MONO = "'IBM Plex Mono','Arial Hebrew',Arial,monospace", L = '#F6F1E6', I = '#1414B4'; x.drawImage(g, 0, 0); g.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); x.scale(2, 2); x.direction = 'ltr';
+  const say = (t, a, b, font, color, o = {}) => { x.save(); x.translate(a, b); if (o.turn) x.rotate(Math.PI / 2); x.font = font; x.fillStyle = color; x.textAlign = o.align || 'left'; x.letterSpacing = o.track || '0px'; x.fillText(t, 0, 0, o.max); x.restore(); };
+  ['everything', 'is', 'possible'].forEach((w, i) => say(w, 96, 730 + i * 54, `italic 400 66px ${SERIF}`, L, { track: '-1.2px' }));
+  x.save(); x.translate(43, 67); x.scale(102 / 180, 19 / 34); x.fillStyle = '#F4F4F6'; x.fill(new Path2D('M0 34L90 0L180 34ZM76 34L90 21L104 34Z'), 'evenodd'); x.restore();
+  say(`Flight No. ${seat}`, 716, 311, `italic 400 31px ${SERIF}`, L, { turn: 1 }); f.lines.forEach((l, i) => say(l, 690, 384 + i * 24, `400 17px ${MONO}`, L, { align: 'right' }));
+  const small = `400 17px ${MONO}`, tiny = `400 14.5px ${MONO}`; say('The Wright', 60, 1073, `italic 400 28px ${SERIF}`, I); say('Brothers', 60, 1098, `italic 400 28px ${SERIF}`, I);
+  [[262, 'Monday', '25.01.2027', ['The launch of the', 'first Flying Machine']], [536, 'Kitty Hawk', `Seat ${seat}`, [f.who]]].forEach(([a, h1, h2, more]) => { say(h1, a, 1070, small, I); say(h2, a, 1093, small, I); more.forEach((l, i) => say(l, a, 1122 + i * 20, tiny, I, { max: 230 })); });
+  return new File([await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(Error('png')), 'image/png'))], 'my-first-flight.png', { type: 'image/png' });
+}
+const ready = () => picture ||= portrait().catch(e => { picture = null; throw e; });
+$('share').onclick = async () => {
+  const say = t => { $('share').textContent = t; setTimeout(() => $('share').textContent = 'Share', 3500); }; $('share').disabled = true;
+  try {
+    const file = await ready();
+    if (matchMedia('(pointer:coarse)').matches || /Mac/.test(navigator.platform) ? navigator.canShare?.({ files: [file] }) : false) { try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') keep(file); } }
+    else keep(file);
+  } catch (_) { say('Try again'); }
+  $('share').disabled = false;
+  function keep(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); say('Saved'); }   /* where the browser has no share window */
+};
 function sample() { trip++; const f = {"t": 28.2, "path": [[0, 0.4, 22], [0, 0.4, 20.5], [0, 0.4, 18.1], [0.1, 0.4, 14.5], [0.1, 0.5, 9.4], [0.1, 1, 3], [0.1, 1.8, -3.6], [0, 2.5, -10.3], [-0.2, 3.2, -16.6], [-0.9, 4.2, -23.4], [-1.8, 5.7, -30.2], [-3, 6.6, -37], [-4.6, 6.8, -43.8], [-6.4, 6.8, -50.6], [-8.6, 7.9, -57.5], [-11.2, 8.3, -64.5], [-14, 8.8, -71.4], [-17, 10.4, -78.4], [-19.9, 13.4, -85.4], [-22.7, 15.5, -92.3], [-25.3, 16.7, -99.3], [-27.6, 18, -106.5], [-29.5, 19.6, -113.7], [-31.1, 21.7, -120.6], [-32.5, 23.9, -128.2], [-33.5, 25.5, -135.9], [-34, 26.5, -143.8], [-34, 27.8, -151.6], [-33.6, 29.3, -159.4], [-32.8, 30.9, -167], [-31.8, 32.2, -174.7], [-30.6, 33.2, -182.3], [-29.5, 34.2, -190], [-28.5, 34.8, -197.8], [-27.4, 35.3, -205.7], [-26.4, 35.8, -213.5], [-25.7, 35.7, -221.5], [-25.3, 35, -229.1], [-25.3, 33.8, -237.7], [-25.7, 32.4, -246.5], [-26.5, 30.8, -255.6], [-27.6, 29.4, -264.9], [-29.1, 27.9, -274.4], [-30.7, 26.5, -284.1], [-32.4, 24.7, -293.9], [-34.3, 22.7, -303.9], [-36.2, 20.8, -314], [-38.1, 19.1, -324.3], [-39.8, 17.5, -334.8], [-41.2, 15.6, -345.4], [-42.3, 13.9, -356.2], [-42.8, 12.1, -367.1], [-42.9, 10.5, -377.1], [-42.5, 8.7, -388.1], [-41.8, 6.9, -399.1], [-40.8, 5.4, -409.8], [-40.2, 5.4, -415.3], [-40, 5.5, -417.7], [-39.9, 5.6, -418.8], [-39.8, 5.6, -419.3]]}; fold(f.path, f.t); }
+const WIND = 6;   /* how fast the sky moves: 1 is almost still */
 const canvas = $('sky'); let sky; try { sky = Sky.create(canvas); } catch (e) { document.body.style.background = 'linear-gradient(100deg,#070a4a,#1a2fae 60%,#8fa6dc)'; }
 let q = 1, slow = 0, count = 0, before = 0;
 function loop(now) {
@@ -305,8 +336,8 @@ function loop(now) {
   if (cur >= 0 && cur < 4 && (!World || World.ready || cur < 3) && dt < 200 && ++count > 20) { slow = slow * .95 + dt * .05; if (slow > 26 && q > .4) { q *= .8; slow = 16; count = 0; } }   /* a slower machine gets a smaller picture; the sky is soft, so it hardly shows */
   canvas.style.visibility = o >= 1 ? 'hidden' : ''; if (o >= 1) return;                       /* over the land there is nothing blue to draw */
   const k = Math.min(devicePixelRatio || 1, 1.5) * q, W = Math.round(innerWidth * k), H = Math.round(innerHeight * k); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-  if (folds) { const s = (now - foldAt) / 1000, a = still ? 1 : ease(Math.min(1, Math.max(0, s) / 7)); sky.draw({ t: still ? 20 : s * 2.4, folds, amount: a, paper: mix(.04, .17, a), calm: SCREENS[7].calm, open: o }); return; }
-  const p = where(); sky.draw({ t: p.at + (still ? 0 : now / 1000), calm: p.calm, open: o });
+  if (folds) { const s = (now - foldAt) / 1000, a = still ? 1 : ease(Math.min(1, Math.max(0, s) / 7)); sky.draw({ t: still ? 20 : s * WIND, folds, amount: a, paper: mix(.04, innerHeight > innerWidth ? .26 : .17, a), calm: calmOf(SCREENS[7]), open: o }); return; }
+  const p = where(); sky.draw({ t: p.at + (still ? 0 : now / 1000 * WIND), calm: p.calm, open: o });
 }
 go(0); requestAnimationFrame(loop);
 </script>
