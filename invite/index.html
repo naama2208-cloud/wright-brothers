@@ -178,11 +178,11 @@ void main(){
     vec2 c=p-.5;float k=dive.x;
     if(k<=0.||k>=1.)col=place(.5+c*(1.-dive.z*.10),asp,t);
     else{                                                                              /* you fly into the sky: what was in front comes past you, and the next place opens out of the middle */
-      vec3 A=place(.5+c*mix(1.-dive.z*.10,.16,k*k),asp,dive.y),B=place(.5+c*mix(2.4,1.,1.-(1.-k)*(1.-k)),asp,t);
-      float rr=length(c*vec2(asp,1.)),m=smoothstep(-.30,.30,mix(-.45,1.55,k)-rr+(n(c*mix(5.,2.,k)+vec2(9.,t*.05))-.5)*.7);col=mix(A,B,m);
-      float bell=sin(3.14159*k);mat2 R=mat2(.80,.60,-.60,.80);
-      for(int i=0;i<3;i++){float ph=fract(k*1.05+float(i)/3.),z=mix(5.2,.75,ph*ph);vec2 u=c*vec2(asp,1.15)*z+vec2(float(i)*7.3+3.,float(i)*4.1+t*.02);float f=0.,a=.5;for(int o=0;o<5;o++){f+=a*n(u);u=R*u*2.03+1.7;a*=.48;}
-        float cl=smoothstep(.44,.80,f)*sin(3.14159*ph)*bell,lt=clamp(.35+(f-.5)*2.2+p.y*.45,0.,1.);col=mix(col,mix(pal[2]*pal[2],pal[4]*pal[4],lt),cl*.78);}
+      vec2 F=vec2(.84,.27);vec3 A=place(mix(.5+c*(1.-dive.z*.10),F+(p-F)*mix(1.,.20,k*k),smoothstep(0.,.12,k)),asp,dive.y),B=place(.5+c*mix(2.4,1.,1.-(1.-k)*(1.-k)),asp,t);
+      float rr=length(c*vec2(asp,1.)),m=smoothstep(-.42,.42,mix(-.75,1.75,smoothstep(.22,1.,k))-rr+(n(c*mix(5.,2.,k)+vec2(9.,t*.05))-.5)*.7);col=mix(A,B,m);
+      float bell=sin(3.14159*k);                                                       /* the same soft light as everywhere, in large shapes that grow and slide past; nothing with an edge */
+      vec2 g=(p-F)*vec2(asp,1.)*vec2(.62,1.25);g.y+=g.x*.22+(n(vec2(p.x*1.6+4.,t*.05))-.5)*.35;float d=length(g),far=smoothstep(0.,.62,k);
+      float ahead=exp(-d*d*mix(9.,.55,far));col=mix(col,ramp(mix(.46,.90,ahead)),ahead*bell*.86);   /* the light that is already in this sky swells until you are inside it */
     }
   }else{
     float base=.06-.10*(g.z-.5),low=v.w;col=air(q,base,t);
@@ -201,7 +201,7 @@ void main(){
     float pp=smoothstep(low*1.45,low*.62,p.y+.018*sin(p.x*3.+s.x*6.+t*.05));col=mix(col,pow(vec3(.957,.945,.918),vec3(2.)),pp);
   }
   float cq=0.;for(int i=0;i<4;i++){vec2 z=(p-calm[i].xy)/max(calm[i].zw,vec2(.0001));cq=max(cq,exp(-dot(z,z)*.62)*step(.001,calm[i].z));}
-  if(dive.x>0.)cq*=1.-smoothstep(.0,.22,dive.x)*(1.-smoothstep(.45,.85,dive.x));
+  if(dive.x>0.)cq*=1.-.55*smoothstep(.0,.30,dive.x)*(1.-smoothstep(.42,.90,dive.x));
   float lum=dot(col,vec3(.21,.72,.07));vec3 rest=ramp(.24)+col*.11;col=mix(col,rest,cq*smoothstep(.04,.24,lum)*.97);   /* where words sit, the light steps back */
   col=sqrt(col);vec2 c=floor(gl_FragCoord.xy/g.w);float gr=h(c)+h(c*1.7+11.)-1.,g2=n(gl_FragCoord.xy/g.w*.42)-.5;
   col+=(gr*.026+g2*.020)*(.55+.6*col.b);
