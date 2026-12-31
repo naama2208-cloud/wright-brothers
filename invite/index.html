@@ -391,7 +391,7 @@ function loop(now) {
   else if (moving) sky.draw({ t: from.at + w, calm: p.calm, open: o, dive: [1 - g, p.at + w, 0] });      /* going back: the same flight, outwards */
   else sky.draw({ t: p.at + w, calm: p.calm, open: o, dive: [0, 0, leaned + breath] });
 }
-go(0); requestAnimationFrame(loop);
+go(0, true); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
